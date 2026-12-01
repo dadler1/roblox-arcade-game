@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pet Book mockup (R-0070, T4)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Token plan (docs/ui/pet-book.md, "Token plan"). Colour: Wall panel, Trim card faces, Violet strokes, Ink outlines,
+   Pink = this window's trim and the lit rail button, Cyan = worn and the aura (flame and thin lines only), rarity colours on
+   rims and gems only (card faces stay neutral). Type: one heavy rounded family at 16 / 20 / 26. Layout: rail + one grid,
+   unowned cards are recessed album slots. */
+:root{
+  --ink:#0b0914; --carpet:#120e22; --wall:#1a1430; --body:#191928; --trim:#2c2446; --violet:#503e82;
+  --text:#f4f0fa; --mist:#aaa4c8; --coral:#ff705c; --pink:#ff78be; --magenta:#ff3cc8; --cyan:#3ce6ff;
+  --good:#5ac878; --bad:#e65050; --secondary:#9a7bff;
+  --common:#aab2bd; --rare:#409cff; --epic:#b05cff; --legendary:#ffb830;
+  --font:'Fredoka One','Fredoka','Baloo 2','Nunito','Arial Rounded MT Bold','Trebuchet MS',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#07050f;color:var(--text);font-family:var(--font);padding:24px;-webkit-font-smoothing:antialiased}
+h1{font-size:26px;margin-bottom:4px} h2{font-size:20px;margin:32px 0 8px;color:var(--mist)}
+.note{font-size:16px;color:var(--mist);max-width:900px;margin-bottom:8px;line-height:1.3}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.cap{font-size:16px;color:var(--mist);margin:0 0 6px}
+body.only{padding:0}
+.frame{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#2a1a50 0%,#120e22 55%,#07050f 100%);flex:none}
+.frame .wc{position:absolute;right:6px;bottom:4px;font-size:12px;color:#7d77a3;z-index:50;pointer-events:none}
+.panel{position:absolute;background:var(--wall);border-radius:16px;border:3px solid var(--ink);
+  box-shadow:0 0 0 2px var(--pink),0 0 18px 2px rgba(255,120,190,.45),inset 0 0 0 2px rgba(255,255,255,.06)}
+.content{position:absolute;left:12px;top:12px;right:12px;bottom:12px}
+.tab{position:absolute;height:38px;top:4px;padding:0 14px 0 10px;display:flex;align-items:center;gap:6px;
+  background:var(--pink);border:3px solid var(--ink);border-radius:12px;transform:rotate(-2deg);
+  box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 -4px 0 rgba(0,0,0,.14),inset 0 3px 0 rgba(255,255,255,.35)}
+.tab span{font-size:26px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;line-height:1}
+.tab svg{width:26px;height:26px;flex:none}
+.hr{position:absolute;display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;border:3px solid var(--ink);
+  border-radius:16px;color:#fff;font-size:20px;cursor:pointer;position:relative;font-family:var(--font);
+  background:linear-gradient(#b49cff,var(--secondary));box-shadow:0 4px 0 #5a45b0,0 6px 0 var(--ink);transition:transform .08s}
+.btn:active{transform:scale(.94)}
+.btn span{-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;line-height:1}
+.btn svg{width:22px;height:22px;flex:none}
+.btn.hide{width:150px}.btn.hide.icon{width:44px}
+.btn.primary{background:linear-gradient(#ff9a88,var(--coral));box-shadow:0 4px 0 #c24a3a,0 6px 0 var(--ink);padding:0 20px}
+.xbtn{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#ff7a7a,var(--bad));
+  border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+.xbtn svg{width:22px;height:22px}
+.pill{position:relative;height:44px;display:flex;align-items:center;gap:6px;padding:0 12px 0 10px;border-radius:999px;
+  background:var(--trim);border:2px solid var(--violet);font-size:20px;white-space:nowrap;overflow:hidden}
+.pill svg{width:20px;height:20px;flex:none}
+.pill .meter{position:absolute;left:14px;right:14px;bottom:3px;height:4px;border-radius:2px;background:rgba(255,255,255,.1)}
+.pill .meter i{display:block;height:100%;border-radius:2px;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+.pill.wide{border-radius:16px}
+.rail{position:absolute;left:0;display:flex;flex-direction:column}
+.rb{display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px;border-radius:12px;background:var(--trim);
+  border:2px solid var(--violet);cursor:pointer;color:var(--text);position:relative;font-family:var(--font);
+  box-shadow:0 3px 0 rgba(0,0,0,.4);transition:transform .08s}
+.rb:active{transform:scale(.95)}
+.rb svg.ic{flex:none}
+.rb .tx{display:flex;flex-direction:column;line-height:1.05;font-size:16px;min-width:0;white-space:nowrap}
+.rb .tx b{font-weight:400;letter-spacing:-.2px} .rb .tx u{text-decoration:none;color:var(--mist)}
+.rb.stack{flex-direction:column;gap:2px}.rb.stack .tx{align-items:center}
+.rb.sel{background:linear-gradient(#ff9ed0,var(--pink));border:3px solid #fff;color:var(--ink);box-shadow:0 0 14px rgba(255,120,190,.6),0 3px 0 rgba(0,0,0,.4)}
+.rb.sel .tx u{color:#3a1030}
+.rb.ld .tx u{display:block;height:12px;width:34px;border-radius:6px;background:rgba(255,255,255,.14);margin-top:3px}
+.grid{position:absolute;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--mist) transparent}
+.grid::-webkit-scrollbar{width:8px}.grid::-webkit-scrollbar-thumb{background:var(--mist);border-radius:4px}
+.cards{display:grid;align-content:start}
+.fade{position:absolute;height:14px;pointer-events:none;z-index:3}
+.fade.t{background:linear-gradient(var(--wall),transparent)}.fade.b{background:linear-gradient(transparent,var(--wall))}
+.range{position:absolute;right:20px;bottom:8px;height:28px;padding:0 10px;border-radius:999px;background:rgba(11,9,20,.92);
+  border:2px solid var(--violet);font-size:16px;display:flex;align-items:center;z-index:4;opacity:0;transition:opacity .15s}
+.range.on{opacity:1}
+.card{position:relative;height:136px;border-radius:12px;background:var(--trim);border:2px solid var(--rc,var(--violet));
+  display:flex;flex-direction:column;align-items:center;padding:4px 0;cursor:pointer;font-family:var(--font);
+  box-shadow:0 3px 0 rgba(0,0,0,.4);transition:transform .08s;color:var(--text);text-align:center}
+.card:active{transform:scale(.94)}
+.card .art{width:76px;height:76px;position:relative;flex:none}
+.card .art svg.pet{width:76px;height:76px;display:block}
+.card .gem{position:absolute;left:-4px;top:-2px;width:24px;height:24px;z-index:2}
+.card .st{position:absolute;right:-4px;top:-2px;width:24px;height:24px;z-index:2}
+.card .nm{height:32px;width:96px;font-size:16px;line-height:16px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card .au{height:20px;display:flex;align-items:center;gap:3px;font-size:16px;color:var(--mist);line-height:20px}
+.card .au svg{width:16px;height:16px}
+.card.worn{border:3px solid var(--cyan);box-shadow:0 0 12px rgba(60,230,255,.45),0 3px 0 rgba(0,0,0,.4)}
+.card.worn .au{color:var(--cyan)}
+.card.pending{opacity:.82;cursor:default}
+.card.new{box-shadow:0 0 0 3px #fff,0 0 18px 4px rgba(255,255,255,.55),0 3px 0 rgba(0,0,0,.4)}
+.card.new.pulse{animation:newring 1.2s ease-out 1}
+@keyframes newring{0%{box-shadow:0 0 0 3px #fff,0 0 0 rgba(255,255,255,0)}35%{box-shadow:0 0 0 5px #fff,0 0 28px 8px rgba(255,255,255,.7)}100%{box-shadow:0 0 0 3px #fff,0 0 18px 4px rgba(255,255,255,.55)}}
+/* unowned: a recessed album slot, lighter than the dark shape so the shape reads (contrast about 3:1) */
+.card.un{background:linear-gradient(#5a4e8c,#463b72);border-color:color-mix(in srgb,var(--rc) 70%,transparent);box-shadow:inset 0 3px 8px rgba(0,0,0,.4)}
+.card .src{height:52px;display:flex;align-items:center;justify-content:center;width:100%}
+.card .src svg{width:28px;height:28px}
+.card.no{animation:knock .26s}
+@keyframes knock{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.tag{position:absolute;left:50%;bottom:44px;transform:translateX(-50%) rotate(-4deg);background:var(--rc);color:var(--ink);
+  border:2px solid var(--ink);border-radius:8px;padding:2px 8px;font-size:16px;white-space:nowrap;z-index:6;box-shadow:0 2px 0 rgba(0,0,0,.5)}
+.card.ld{cursor:default;overflow:hidden}.card.ld .art{display:flex;align-items:center;justify-content:center}
+.card.ld .art i{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.08)}
+.card.ld:after{content:"";position:absolute;inset:0;border-radius:10px;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.12) 50%,transparent 70%);
+  background-size:200% 100%;animation:shim 1.4s linear infinite}
+@keyframes shim{from{background-position:200% 0}to{background-position:-100% 0}}
+.spin{animation:rot .9s linear infinite;transform-origin:50% 50%}@keyframes rot{to{transform:rotate(360deg)}}
+.pop{animation:popf .25s cubic-bezier(.34,1.56,.64,1)}@keyframes popf{0%{transform:scale(.6)}100%{transform:scale(1)}}
+.empty{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:20px}
+.empty .art{width:84px;height:84px}.empty .art svg{width:84px;height:84px}
+.spec{display:flex;gap:16px;flex-wrap:wrap}.spec .cell{width:208px}
+.spec .card{zoom:2;width:104px}.lab{font-size:16px;color:var(--mist);margin-top:6px;max-width:208px}
+@media (prefers-reduced-motion:reduce){.card.new.pulse,.card.no,.pop,.spin,.card.ld:after,.btn,.rb,.card{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="hide-when-only">
+<h1>Pet Book mockup (card pack pet-book, R-0070, T4)</h1>
+<p class="note">Frames are the exact device sizes. Rail buttons, owned cards (wear, remove) and dark cards (soft knock, source tag) are live. Each frame shows its visible word count (pet names and aura numbers are not counted). Open with <b>#only=frame-id</b> to show one frame alone for a screenshot (the ids are in the captions).</p>
+<h2>Phone landscape 750x381 (the binding layout)</h2>
+<div class="row" id="land"></div>
+<h2>Phone portrait 401x778</h2>
+<div class="row" id="port"></div>
+<h2>Tablet 1375x1032</h2>
+<div class="row" id="tab"></div>
+<h2>Card states (zoom 2x)</h2>
+<div class="spec" id="specs"></div>
+</div>
+<div id="onlyhost"></div>
+
+<script>
+const RC={Common:'#aab2bd',Rare:'#409cff',Epic:'#b05cff',Legendary:'#ffb830'};
+const AURA={Common:0.8,Rare:1.0,Epic:1.2,Legendary:1.4};   /* petRate = Config.Aura.Passive.Pet x 60 / TickSeconds */
+const P=(n,r,t,c)=>({n,r,t,c});
+const PETS={
+ Common:[P('Dice Pup','Common','pup','#f0ece6'),P('Balloon Buddy','Common','blob','#ff7a8a'),P('Bath Duck','Common','duck','#ffd23c'),
+  P('Boba Frog','Common','frog','#7edc8a'),P('Bubblegum Jelly','Common','jelly','#ff8fd0'),P('Cloud Puff','Common','cloud','#cfe4ff'),
+  P('Donut Drone','Common','robot','#ffb36b'),P('Egg Chick','Common','duck','#fff1b0'),P('Hamster Ball','Common','blob','#c9a37a'),
+  P('Kit Fox','Common','fox','#ff8a3c'),P('Mini Penguin','Common','penguin','#3a4a7a'),P('Snack Panda','Common','panda','#f4f0fa'),
+  P('Tabby Cat','Common','cat','#ffb070'),P('Ticket Mouse','Common','mouse','#d7c6ff'),P('Sleepy Sloth','Common','bear','#b89a78'),
+  P('Popcorn Bee','Common','bee','#ffe45a'),P('Rivet Bot','Common','robot','#aab8d0'),P('Sprint Pup','Common','pup','#ffd07a')],
+ Rare:[P('Gumball Snail','Rare','snail','#ff6fa0'),P('Axolotl','Rare','jelly','#ffa0c0'),P('Capybara','Rare','bear','#b88a60'),
+  P('Cosmic Whale','Rare','whale','#6a7cff'),P('Gamer Gorilla','Rare','bear','#6b6f86'),P('Kite Kitty','Rare','cat','#7ae0ff'),
+  P('Orca Pal','Rare','whale','#2a3a6a'),P('Pinball Hedgehog','Rare','mouse','#e0a0ff'),P('Pulse Wolf','Rare','fox','#7a8cff'),
+  P('Candy UFO','Rare','robot','#ff8fd0'),P('Gentle Rhino','Rare','bear','#9aa6c0')],
+ Epic:[P('Claw Crab','Epic','crab','#ff5a4a'),P('Cabinet Bot','Epic','robot','#b05cff'),P('Crane Bot','Epic','robot','#ffb830'),
+  P('Crystal Turtle','Epic','snail','#5af0d0'),P('Disco Owl','Epic','owl','#d58cff'),P('Lantern Koi','Epic','whale','#ff8a3c'),
+  P('Lava Lamp Slime','Epic','jelly','#ff5a8a'),P('Mech Raptor','Epic','dragon','#7a8cff'),P('Pixel Otter','Epic','bear','#8a6a50'),
+  P('Spark Fox','Epic','fox','#ffe45a'),P('Star Bunny','Epic','bunny','#ffd0f0'),P('Volt Eagle','Epic','owl','#ffd23c')],
+ Legendary:[P('Arcade Dragon','Legendary','dragon','#ff5a8a'),P('Arcade Mascot','Legendary','bunny','#ffb830'),
+  P('Cosmic Stag','Legendary','fox','#a08cff'),P('Golden Elephant','Legendary','bear','#ffd060'),P('Prize Bear','Legendary','bear','#ff9a60'),
+  P('Trophy Titan','Legendary','dragon','#ffe08a')]
+};
+const ORDER=['Common','Rare','Epic','Legendary'];
+const TOTALS={Common:22,Rare:17,Epic:13,Legendary:6};          /* mock totals: 58 */
+const TOTALSC={Common:52,Rare:44,Epic:34,Legendary:18};        /* the 148-pet scale */
+
+const INK='#0b0914';
+function shade(h,a){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=a<0?0:255,t=Math.abs(a);
+  r=Math.round(r+(f-r)*t);g=Math.round(g+(f-g)*t);b=Math.round(b+(f-b)*t);return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
+function petSVG(p,sil){
+  const f=sil?INK:p.c, sw=sil?0:3.5;
+  const eye=sil?'':`<circle cx="25" cy="34" r="3.2" fill="${INK}"/><circle cx="39" cy="34" r="3.2" fill="${INK}"/><circle cx="26" cy="33" r="1.1" fill="#fff"/><circle cx="40" cy="33" r="1.1" fill="#fff"/>`;
+  const dark=sil?INK:shade(p.c,-.28), lite=sil?INK:shade(p.c,.35), nose=sil?INK:'#3a2a3a';
+  const S=`stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round"`;
+  let b='';
+  switch(p.t){
+   case 'pup': b=`<ellipse cx="14" cy="34" rx="7" ry="13" fill="${dark}" ${S}/><ellipse cx="50" cy="34" rx="7" ry="13" fill="${dark}" ${S}/><ellipse cx="32" cy="36" rx="19" ry="19" fill="${f}" ${S}/>${eye}<ellipse cx="32" cy="43" rx="4" ry="3" fill="${nose}"/>`;break;
+   case 'cat': case 'fox': b=`<path d="M14 30 L13 8 L28 18 Z M50 30 L51 8 L36 18 Z" fill="${f}" ${S}/><ellipse cx="32" cy="38" rx="20" ry="18" fill="${f}" ${S}/>${eye}${p.t=='fox'?`<path d="M20 44 Q32 54 44 44 Q32 41 20 44Z" fill="${lite}"/>`:''}<path d="M30 42 h4 l-2 3z" fill="${nose}"/>`;break;
+   case 'bunny': b=`<ellipse cx="22" cy="14" rx="6" ry="14" fill="${f}" ${S}/><ellipse cx="42" cy="14" rx="6" ry="14" fill="${f}" ${S}/><ellipse cx="32" cy="40" rx="19" ry="18" fill="${f}" ${S}/>${eye}`;break;
+   case 'bear': case 'panda': b=`<circle cx="15" cy="20" r="8" fill="${p.t=='panda'&&!sil?'#2a2440':f}" ${S}/><circle cx="49" cy="20" r="8" fill="${p.t=='panda'&&!sil?'#2a2440':f}" ${S}/><ellipse cx="32" cy="38" rx="21" ry="19" fill="${f}" ${S}/>${eye}<ellipse cx="32" cy="44" rx="7" ry="5" fill="${lite}"/><circle cx="32" cy="42" r="2" fill="${nose}"/>`;break;
+   case 'mouse': b=`<circle cx="14" cy="22" r="10" fill="${lite}" ${S}/><circle cx="50" cy="22" r="10" fill="${lite}" ${S}/><ellipse cx="32" cy="40" rx="19" ry="17" fill="${f}" ${S}/>${eye}`;break;
+   case 'duck': b=`<ellipse cx="32" cy="42" rx="20" ry="16" fill="${f}" ${S}/><circle cx="32" cy="26" r="15" fill="${f}" ${S}/><path d="M22 30 Q32 40 42 30 Q32 27 22 30Z" fill="${sil?INK:'#ff9a3c'}" ${S}/>${sil?'':`<circle cx="26" cy="23" r="3" fill="${INK}"/><circle cx="38" cy="23" r="3" fill="${INK}"/>`}`;break;
+   case 'frog': b=`<circle cx="20" cy="16" r="9" fill="${f}" ${S}/><circle cx="44" cy="16" r="9" fill="${f}" ${S}/><ellipse cx="32" cy="38" rx="22" ry="18" fill="${f}" ${S}/>${sil?'':`<circle cx="20" cy="16" r="4" fill="#fff"/><circle cx="44" cy="16" r="4" fill="#fff"/><circle cx="20" cy="16" r="2" fill="${INK}"/><circle cx="44" cy="16" r="2" fill="${INK}"/><path d="M22 42 Q32 50 42 42" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`}`;break;
+   case 'jelly': b=`<path d="M12 36 Q12 8 32 8 Q52 8 52 36 L52 44 Q46 40 42 46 Q37 40 32 46 Q27 40 22 46 Q18 40 12 44Z" fill="${f}" ${S}/>${eye}`;break;
+   case 'cloud': b=`<circle cx="20" cy="38" r="12" fill="${f}" ${S}/><circle cx="32" cy="28" r="14" fill="${f}" ${S}/><circle cx="44" cy="38" r="12" fill="${f}" ${S}/><rect x="20" y="36" width="24" height="12" fill="${f}"/>${eye}`;break;
+   case 'penguin': b=`<ellipse cx="32" cy="36" rx="19" ry="23" fill="${f}" ${S}/><ellipse cx="32" cy="42" rx="12" ry="15" fill="${sil?INK:'#f4f0fa'}"/>${sil?'':`<circle cx="25" cy="28" r="3" fill="#fff"/><circle cx="39" cy="28" r="3" fill="#fff"/><circle cx="25" cy="28" r="1.6" fill="${INK}"/><circle cx="39" cy="28" r="1.6" fill="${INK}"/>`}<path d="M28 33 h8 l-4 5z" fill="${sil?INK:'#ff9a3c'}"/>`;break;
+   case 'snail': b=`<ellipse cx="30" cy="48" rx="24" ry="8" fill="${lite}" ${S}/><circle cx="34" cy="30" r="17" fill="${f}" ${S}/><path d="M34 30 m-8 0 a8 8 0 1 1 8 8" fill="none" stroke="${sil?INK:dark}" stroke-width="3.5" stroke-linecap="round"/><path d="M12 44 L10 28 M20 44 L20 30" stroke="${INK}" stroke-width="${sil?5:4.5}" stroke-linecap="round"/>${sil?'':`<circle cx="10" cy="27" r="3" fill="${INK}"/><circle cx="20" cy="29" r="3" fill="${INK}"/>`}`;break;
+   case 'whale': b=`<path d="M6 36 Q8 14 32 14 Q58 14 58 36 Q58 52 34 52 Q10 52 6 36Z" fill="${f}" ${S}/><path d="M52 30 L62 20 L60 38Z" fill="${f}" ${S}/>${sil?'':`<ellipse cx="30" cy="44" rx="16" ry="5" fill="${lite}"/><circle cx="20" cy="30" r="3.2" fill="${INK}"/><circle cx="21" cy="29" r="1.1" fill="#fff"/>`}`;break;
+   case 'crab': b=`<circle cx="12" cy="22" r="9" fill="${f}" ${S}/><circle cx="52" cy="22" r="9" fill="${f}" ${S}/><ellipse cx="32" cy="40" rx="22" ry="15" fill="${f}" ${S}/>${sil?'':`<circle cx="25" cy="30" r="4" fill="#fff"/><circle cx="39" cy="30" r="4" fill="#fff"/><circle cx="25" cy="30" r="2" fill="${INK}"/><circle cx="39" cy="30" r="2" fill="${INK}"/><path d="M26 44 Q32 49 38 44" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`}`;break;
+   case 'owl': b=`<path d="M12 12 L24 18 L40 18 L52 12 L54 40 Q54 56 32 56 Q10 56 10 40Z" fill="${f}" ${S}/>${sil?'':`<circle cx="24" cy="32" r="8" fill="#fff"/><circle cx="40" cy="32" r="8" fill="#fff"/><circle cx="24" cy="32" r="3.5" fill="${INK}"/><circle cx="40" cy="32" r="3.5" fill="${INK}"/><path d="M29 40 h6 l-3 5z" fill="#ff9a3c"/>`}`;break;
+   case 'bee': b=`<ellipse cx="18" cy="22" rx="10" ry="7" fill="${sil?INK:'#cfe4ff'}" ${S}/><ellipse cx="46" cy="22" rx="10" ry="7" fill="${sil?INK:'#cfe4ff'}" ${S}/><ellipse cx="32" cy="38" rx="20" ry="17" fill="${f}" ${S}/>${sil?'':`<path d="M26 22 v32 M38 22 v32" stroke="${INK}" stroke-width="5"/>`}${eye}`;break;
+   case 'robot': b=`<path d="M32 4 v8" stroke="${INK}" stroke-width="${sil?3:4}"/><circle cx="32" cy="5" r="3.5" fill="${sil?INK:'#ff5a4a'}"/><rect x="11" y="12" width="42" height="40" rx="10" fill="${f}" ${S}/>${sil?'':`<rect x="17" y="22" width="30" height="16" rx="6" fill="${INK}"/><circle cx="26" cy="30" r="3.5" fill="#3ce6ff"/><circle cx="38" cy="30" r="3.5" fill="#3ce6ff"/><rect x="24" y="43" width="16" height="4" rx="2" fill="${INK}"/>`}`;break;
+   case 'dragon': b=`<path d="M10 40 Q8 14 30 12 Q56 10 56 34 Q56 54 32 54 Q12 54 10 40Z" fill="${f}" ${S}/><path d="M20 14 L22 4 L28 13Z M34 12 L40 4 L42 14Z" fill="${lite}" ${S}/>${sil?'':`<circle cx="26" cy="30" r="3.6" fill="${INK}"/><circle cx="42" cy="30" r="3.6" fill="${INK}"/><path d="M24 44 Q34 52 46 44" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="40" r="1.5" fill="${INK}"/><circle cx="38" cy="40" r="1.5" fill="${INK}"/>`}`;break;
+   default: b=`<ellipse cx="32" cy="38" rx="21" ry="20" fill="${f}" ${S}/><circle cx="18" cy="14" r="5" fill="${lite}" ${S}/><circle cx="46" cy="14" r="5" fill="${lite}" ${S}/>${eye}`;
+  }
+  if(!sil && p.r=='Legendary') b+=`<path d="M56 8 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#fff6c0" stroke="${INK}" stroke-width="1.5"/>`;
+  return `<svg class="pet" viewBox="0 0 64 64">${b}</svg>`;
+}
+/* rarity gem: the shape also names the tier (circle, diamond, hexagon, star), so colour is never the only signal */
+function gemInner(r){const c=RC[r],s=`stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"`;
+  return {Common:`<circle cx="12" cy="12" r="8" fill="${c}" ${s}/>`,Rare:`<path d="M12 2 L22 12 L12 22 L2 12Z" fill="${c}" ${s}/>`,
+   Epic:`<path d="M7 3 H17 L22 12 L17 21 H7 L2 12Z" fill="${c}" ${s}/>`,
+   Legendary:`<path d="M12 1.5 l3 6.5 7 1 -5 5 1.3 7 -6.3 -3.4 -6.3 3.4 1.3 -7 -5 -5 7 -1z" fill="${c}" ${s}/>`}[r]+`<path d="M9 8 l3 -2" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>`}
+const gem=r=>`<svg class="gem" viewBox="0 0 24 24">${gemInner(r)}</svg>`;
+const RGEM=(r,s)=>`<svg class="ic" style="width:${s}px;height:${s}px" viewBox="0 0 24 24">${gemInner(r)}</svg>`;
+const HEART=(c,s)=>`<svg class="ic" style="width:${s}px;height:${s}px" viewBox="0 0 24 24"><path d="M12 21 C3 14 2 9 5 6 C8 3.5 11 5 12 7.5 C13 5 16 3.5 19 6 C22 9 21 14 12 21Z" fill="${c}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+const FLAME=c=>`<svg viewBox="0 0 20 20"><path d="M10 1.5 C11 6 16 7.5 16 12.5 A6 6 0 0 1 4 12.5 C4 9.5 6 8 7 6 C8 7.5 8.5 8.5 9 8.5 C9.5 6 9 3.5 10 1.5Z" fill="${c}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const WHEEL=`<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="#ff78be" stroke="${INK}" stroke-width="2.6"/><path d="M14 14 L14 2 A12 12 0 0 1 25 10Z M14 14 L22 23 A12 12 0 0 1 6 23Z" fill="#ffd2ea"/><path d="M14 14 L14 2 M14 14 L25 10 M14 14 L22 23 M14 14 L6 23 M14 14 L3 10" stroke="${INK}" stroke-width="2"/><circle cx="14" cy="14" r="3.4" fill="#fff" stroke="${INK}" stroke-width="2"/></svg>`;
+const STAR=`<svg viewBox="0 0 28 28"><path d="M14 2 l3.6 7.8 8.4 1 -6.2 5.8 1.7 8.4 -7.5 -4.2 -7.5 4.2 1.7 -8.4 -6.2 -5.8 8.4 -1z" fill="#ffd2ea" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+const QMARK=`<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="#503e82" stroke="${INK}" stroke-width="2.6"/><path d="M9.5 11 A4.5 4.5 0 1 1 15 15.3 Q14 16 14 18" fill="none" stroke="#f4f0fa" stroke-width="3.2" stroke-linecap="round"/><circle cx="14" cy="22" r="2" fill="#f4f0fa"/></svg>`;
+const SPARK=`<svg class="st pop" viewBox="0 0 24 24"><path d="M12 1 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const SPINNER=`<svg class="st" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="${INK}" opacity=".6"/><g class="spin"><path d="M12 4 A8 8 0 0 1 20 12" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></g></svg>`;
+const BOOK=`<svg viewBox="0 0 26 26"><path d="M2 5 Q8 2 13 6 Q18 2 24 5 V21 Q18 18 13 22 Q8 18 2 21Z" fill="#fff" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 6 V22" stroke="${INK}" stroke-width="2"/><circle cx="8" cy="12" r="2.2" fill="#ff78be" stroke="${INK}" stroke-width="1"/><circle cx="18" cy="12" r="2.2" fill="#ff78be" stroke="${INK}" stroke-width="1"/><circle cx="13" cy="15" r="2.6" fill="#ff78be" stroke="${INK}" stroke-width="1"/></svg>`;
+const EYEOFF=c=>`<svg viewBox="0 0 22 22"><path d="M2 11 Q11 2 20 11 Q11 20 2 11Z" fill="${c}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><circle cx="11" cy="11" r="3" fill="${INK}"/><path d="M3 19 L19 3" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`;
+const XICON=`<svg viewBox="0 0 22 22"><path d="M5 5 L17 17 M17 5 L5 17" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M5 5 L17 17 M17 5 L5 17" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg>`;
+const STARIC=`<svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 1.5 l3 6.5 7 1 -5 5 1.3 7 -6.3 -3.4 -6.3 3.4 1.3 -7 -5 -5 7 -1z" fill="#f4f0fa" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+
+/* a port of StyleMenuLayout.resolve with the Pet Book changes (5 rail buttons, no chip row, card height 136) */
+const CFG={CardHeight:136,Gap:8,Margin:12,TitleRow:52,TabRow:44,TileMin:96,ScrollBar:8,Max:{w:820,h:640},CompactRail:124,RailMin:116,RailMax:136,BtnMin:44,BtnMaxC:56,BtnMax:104,Stack:72,CompactH:400};
+function resolve(w,h){
+  const L=CFG,compact=h<L.CompactH;
+  const pw=Math.min(w*(compact?.96:.92),L.Max.w),ph=Math.min(h*(compact?.96:.88),L.Max.h);
+  const cw=pw-2*L.Margin,ch=ph-2*L.Margin,bodyTop=compact?0:L.TitleRow,bodyH=ch-bodyTop,N=5;
+  let gap=compact?8:12,bh=Math.floor((bodyH-(N-1)*gap)/N);
+  bh=Math.min(Math.max(bh,L.BtnMin),compact?L.BtnMaxC:L.BtnMax);
+  gap=Math.max(gap,Math.floor((bodyH-N*bh)/(N-1)));
+  const stacked=bh>=L.Stack,railW=compact?L.CompactRail:Math.min(Math.max(Math.floor(cw*.16),L.RailMin),L.RailMax);
+  const colX=railW+L.Gap,colW=cw-colX;
+  const wideHeader=cw>=560;
+  const gridY=compact?L.TabRow+L.Gap:(wideHeader?0:L.Gap+44);   /* inside the body */
+  const gridH=bodyH-gridY,inner=colW-L.ScrollBar;
+  const cols=Math.min(6,Math.max(2,Math.floor((inner+L.Gap)/(L.TileMin+L.Gap))));
+  const cellW=Math.floor((inner-(cols-1)*L.Gap)/cols);
+  return {compact,pw,ph,cw,ch,bodyTop,bodyH,rail:{w:railW,bh,gap,stacked},colX,colW,gridY,gridH,cols,cellW,wideHeader,hideWide:cw>=560};
+}
+const IDS=['Mine','Common','Rare','Epic','Legendary'];
+const mkState=o=>Object.assign({section:'Common',owned:new Set(),worn:null,pending:null,newIds:new Set(),sourceTag:null,phase:'ready',hidden:false,scale:false},o);
+const allPets=()=>ORDER.flatMap(r=>PETS[r]);
+const byName=n=>allPets().find(p=>p.n==n);
+function entries(st,sec){
+  if(sec=='Mine'){const rk={Legendary:0,Epic:1,Rare:2,Common:3};
+    return allPets().filter(p=>st.owned.has(p.n)).sort((a,b)=>(a.n==st.worn?-1:b.n==st.worn?1:0)||rk[a.r]-rk[b.r]||a.n.localeCompare(b.n));}
+  if(st.scale){const l=[];for(let i=0;i<TOTALSC[sec];i++)l.push(PETS[sec][i%PETS[sec].length]);return l}
+  return PETS[sec];
+}
+function counts(st){
+  const c={};let n=0,t=0;
+  ORDER.forEach(r=>{const tot=st.scale?TOTALSC[r]:TOTALS[r];const own=st.scale?tot:PETS[r].filter(p=>st.owned.has(p.n)).length;c[r]={own,tot};n+=own;t+=tot});
+  c.Mine={own:n,tot:n};return {c,n,t};
+}
+function cardHTML(p,st){
+  const own=st.owned.has(p.n)||st.scale,worn=st.worn==p.n,pend=st.pending==p.n,isNew=st.newIds.has(p.n),rc=`--rc:${RC[p.r]}`;
+  if(st.phase=='loading')return `<div class="card ld" style="${rc}"><div class="art"><i></i></div></div>`;
+  if(!own){
+    const mark=p.src=='unknown'?QMARK:p.src=='starter'?STAR:WHEEL;
+    return `<div class="card un" style="${rc}" data-n="${p.n}"><div class="art">${gem(p.r)}${petSVG(p,true)}</div><div class="src">${mark}</div>${st.sourceTag==p.n?`<div class="tag">${p.src=='starter'?'Free pet':'Prize wheels'}</div>`:''}</div>`;
+  }
+  const s2=pend?SPINNER:isNew?SPARK:'';
+  const cls=['card',worn?'worn':'',pend?'pending':'',isNew?'new pulse':''].join(' ');
+  return `<div class="${cls}" style="${rc}" data-n="${p.n}"><div class="art">${gem(p.r)}${s2}${petSVG(p,false)}</div><div class="nm">${p.n}</div><div class="au" data-ex>${FLAME(worn?'#3ce6ff':'#6d668f')}<span>${AURA[p.r].toFixed(1)}/min</span></div></div>`;
+}
+function railHTML(L,st,cn){
+  return IDS.map(id=>{
+    const c=cn.c[id],sel=st.section==id,s=L.rail.stacked,px=s?32:28,ld=st.phase=='loading';
+    const ic=id=='Mine'?HEART(sel?'#fff':'#ff78be',px):RGEM(id,px);
+    const cnt=id=='Mine'?`${c.own}`:`${c.own}/${c.tot}`;
+    return `<div class="rb ${sel?'sel':''} ${s?'stack':''} ${ld?'ld':''}" data-sec="${id}" style="width:100%;height:${L.rail.bh}px">${ic}<div class="tx"><b>${id}</b><u>${ld?'':cnt}</u></div></div>`;
+  }).join('');
+}
+function build(el,w,h,st){
+  const L=resolve(w,h),cn=counts(st),T=cn.t,ld=st.phase=='loading';
+  const list=entries(st,st.section);
+  const rows=Math.ceil(list.length/L.cols),canvasH=rows?rows*CFG.CardHeight+(rows-1)*CFG.Gap:0;
+  const pill=ld?'':`<div class="pill ${L.wideHeader||L.compact?'':'wide'}" style="${L.wideHeader||L.compact?'':`width:${L.colW}px;justify-content:center`}">${STARIC}<span>${cn.n} of ${T}</span><div class="meter"><i style="width:${Math.round(100*cn.n/T)}%"></i></div></div>`;
+  const hideBtn=`<div class="btn hide ${L.hideWide?'':'icon'}" data-hide>${EYEOFF(st.hidden?'#3ce6ff':'#fff')}${L.hideWide?`<span>${st.hidden?'Hidden':'Hide aura'}</span>`:''}</div>`;
+  const x=`<div class="xbtn">${XICON}</div>`;
+  const oneRow=L.compact||L.wideHeader;
+  const header=oneRow
+    ?`<div class="tab" style="left:${L.colX}px">${BOOK}<span>Pet Book</span></div><div class="hr" style="right:0;top:0;height:44px">${hideBtn}${pill}${x}</div>`
+    :`<div class="tab" style="left:0">${BOOK}<span>Pet Book</span></div><div class="hr" style="right:0;top:0;height:44px">${hideBtn}${x}</div>`;
+  const pillRow=oneRow?'':`<div style="position:absolute;left:${L.colX}px;top:${CFG.TitleRow}px;width:${L.colW}px;display:flex;justify-content:center">${pill}</div>`;
+  const bodyY=L.bodyTop, gx=L.colX, gy=bodyY+L.gridY;
+  const isEmpty=!ld&&st.section=='Mine'&&list.length==0;
+  let gridPart;
+  if(isEmpty){
+    gridPart=`<div class="empty" style="left:${gx}px;top:${gy}px;width:${L.colW}px;height:${L.gridH}px"><div class="art">${petSVG({t:'blob',c:'#5a4d8a',r:'Common'},true)}</div><div>No pets yet</div><div class="btn primary">${WHEEL.replace('<svg','<svg style="width:24px;height:24px"')}<span>Wheels</span></div></div>`;
+  } else {
+    const cards=(ld?Array.from({length:L.cols*3},(_,i)=>({n:'x'+i,r:st.section=='Mine'?'Common':st.section})):list).map(p=>cardHTML(p,st)).join('');
+    gridPart=`<div class="grid" style="left:${gx}px;top:${gy}px;width:${L.colW}px;height:${L.gridH}px"><div class="cards" style="grid-template-columns:repeat(${L.cols},${L.cellW}px);gap:${CFG.Gap}px;height:${canvasH||L.gridH}px">${cards}</div></div>
+      <div class="fade t" style="left:${gx}px;top:${gy}px;width:${L.colW-8}px;opacity:0"></div>
+      <div class="fade b" style="left:${gx}px;top:${gy+L.gridH-14}px;width:${L.colW-8}px;opacity:${canvasH>L.gridH?1:0}"></div>
+      <div class="range"></div>`;
+  }
+  el.innerHTML=`<div class="panel" style="left:${(w-L.pw)/2}px;top:${(h-L.ph)/2}px;width:${L.pw}px;height:${L.ph}px"><div class="content">
+    ${header}
+    <div class="rail" style="top:${bodyY}px;width:${L.rail.w}px;gap:${L.rail.gap}px">${railHTML(L,st,cn)}</div>
+    ${pillRow}${gridPart}
+  </div></div><div class="wc"></div>`;
+  wire(el,w,h,st,L,list);
+  wordCount(el);
+  const g=el.querySelector('.grid');
+  if(g){
+    if(st.scrollRow){g.scrollTop=st.scrollRow*(CFG.CardHeight+CFG.Gap);st.scrollRow=0}
+    else if(st.keepScroll){g.scrollTop=st.keepScroll}
+    updateRange(el,L,list);
+    if(st.showRange)el.querySelector('.range').classList.add('on');
+  }
+}
+function updateRange(el,L,list){
+  const g=el.querySelector('.grid'),rg=el.querySelector('.range');if(!g||!rg)return;
+  const stride=CFG.CardHeight+CFG.Gap,r0=Math.floor(g.scrollTop/stride),r1=Math.min(Math.ceil((g.scrollTop+L.gridH)/stride)-1,Math.ceil(list.length/L.cols)-1);
+  rg.textContent=`${r0*L.cols+1}-${Math.min(list.length,(r1+1)*L.cols)} of ${list.length}`;
+  const t=el.querySelector('.fade.t'),b=el.querySelector('.fade.b');
+  if(t)t.style.opacity=g.scrollTop>4?1:0;
+  if(b)b.style.opacity=(g.scrollTop+g.clientHeight<g.scrollHeight-4)?1:0;
+}
+function wire(el,w,h,st,L,list){
+  const again=()=>build(el,w,h,st);
+  el.querySelectorAll('.rb').forEach(b=>b.onclick=()=>{if(st.phase=='loading')return;st.section=b.dataset.sec;st.keepScroll=0;st.showRange=false;st.sourceTag=null;again()});
+  const hb=el.querySelector('[data-hide]');if(hb)hb.onclick=()=>{st.hidden=!st.hidden;again()};
+  const g=el.querySelector('.grid');let tm;
+  if(g)g.onscroll=()=>{const rg=el.querySelector('.range');rg.classList.add('on');updateRange(el,L,list);st.keepScroll=g.scrollTop;clearTimeout(tm);tm=setTimeout(()=>{st.showRange=false;rg.classList.remove('on')},900)};
+  el.querySelectorAll('.card').forEach(c=>{
+    const n=c.dataset.n;if(!n)return;const p=byName(n);
+    c.onclick=()=>{
+      if(st.phase=='loading')return;
+      if(c.classList.contains('un')){
+        c.classList.add('no');setTimeout(()=>c.classList.remove('no'),300);
+        if(!c.querySelector('.tag')){const t=document.createElement('div');t.className='tag';t.textContent=p&&p.src=='starter'?'Free pet':'Prize wheels';c.appendChild(t);setTimeout(()=>t.remove(),2000)}
+        return;}
+      if(st.pending)return;
+      const was=st.worn==n;st.pending=n;st.keepScroll=g?g.scrollTop:0;again();
+      setTimeout(()=>{st.pending=null;st.worn=was?null:n;again()},700);
+    };
+  });
+}
+function wordCount(el){
+  let n=0;const wk=document.createTreeWalker(el.querySelector('.panel'),NodeFilter.SHOW_TEXT);
+  while(wk.nextNode()){const t=wk.currentNode;if(t.parentElement.closest('.nm,[data-ex],.range'))continue;
+    t.textContent.split(/\s+/).forEach(s=>{if(/[A-Za-z]/.test(s))n++})}
+  el.querySelector('.wc').textContent=`words: ${n}`;
+}
+const OWN12=['Dice Pup','Balloon Buddy','Boba Frog','Cloud Puff','Egg Chick','Kit Fox','Gumball Snail','Axolotl','Cosmic Whale','Claw Crab','Disco Owl','Arcade Mascot'];
+allPets().forEach(p=>p.src='wheels');byName('Dice Pup').src='starter';byName('Trophy Titan').src='unknown';byName('Mech Raptor').src='unknown';
+function frame(host,id,title,w,h,o){
+  const wrap=document.createElement('div');
+  wrap.innerHTML=`<div class="cap hide-when-only">${title} (id <b>${id}</b>)</div>`;
+  const f=document.createElement('div');f.className='frame';f.id=id;f.style.width=w+'px';f.style.height=h+'px';wrap.appendChild(f);host.appendChild(wrap);
+  build(f,w,h,mkState(Object.assign({owned:new Set(OWN12),worn:'Dice Pup'},o||{})));
+}
+const land=document.getElementById('land'),port=document.getElementById('port'),tab=document.getElementById('tab');
+frame(land,'land-common','Common: owned, worn, dark slots, a source tag after a tap',750,381,{section:'Common',sourceTag:'Bath Duck'});
+frame(land,'land-mine','Mine: worn first, then rarest first',750,381,{section:'Mine'});
+frame(land,'land-pending','Rare: equip pending (spinner)',750,381,{section:'Rare',pending:'Axolotl'});
+frame(land,'land-new','Legendary: a pet just won, ring and spark, in view',750,381,{section:'Legendary',newIds:new Set(['Arcade Mascot'])});
+frame(land,'land-loading','Loading before the first profile push (no count)',750,381,{section:'Common',phase:'loading'});
+frame(land,'land-empty','Empty Mine: one line, one action',750,381,{section:'Mine',owned:new Set(),worn:null});
+frame(land,'land-scale','148-card scale: 148 of 148, row 4, range chip while moving',750,381,{section:'Common',scale:true,worn:'Dice Pup',scrollRow:3,showRange:true});
+frame(port,'port-rare','Portrait: Rare (count meter row over the grid)',401,778,{section:'Rare'});
+frame(port,'port-mine','Portrait: Mine',401,778,{section:'Mine'});
+frame(tab,'tab-epic','Tablet: Epic, a new pet',1375,1032,{section:'Epic',newIds:new Set(['Claw Crab'])});
+(function(){
+  const host=document.getElementById('specs');
+  const mk=(label,html)=>{const d=document.createElement('div');d.className='cell';d.innerHTML=html+`<div class="lab">${label}</div>`;host.appendChild(d)};
+  const S=(n,o)=>cardHTML(byName(n),mkState(Object.assign({owned:new Set(['Boba Frog','Dice Pup','Balloon Buddy','Axolotl','Cosmic Whale']),worn:'Dice Pup'},o||{})));
+  mk('Owned: colour, name, aura a minute, dim flame',S('Balloon Buddy'));
+  mk('Worn: cyan rim, lit flame, cyan number',S('Dice Pup'));
+  mk('Pending: spinner, no second tap',S('Axolotl',{pending:'Axolotl'}));
+  mk('New: white ring and spark, no word',S('Cosmic Whale',{newIds:new Set(['Cosmic Whale'])}));
+  mk('Unowned Common: dark shape, circle gem, wheel mark, no name',S('Bath Duck'));
+  mk('Unowned Rare: blue rim, diamond gem',S('Capybara'));
+  mk('Unowned Epic with no source: question mark',S('Mech Raptor'));
+  mk('Unowned after a tap: source tag',S('Gamer Gorilla',{sourceTag:'Gamer Gorilla'}));
+  mk('Loading placeholder',S('Bath Duck',{phase:'loading'}));
+})();
+(function(){const m=location.hash.match(/only=([\w-]+)/);if(!m)return;document.body.classList.add('only');
+  const f=document.getElementById(m[1]);if(!f)return;document.getElementById('onlyhost').appendChild(f);
+  document.querySelectorAll('.hide-when-only').forEach(e=>e.remove());})();
+</script>
+</body>
+</html>

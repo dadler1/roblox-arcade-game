@@ -1,6 +1,6 @@
 # PO progress note
 
-The hand-over between PO sessions. The PO updates it at every dispatch, close-out and rotation. Keep it under 60 lines. Last updated: 2026-11-30 by PO 4 (`local_4bbddc83-d436-4f32-bca6-bd4d0f9a6f44`). The long note before this date is in git history (`c7ccda7`).
+The hand-over between PO sessions. The PO updates it at every dispatch, close-out and rotation. Keep it under 60 lines. Last updated: 2026-11-30 by PO 5 (`local_a5864a8d-0259-4214-9224-59f37f39494b`). The long note before this date is in git history (`c7ccda7`).
 
 ## State
 
@@ -10,6 +10,23 @@ The hand-over between PO sessions. The PO updates it at every dispatch, close-ou
 - Backlog sort (PO 2): 15 cards to Done, 2 to Cancelled, 87 left.
 - Gate eyes-on plan: R-0057 to R-0063 `ticketed`, packs `docs/cards/gate-*.md`, rules `docs/ui/principles.md`, findings `docs/reviews/gate-shots-po-eyes-2026-11-25.md`. Trello cards 374 to 380.
 - A PO session is always top level (Daniel, 2026-11-25, `ddcf476`).
+
+## Public launch plan (PO 5, Daniel 2026-11-30)
+
+Plan: `C:\Users\danie\.claude\plans\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md`, approved; Daniel set it as his /goal. Ledger R-0068 to R-0075 (`9744492`). Builders run as background subagents of the PO (sessions cannot start from a hand-over turn).
+
+| Ticket | Req | State |
+| --- | --- | --- |
+| T1 `remove-stadium-and-ball-pit` | R-0068, R-0075 | `built` (f25c276) |
+| T2 `remove-aura-pill` | R-0069 | `built` (dea1357) |
+| T3 `pets-only` | R-0070 | built, in Opus review and economy check; not committed |
+| T4 `pet-book` | R-0070 | pack ready, PO answered Q1 to Q3; builds after T3 |
+| T5 `pets-90` | R-0071 | pack ready, PO approved the 90 names |
+| T6 `npc-real-looks` | R-0072 | pack after T3 |
+| T7 `coop-games` | R-0073 | Daniel picked Snack Tray Tilt, Bottle Splash Team, Mole Mallet, Tower Stack Together |
+| T8 `claw-machine` | R-0074 | design (card-pipeline) |
+
+Next: Wave B after T3 (T4, T6, T5 art), then T8, then the games, then the close (rehearsal, backup, save, digest). No push, no publish.
 
 ## Launch mode (Daniel, 2026-11-30: live within 48 hours)
 

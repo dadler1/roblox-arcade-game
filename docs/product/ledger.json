@@ -2186,7 +2186,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "venue",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "With Config.AuraBattles.Live false, no stadium (MogArena) is in the Workspace and the floor where it stood is closed and walkable",
@@ -2208,7 +2208,7 @@
         "docs/cards/remove-stadium-and-ball-pit.md"
       ],
       "evidence": [],
-      "notes": "Ticket T1 remove-stadium-and-ball-pit. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+      "notes": "Ticket T1 remove-stadium-and-ball-pit. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d). Built 2026-11-30 in f25c276 (Studio: no MogArena or BallPit, floor rays hit, roof 0 of 354 rays to sky)."
     },
     {
       "id": "R-0069",
@@ -2217,7 +2217,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "The HUD has no aura pill on phone, tablet and desktop",
@@ -2235,7 +2235,7 @@
         "docs/cards/remove-aura-pill.md"
       ],
       "evidence": [],
-      "notes": "Ticket T2 remove-aura-pill. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+      "notes": "Ticket T2 remove-aura-pill. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d). Built 2026-11-30 in dea1357 (measured at 750x381, 401x778, tablet portrait)."
     },
     {
       "id": "R-0070",
@@ -2264,10 +2264,13 @@
         }
       ],
       "tickets": [
-        "pets-only"
+        "pets-only",
+        "pet-book"
       ],
       "supporting": [
-        "docs/cards/pets-only.md"
+        "docs/cards/pets-only.md",
+        "docs/cards/pet-book.md",
+        "docs/ui/pet-book.md"
       ],
       "evidence": [],
       "notes": "Tickets T3 pets-only and T4 pet-book. Daniel answer 2026-11-30: the name is \"Pet Book\". Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
@@ -2279,7 +2282,7 @@
       "verbatim": false,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "game-design",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "90 new original pets are in the Catalog (Common 30, Rare 27, Epic 21, Legendary 12), each with a model and a 512 px icon with rarity glow",
@@ -2294,8 +2297,12 @@
           "check": "economy-analyst report in docs/reviews/"
         }
       ],
-      "tickets": [],
-      "supporting": [],
+      "tickets": [
+        "pets-90"
+      ],
+      "supporting": [
+        "docs/cards/pets-90.md"
+      ],
       "evidence": [],
       "notes": "Ticket T5 pets-90. First sentence from point 3 of Daniel's message; the count is his answer to a PO question (AskUserQuestion), not his own words. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
     },
@@ -2333,7 +2340,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "game-design",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "Claude designs 3 new co-op games and lists 2 backlog games; Daniel picks the build list",
@@ -2348,10 +2355,15 @@
           "check": "economy report per game in docs/reviews/"
         }
       ],
-      "tickets": [],
-      "supporting": [],
+      "tickets": [
+        "coop-games"
+      ],
+      "supporting": [
+        "docs/cards/coop-games.md",
+        "docs/reviews/coop-games-economy.md"
+      ],
       "evidence": [],
-      "notes": "Ticket T7 coop-games, then one build ticket per approved game. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+      "notes": "Ticket T7 coop-games, then one build ticket per approved game. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d). Daniel's pick 2026-11-30 (AskUserQuestion): Snack Tray Tilt, Bottle Splash Team, Mole Mallet, Tower Stack Together. Ramp Roll not picked (Backlog)."
     },
     {
       "id": "R-0074",
@@ -2387,7 +2399,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "venue",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "With Config.BallPit.Enabled false, the Party Room has no ball pit and its floor is clean",
@@ -2405,7 +2417,7 @@
         "docs/cards/remove-stadium-and-ball-pit.md"
       ],
       "evidence": [],
-      "notes": "Ticket T1 remove-stadium-and-ball-pit. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+      "notes": "Ticket T1 remove-stadium-and-ball-pit. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d). Built 2026-11-30 in f25c276 (Studio: no MogArena or BallPit, floor rays hit, roof 0 of 354 rays to sky)."
     }
   ],
   "tickets": {
@@ -2915,6 +2927,27 @@
         "R-0070"
       ],
       "notes": "T3. Risk high. Opus builder, Opus code review, economy-analyst."
+    },
+    "pets-90": {
+      "pack": "docs/cards/pets-90.md",
+      "requirements": [
+        "R-0071"
+      ],
+      "notes": "T5. Sonnet art builder in Studio, 6 batches of 15; PO approved the list 2026-11-30; economy-analyst after."
+    },
+    "coop-games": {
+      "pack": "docs/cards/coop-games.md",
+      "requirements": [
+        "R-0073"
+      ],
+      "notes": "T7 design menu. Daniel picked Snack Tray Tilt, Bottle Splash Team, Mole Mallet, Tower Stack Together on 2026-11-30. One build ticket per game follows."
+    },
+    "pet-book": {
+      "pack": "docs/cards/pet-book.md",
+      "requirements": [
+        "R-0070"
+      ],
+      "notes": "T4. Sonnet builder after T3 commits; one UI review; PO answered Q1 to Q3 on 2026-11-30."
     }
   }
 }
