@@ -206,6 +206,8 @@ VenuePalette.GameColors = {
 	SpellVolley = "Coral",
 	MoleMallet = "Orange", -- R-0073: the dirt and the hard hats
 	BottleSplash = "Orange", -- R-0073: the Sports Court accent (Basket Toss wears it too)
+	TowerStack = "Sun", -- R-0073: the Retro Corner accent (Snack Drop wears it too)
+	SnackTray = "Pink", -- R-0073: the Party Room trim (orange for the Sides player, magenta for the Ends player)
 	FizzFloat = "Pink", -- decision D6 (R-0027): Magenta is the Arcade and Lobby zone colour, so the bank wears Pink
 }
 

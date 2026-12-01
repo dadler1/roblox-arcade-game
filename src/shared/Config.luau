@@ -300,6 +300,8 @@ Config.GameNames = {
 	FizzFloat = "Fizz Float",
 	MoleMallet = "Mole Mallet",
 	BottleSplash = "Bottle Splash",
+	TowerStack = "Tower Stack",
+	SnackTray = "Snack Tray Tilt",
 }
 
 -- Seats needed before a match starts.
@@ -317,6 +319,8 @@ Config.SeatsRequired = {
 	FizzFloat = 1,
 	MoleMallet = 1,
 	BottleSplash = 2,
+	TowerStack = 2,
+	SnackTray = 2,
 }
 
 -- Stations that start with whoever has sat down once a join countdown ends
@@ -662,6 +666,11 @@ Config.Payouts = {
 	-- Bottle Splash Team (R-0073, co-op): 1 ticket per wave of 8 splashes, at most 4 a round, for both players (a pair round pays through
 	-- payMatch: VersusDailyCap and CoopSteps; one player alone is practice, paid from CoopPractice).
 	BottleSplash = { perWave = 1, maxTickets = 4 },
+	-- Tower Stack Together (R-0073, co-op): 1 ticket for each 10 floors of the shared tower, at most 6, for both players (a pair round
+	-- pays through payMatch: VersusDailyCap and CoopSteps; one player alone is practice, paid from CoopPractice).
+	TowerStack = { perTenFloors = 1, maxTickets = 6 },
+	-- Snack Tray Tilt (R-0073): 1 ticket for each tray the pair serves (a round serves at most Config.SnackTray.MaxTrays).
+	SnackTray = { perTray = 1 },
 	-- By finishing place; a solo practice run pays `practice` per finish (its daily share is ArcadePool.Share).
 	MountainRacers = { places = { 8, 4, 3, 1 }, practice = 1 },
 	-- Tickets one player can earn in a day from matches with other players:
@@ -683,7 +692,7 @@ Config.Payouts.CoopPractice = { divisor = 2 }
 -- WaitSeconds: how long a lone player waits before a practice round. Games: the co-op games that can be played by one player
 -- (a game lists itself here when its own rules allow a lone player; Brick Buddies' paddles do not). MinInputs (pair rounds too, not only practice): valid inputs the
 -- server must count from a player in a round before that player is paid (the idle-partner gate).
-Config.CoopPractice = { WaitSeconds = 20, Games = { BottleSplash = true }, MinInputs = 3 }
+Config.CoopPractice = { WaitSeconds = 20, Games = { TowerStack = true, BottleSplash = true, SnackTray = true }, MinInputs = 3 }
 
 Config.Payouts.ArcadePool = {
 	Window = "day",
@@ -986,6 +995,36 @@ Config.FizzFloat = {
 -- bottles need both players within GoldWindow seconds. A splash is 1 toward the wave, a double is 2; a wave is WaveSplashes; a round is
 -- Waves waves or RoundSeconds. A miss costs nothing. The client sends { id, t } (t is round time); the server judges every tap itself.
 -- Belt times are seconds: a bottle spawns at the belt's start and crosses in BeltSeconds.
+-- Snack Tray Tilt (R-0073, docs/cards/game-snack-tray-tilt.md): co-op tilting. Units are cells of an 8 x 8 tray. Accel is cells a second
+-- squared at full tilt and Drag the share of speed lost a second, so a snack tops out near Accel / Drag. Response is how much each snack
+-- answers the tilt (donut, cookie, gummy). A snack within PullRadius of its own hole is drawn in gently (Pull) and drops in when it is
+-- within FitRadius and slower than FitSpeed. It is lost beyond EdgeFall cells past an edge. A tray puts points Margin cells from the edge,
+-- MinSep apart, a snack MinTravel from its own hole. Bot is the practice helper (it looks Every seconds; Gain, Cruise and Dead shape
+-- its push). MaxTrays caps a round; IdleEndSeconds and MaxSeconds end a parked or endless round.
+Config.SnackTray = {
+	Size = 8,
+	Snacks = 3,
+	Lives = 3,
+	Step = 1 / 30,
+	SendEvery = 1 / 15,
+	IntroSeconds = 3,
+	Accel = 7,
+	Drag = 1.1,
+	Response = { 1.0, 0.8, 1.2 },
+	Pull = 5,
+	PullRadius = 1.1,
+	FitRadius = 0.7,
+	FitSpeed = 3.5,
+	EdgeFall = 0.25,
+	Margin = 1.2,
+	MinSep = 1.8,
+	MinTravel = 2.4,
+	MaxTrays = 20,
+	IdleEndSeconds = 45,
+	MaxSeconds = 600,
+	Bot = { Every = 0.3, Gain = 1.5, Cruise = 2.5, Dead = 0.5 },
+}
+
 Config.BottleSplash = {
 	RoundSeconds = 90,
 	IntroSeconds = 4, -- the shell's 3, 2, 1, Go over this long
@@ -1008,6 +1047,42 @@ Config.BottleSplash = {
 	LastSeconds = 5, -- the water bar blinks in the last seconds
 	Segments = 18, -- segments of the water bar (5 s each)
 	Visible = 5, -- bottles on a belt at once on a wide field
+}
+
+-- Tower Stack Together (R-0073): two players take turns (1, 2, 1) to drop a swinging block on one tower. The round runs in ticks (TickRate
+-- a second); the client sends the tick of a drop and the server accepts it from PastTicks behind to SlackTicks ahead of its own clock, on that
+-- player's turn only. Units are across the field (the middle is 0): a block is BlockW wide and swings Amp either side of the middle. A drop
+-- within PerfectUnits of the top block's middle is perfect (the gauge falls PerfectDown steps, the block grows back GrowBack, up to BlockW);
+-- more than GoodFrac of a block out raises the gauge one step for each StepFrac more (at most MaxUp); the overhang is chopped (never under
+-- MinW). The tower settles to within Drift of the middle. A block beside the tower, or a gauge of Gauge steps, topples it. There is no timer:
+-- IdleSeconds is only the least wait before a stuck round ends (nobody is blamed).
+Config.TowerStack = {
+	TickRate = 30,
+	IntroSeconds = 4, -- the shell's 3, 2, 1, Go over this long
+	FirstTicks = 15, -- the first block enters this far into the round
+	NextTicks = 12, -- a block enters this long after the last drop
+	MaxRoundSeconds = 600,
+	IdleSeconds = 45,
+	ToppleSeconds = 1.0, -- the topple shows this long before the card
+	MaxFloors = 60, -- 6 tickets; the round ends here
+	Gauge = 12,
+	PerfectDown = 3,
+	PerfectUnits = 4,
+	GrowBack = 8,
+	BlockW = 40,
+	MinW = 24,
+	Amp = 48,
+	Drift = 10,
+	GoodFrac = 0.3,
+	StepFrac = 0.25,
+	MaxUp = 4,
+	RampSeconds = 0.6, -- a new block eases up to full speed over this long
+	Omega0 = 1.6, -- radians a second of the first block
+	OmegaStep = 0.05,
+	OmegaMax = 3.2,
+	SlackTicks = 15, -- a drop may be stamped this far ahead of the server clock
+	PastTicks = 30, -- and this far behind it
+	MaxDrops = 120, -- accepted drops from one player in a round
 }
 
 -- Mole Mallet (R-0073): a one-seat cabinet. Nine holes in a 3 x 3 grid; moles (1 boop), gold moles (3) and sleepy cats (end the combo,
@@ -1687,6 +1762,8 @@ Config.ArcadeHud = {
 		FizzFloat = { near = "BOING!", score = "Collect" },
 		MoleMallet = { near = "CLOSE!", score = "Collect" },
 		BottleSplash = { near = "CLOSE!", score = "Collect" },
+		TowerStack = { near = "CLOSE!", score = "Collect" },
+		SnackTray = { near = "CLOSE!", score = "Collect" },
 	},
 	-- Feel of the juice on the three client-replay games (card arcade-replay-2d). Presentation only: none of these is read by a sim,
 	-- a server module or a payout, and `replaycontract` does not hash this table.

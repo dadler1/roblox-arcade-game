@@ -24,8 +24,10 @@ return function(t)
 		FizzFloat = "common.bulbOn", -- placeholder tile art until the rfizz sheet is cut and uploaded
 		MoleMallet = "common.coin", -- placeholder tile art until the rmole sheet is cut and uploaded (R-0073)
 		BottleSplash = "common.star", -- placeholder tile art until the rbottle sheet is cut and uploaded (R-0073)
+		TowerStack = "common.crown", -- placeholder tile art until the rtower sheet is cut and uploaded (R-0073)
+		SnackTray = "common.heart", -- placeholder tile art until the rtray sheet is cut and uploaded (R-0073)
 	}
-	t.equal("thirteen guides", #HowToPlay, 13)
+	t.equal("fifteen guides", #HowToPlay, 15)
 	local seen, seenArt = {}, {}
 	for _, guide in HowToPlay do
 		local label = guide.gameType .. ": "

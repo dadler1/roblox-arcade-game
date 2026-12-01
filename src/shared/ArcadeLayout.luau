@@ -117,6 +117,22 @@ local GAMES = {
 		narrow = { tl = { { "score", "iStar", 3 } } },
 		band = { marquee = "plate", deck = "cells" },
 	},
+	-- Snack Tray Tilt (R-0073): the two tilt pads (LEFT and RIGHT, or UP and DOWN) stand in the columns beside the tray, inside the field
+	-- (client/Games/SnackTray); the strips hold the trays served (SCORE) and the shared lives.
+	SnackTray = {
+		frame = "cab",
+		tl = { { "score", "iStar", 3 } },
+		br = { { "life", "iHeart", 1 } },
+		band = { marquee = "plate", deck = "cells" },
+	},
+	-- Tower Stack Together (R-0073): the whole field drops and the DROP pad is inside it, so no pad key. The strip holds the floors (SCORE);
+	-- the gauge, the ring and the ticket pips are the game's own, inside the field.
+	TowerStack = {
+		frame = "cab",
+		tl = { { "score", "iStar", 3 } },
+		narrow = { tl = { { "score", "iStar", 3 } } },
+		band = { marquee = "plate", deck = "cells" },
+	},
 	MountainRacers = {
 		frame = "rig",
 		tl = { { "place", "iTrophy", 1 } },

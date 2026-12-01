@@ -643,7 +643,7 @@ local function buildRedesign()
 		RampRoll = { w = 6, back = 18, front = 18 },
 		MoleMallet = cabinet,
 		TargetGallery = cabinet,
-		TowerStack = cabinet,
+		TowerStack = { w = 7, back = 2, front = 7, seat = 5.2 },
 		BottleSplash = cabinet,
 		ShuffleSlide = { w = 6, back = 8, front = 8 },
 		Claw = { w = 8, back = 4, front = 4 },
@@ -699,7 +699,7 @@ local function buildRedesign()
 	hold("MountainRacers", "Raceway", "racer", arcSlots({ 113, 82 }, 60, { -116.4, -63.6 }), 3)
 	-- Retro: one 6-cabinet arc round the CRT cluster, r 24, step 21.6 degrees: 9.0.
 	station("SnackDrop", "RetroCorner", arcSlots({ 0, -146 }, 24, { -5, 16.6, 38.2 }))
-	hold("TowerStack", "RetroCorner", "1b", arcSlots({ 0, -146 }, 24, { 59.8, 81.4, 103 }))
+	hold("TowerStack", "RetroCorner", "1b", arcSlots({ 0, -146 }, 24, { 59.8, 84.3, 108.8 }))
 	-- Party: BrickBuddies r 26, step 22.2 degrees: 10.0. The ShuffleSlide lanes stand along the west wall, facing east.
 	station("BrickBuddies", "PartyRoom", arcSlots({ 194, -144 }, 26, { -22.8, -45, -67.2 }))
 	hold("ShuffleSlide", "PartyRoom", "1b", rowSlots({ 165, -171.5 }, { 0, 9 }, 3, 90))

@@ -53,6 +53,10 @@ local PICTOS = {
 	MoleMallet = { { { "rhud", "hand" } }, { { "rhud", "iStar" } }, { { "rhud", "iX" } } },
 	-- until the game's own pictures are uploaded the cards show the kit's: a tapping hand, a star, a heart
 	BottleSplash = { { { "rhud", "hand" } }, { { "rhud", "iStar" } }, { { "rhud", "iHeart" } } },
+	-- Tower Stack Together: a tapping hand, a star (a perfect drop) and the kit's heart until its own pictures are uploaded
+	TowerStack = { { { "rhud", "hand" } }, { { "rhud", "iStar" } }, { { "rhud", "iHeart" } } },
+	-- Snack Tray Tilt: the two tilt pads, a star (a tray served) and a heart (the shared lives)
+	SnackTray = { { { "rhud", "padLeft" }, { "rhud", "padRight" } }, { { "rhud", "iStar" } }, { { "rhud", "iHeart" } } },
 	SpellVolley = { { { "rbagel", "paddleCyanV" }, { "rbagel", "bagel" } }, { { "rbagel", "bagel" }, { "rbagel", "goalSlotR" } }, { { "rhud", "iPadCyan" } } },
 }
 
@@ -66,6 +70,8 @@ local CELL_PICTOS = {
 	FizzFloat = { 1, 2, 3 },
 	MoleMallet = { 1, 2, 3 },
 	BottleSplash = { 1, 2, 3 },
+	TowerStack = { 1, 2, 3 },
+	SnackTray = { 1, 2, 3 },
 }
 
 -- Where addPill's icon names go.

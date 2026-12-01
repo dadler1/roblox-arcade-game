@@ -419,6 +419,21 @@ return {
 				ticket = { 200, 0, 9, 7 },
 			},
 		},
+		rtray = {
+			id = nil,
+			drawn = true, -- drawn in code (src/client/DrawnSprites.luau), not an uploaded image
+			size = { 69, 9 },
+			rects = {
+				donut = { 0, 0, 8, 8 },
+				cookie = { 9, 0, 8, 8 },
+				gummy = { 18, 0, 8, 8 },
+				hole = { 27, 0, 8, 8 },
+				crumb = { 36, 0, 5, 5 },
+				sparkle = { 42, 0, 7, 7 },
+				miniTray = { 50, 0, 12, 9 },
+				notch = { 63, 0, 6, 2 },
+			},
+		},
 		rsplash = {
 			id = nil,
 			drawn = true, -- drawn in code (src/client/DrawnSprites.luau), not an uploaded image
@@ -434,6 +449,21 @@ return {
 				star = { 63, 0, 7, 7 },
 				ticket = { 71, 0, 9, 7 },
 				ripple = { 81, 0, 11, 3 },
+			},
+		},
+		rtower = {
+			id = nil,
+			drawn = true, -- drawn in code (src/client/DrawnSprites.luau), not an uploaded image
+			size = { 59, 9 },
+			rects = {
+				head = { 0, 0, 7, 7 },
+				arrow = { 8, 0, 7, 7 },
+				star = { 16, 0, 7, 7 },
+				ticket = { 24, 0, 9, 7 },
+				towerIcon = { 34, 0, 7, 9 },
+				pointer = { 42, 0, 5, 3 },
+				dust = { 48, 0, 5, 3 },
+				dots = { 54, 0, 5, 1 },
 			},
 		},
 		rmole = {

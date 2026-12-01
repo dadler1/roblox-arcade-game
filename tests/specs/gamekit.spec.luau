@@ -50,6 +50,8 @@ local RETRO_SHEETS: { [string]: string } = {
 	FizzFloat = "rfizz", -- drawn in code (src/client/DrawnSprites.luau), a `drawn` sheet of GameAssetData
 	MoleMallet = "rmole", -- drawn in code as well (R-0073)
 	BottleSplash = "rsplash", -- drawn in code as well (R-0073)
+	TowerStack = "rtower", -- drawn in code as well (R-0073)
+	SnackTray = "rtray", -- drawn in code as well (R-0073)
 }
 local MIN_RETRO_SPRITES = 8 -- a retro sheet holds at least this many sprites
 

@@ -31,6 +31,8 @@ local ARCADE = {
 	FizzFloat = true,
 	MoleMallet = true,
 	BottleSplash = true,
+	TowerStack = true,
+	SnackTray = true,
 }
 
 function GameShell.new(parent: Instance, start: Start, onForfeit: () -> ())

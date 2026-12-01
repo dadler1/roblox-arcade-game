@@ -4,7 +4,7 @@
 local fs = require("@lune/fs")
 
 local KINDS = { turn = true, solo = true, race = true, coop = true }
-local PAYOUTS = { match = true, pooled = true, places = true, levels = true, waves = true }
+local PAYOUTS = { match = true, pooled = true, places = true, levels = true, waves = true, floors = true, trays = true }
 local SOLO_MODULES = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "FizzFloat", "MoleMallet" }
 
 return function(t)
@@ -52,6 +52,8 @@ return function(t)
 				t.check(row.id .. ": pays by place", type(pay.places) == "table")
 			elseif row.payout == "levels" then
 				t.check(row.id .. ": pays by level", type(pay.perLevel) == "number")
+			elseif row.payout == "trays" then
+				t.check(row.id .. ": pays by tray", type(pay.perTray) == "number")
 			elseif row.payout == "waves" then
 				t.check(row.id .. ": pays by wave", type(pay.perWave) == "number" and type(pay.maxTickets) == "number")
 			end

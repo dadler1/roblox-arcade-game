@@ -9,9 +9,9 @@ Risk: normal (new co-op game on the shared co-op rules; no `DataService`, `ShopS
 |---|---|
 | Designed (parent pack, Daniel picked it 2026-11-30) | [x] |
 | UI mockup (`docs/ui/tower-stack-together.md`, `.html`) | [x] not rendered by eye |
-| Built | [ ] |
+| Built (2026-12-01, owner `tst`) | [x] |
 | Code review (`docs/reviews/game-tower-stack-together-code.md`) | [ ] |
-| Economy checked after build | [ ] |
+| Economy checked after build (simulator: `TowerStack` in `COOP_GAMES`; friends and practice stay inside the ceilings) | [x] |
 | Playtested (cabinet in RetroCorner, screen at 750x381) | [ ] |
 | Close-out: every outstanding item is its own Backlog card | [ ] |
 
@@ -33,9 +33,9 @@ Risk: normal (new co-op game on the shared co-op rules; no `DataService`, `ShopS
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| T1 | L1 | `lune run tests/run towerstack` | tests/specs/towerstack.spec.luau | todo |
-| T3 | L1 | `lune run tests/run gameregistry` | tests/specs | todo |
-| T2, T4 | L2 | `lune run tests/run --layer L2` (new scenario) | tests/scenarios | todo |
-| T4 | L1 | `lune run tests/run economy` | tests/specs/economy.spec.luau | todo |
-| T6 | L1 | `lune run tests/run venuelayout` | tests/specs | todo |
-| U1 | L4 | `scripts/studio/measure-ui.luau` in a playtest | docs/ui/tower-stack-together.md | todo |
+| T1 | L1 | `lune run tests/run towerstack` | tests/specs/towerstack.spec.luau | pass |
+| T3 | L1 | `lune run tests/run gameregistry` | tests/specs | pass |
+| T2, T4 | L2 | `lune run tests/run --layer L2` (new scenario) | tests/scenarios/towerstack.scenario.luau | pass |
+| T4 | L1 | `lune run tests/run economy` | tests/specs/economy.spec.luau | pass |
+| T6 | L1 | `lune run tests/run venuelayout` | tests/specs | pass |
+| U1 | L4 | `scripts/studio/measure-ui.luau` in a playtest | docs/ui/tower-stack-together.md | not run (no Studio in this session) |

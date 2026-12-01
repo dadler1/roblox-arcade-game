@@ -19,6 +19,8 @@ local GAME_TEXT_SIZES = {
 	FizzFloat = 0, -- built on the retro shell from the start (R-0027): every word through GameHud, no literal text size
 	MoleMallet = 0, -- the same (R-0073): the words come from the shell and GameCopy, no literal text size
 	BottleSplash = 0, -- the same (R-0073)
+	TowerStack = 0, -- the same (R-0073)
+	SnackTray = 0, -- the same (R-0073)
 }
 
 return function(t)

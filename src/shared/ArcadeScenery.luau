@@ -150,6 +150,32 @@ function BUILD.BottleSplash(sw, sh, f, ops: Ops)
 	bevel(ops, "Orange", f)
 end
 
+-- Snack Tray Tilt: the party room wall in the dark, Plum stripes across it and a Pink strip of tablecloth under the field.
+function BUILD.SnackTray(sw, sh, f, ops: Ops)
+	table.insert(ops, { op = "rect", color = "Night", x = 0, y = 0, w = sw, h = sh })
+	for i = 0, 5 do
+		table.insert(ops, { op = "rect", color = "Plum", x = 0, y = snap(i * sh / 6), w = sw, h = AP })
+	end
+	local clothY = snap(f.y + f.h + 3 * AP)
+	if clothY + AP <= sh then
+		table.insert(ops, { op = "rect", color = "Pink", x = 0, y = clothY, w = sw, h = AP })
+	end
+	bevel(ops, "Pink", f)
+end
+
+-- Tower Stack Together: the arcade wall in the dark, with Plum rows like bricks and a Sun strip under the field.
+function BUILD.TowerStack(sw, sh, f, ops: Ops)
+	table.insert(ops, { op = "rect", color = "Night", x = 0, y = 0, w = sw, h = sh })
+	for i = 0, 5 do
+		table.insert(ops, { op = "rect", color = "Plum", x = 0, y = snap(i * sh / 6), w = sw, h = AP })
+	end
+	local stripY = snap(f.y + f.h + 3 * AP)
+	if stripY + AP <= sh then
+		table.insert(ops, { op = "rect", color = "Sun", x = 0, y = stripY, w = sw, h = AP })
+	end
+	bevel(ops, "Sun", f)
+end
+
 function BUILD.MountainRacers(sw, sh, f, ops: Ops)
 	local hz = 96
 	table.insert(ops, { op = "rect", color = { "Night", "Void", 0.55 }, x = 0, y = 0, w = sw, h = hz })

@@ -261,6 +261,40 @@ local guides: { Guide } = {
 		controls = "Tap a bottle.",
 		tickets = ("%d ticket per wave, up to %d, for both players. Practice pays half."):format(P.BottleSplash.perWave, P.BottleSplash.maxTickets),
 	},
+	{
+		gameType = "SnackTray",
+		art = { sheet = "common", sprite = "heart" }, -- until the game's own pictures are cut and uploaded
+		icon = "star",
+		players = "2 players",
+		where = "Party Room · 2 players, team up",
+		goal = "Tilt the tray together. Roll each snack into its own hole.",
+		steps = {
+			"One of you tilts the tray left and right. The other tilts it toward and away.",
+			"Roll the snacks slowly over their holes. A snack that goes too fast rolls on.",
+			"A snack that rolls off the edge costs one of your 3 shared lives. Fill all 3 holes to serve a tray.",
+			"Alone, you can practise: a friendly helper tilts the other way.",
+		},
+		win = "Serve as many trays together as you can.",
+		controls = "Hold a pad. On a keyboard: A and D, or W and S.",
+		tickets = ("%d ticket per tray, for both players. Practice pays half."):format(P.SnackTray.perTray),
+	},
+	{
+		gameType = "TowerStack",
+		art = { sheet = "common", sprite = "crown" }, -- until the game's own rtower sheet is cut and uploaded
+		icon = "star",
+		players = "2 players",
+		where = "Retro Corner · 2 players, take turns",
+		goal = "Build one tall tower together. Drop the swinging block in the middle.",
+		steps = {
+			"The block swings. On your turn, tap DROP. Your pal drops the next one.",
+			"A drop in the middle is perfect. It calms the wobble gauge.",
+			"A rough drop shakes the tower. If the gauge fills, the tower tips.",
+			"Alone, you can practise: every turn is yours.",
+		},
+		win = ("Every %d floors you build together is a ticket, up to %d."):format(10, P.TowerStack.maxTickets),
+		controls = "Tap the field or the DROP pad. On a keyboard: Z or E.",
+		tickets = ("%d ticket per 10 floors, up to %d, for both players. Practice pays half."):format(P.TowerStack.perTenFloors, P.TowerStack.maxTickets),
+	},
 }
 
 return guides

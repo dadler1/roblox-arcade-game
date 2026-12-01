@@ -256,6 +256,22 @@ local GAMES = {
 		wide = { w = 900, h = 600 },
 		pills = { "ScorePill", "TimePill" },
 	},
+	-- Snack Tray Tilt (R-0073): a square tray between two columns; the two tilt pads stand in the columns, inside the field.
+	SnackTray = {
+		family = "solo",
+		short = { left = 132, right = 132, w = 454, h = 272 },
+		narrow = { w = 385, h = 231 },
+		wide = { w = 840, h = 600 },
+		pills = { "ScorePill", "TimePill" },
+	},
+	-- Tower Stack Together (R-0073): one tower field with the gauge, the ring and the DROP pad inside it; laid out by ArcadeLayout.Games.TowerStack.
+	TowerStack = {
+		family = "solo",
+		short = { left = 132, right = 132, w = 454, h = 272 },
+		narrow = { w = 385, h = 300 },
+		wide = { w = 900, h = 600 },
+		pills = { "ScorePill", "TimePill" },
+	},
 	SnackDrop = { family = "world" },
 }
 
@@ -276,6 +292,8 @@ GameLayout.MinPlay = {
 	FizzFloat = { short = { 454, 272 }, narrow = { 385, 231 }, wide = { 1000, 600 } },
 	MoleMallet = { short = { 454, 272 }, narrow = { 385, 385 }, wide = { 720, 720 } },
 	BottleSplash = { short = { 454, 272 }, narrow = { 385, 300 }, wide = { 900, 600 } },
+	TowerStack = { short = { 454, 272 }, narrow = { 385, 300 }, wide = { 900, 600 } },
+	SnackTray = { short = { 454, 272 }, narrow = { 385, 231 }, wide = { 840, 600 } },
 }
 
 -- Intro pictograms shown per game (up to 3 cells), unless opts.pictos says otherwise.
@@ -290,6 +308,8 @@ local PICTOS = {
 	FizzFloat = 3,
 	MoleMallet = 3,
 	BottleSplash = 3,
+	TowerStack = 3,
+	SnackTray = 3,
 }
 
 type Safe = { w: number, h: number }

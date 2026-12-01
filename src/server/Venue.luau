@@ -343,6 +343,8 @@ local CABINET_GLOW = {
 	RunEscape = NEON_PURPLE,
 	MoleMallet = NEON_ORANGE,
 	BottleSplash = NEON_CYAN,
+	TowerStack = NEON_ORANGE,
+	SnackTray = NEON_ORANGE,
 }
 
 -- The screen faces +Z of `cf`; players sit on the +Z side facing it.
@@ -1072,6 +1074,47 @@ function Venue.addBottleSplashCabinets(venue: Instance): number
 	return added
 end
 
+-- Snack Tray Tilt (R-0073): a two-seat table in each reserved ShuffleSlide slot of the redesign layout (the Party Room's west wall; the game
+-- took that slot, plan 1b). The invisible reserved marker stays (the contract reads it). Idempotent: a slot whose table stands is
+-- skipped. Returns how many it added.
+function Venue.addSnackTrayTables(venue: Instance): number
+	local arcade = venue:FindFirstChild("Arcade")
+	if not arcade then
+		return 0
+	end
+	local added = 0
+	for _, slot in VenueLayout.get(Config.Venue.Layout).reserved or {} do
+		if slot.gameType == "ShuffleSlide" then
+			local n = tonumber(string.match(slot.name, "(%d+)$"))
+			if n and not venue:FindFirstChild("SnackTray_" .. n, true) then
+				cabinet(arcade:FindFirstChild(slot.zone) or arcade, "SnackTray", n, VenueLayout.toCFrame(slot.cf))
+				added += 1
+			end
+		end
+	end
+	return added
+end
+
+-- Tower Stack Together (R-0073): a two-seat cabinet in each reserved TowerStack slot of the redesign layout (RetroCorner). Idempotent: a
+-- slot whose cabinet stands is skipped. Returns how many cabinets it added.
+function Venue.addTowerStackCabinets(venue: Instance): number
+	local arcade = venue:FindFirstChild("Arcade")
+	if not arcade then
+		return 0
+	end
+	local added = 0
+	for _, slot in VenueLayout.get(Config.Venue.Layout).reserved or {} do
+		if slot.gameType == "TowerStack" then
+			local n = tonumber(string.match(slot.name, "(%d+)$"))
+			if n and not venue:FindFirstChild("TowerStack_" .. n, true) then
+				cabinet(arcade:FindFirstChild(slot.zone) or arcade, "TowerStack", n, VenueLayout.toCFrame(slot.cf))
+				added += 1
+			end
+		end
+	end
+	return added
+end
+
 -- The bumper rink (R-0044): built into the Sky Climb atrium of a saved redesign venue that lacks it, and the Sky door's panel goes.
 -- Idempotent; nothing happens when Config.BumperCars.Enabled is false.
 function Venue.addBumperRink(venue: Instance): Instance?
@@ -1729,6 +1772,8 @@ function Venue.ensure()
 		WestAnnexBuild.ensure(venue, Venue) -- the west arcade annex (R-0026): its stations, wall, Jam gap fill and Sky door panel, added when missing
 		Venue.addMoleMalletCabinets(venue) -- Mole Mallet (R-0073): three cabinets in the reserved VideoAlley slots, added when missing
 		Venue.addBottleSplashCabinets(venue) -- Bottle Splash Team (R-0073): two cabinets in the reserved SportsCourt slots, added when missing
+		Venue.addTowerStackCabinets(venue) -- Tower Stack Together (R-0073): three cabinets in the reserved RetroCorner slots, added when missing
+		Venue.addSnackTrayTables(venue) -- Snack Tray Tilt (R-0073): three tables in the reserved ShuffleSlide slots (Party Room), added when missing
 		return
 	end
 	local lobby = venue:FindFirstChild("Lobby")

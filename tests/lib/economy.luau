@@ -31,6 +31,10 @@ Economy.ASSUMPTIONS = {
 	BrickBuddies = { minutes = 4, levels = 2 },
 	-- Bottle Splash Team (R-0073): a round is at most 90 s plus the intro and the card, about 2 minutes; a typical pair clears 3 waves.
 	BottleSplash = { minutes = 2, waves = 3 },
+	-- Tower Stack Together (R-0073): a round is a few minutes of turns; a typical pair builds about 20 floors (2 tickets).
+	TowerStack = { minutes = 3, floors = 20 },
+	-- Snack Tray Tilt (R-0073): a round ends on the third fall or after 45 s idle; a typical pair serves 3 trays in about 2 minutes.
+	SnackTray = { minutes = 2, trays = 3 },
 	Snake = { minutes = 2, fruit = 12 },
 	SnackDrop = { minutes = 1.25, score = 400 },
 	BasketToss = { minutes = 1, score = 40 },
@@ -218,7 +222,7 @@ end
 
 -- Games of kind "coop" (shared/GameRegistry): they pay through payMatch (VersusDailyCap) and use DiminishingReturns.CoopSteps for the
 -- same partner. A new co-op game adds its id here, to ASSUMPTIONS and to basePayout.
-Economy.COOP_GAMES = { BrickBuddies = true, BottleSplash = true }
+Economy.COOP_GAMES = { BrickBuddies = true, TowerStack = true, BottleSplash = true, SnackTray = true }
 
 -- Minutes for one play, including sitting down and the results screen.
 local function minutesFor(Config: any, game: string, skill: number): number
@@ -243,6 +247,10 @@ local function basePayout(Config: any, game: string, profile: any): number
 		return (profile.winRate or A.winRate) * P[game].win
 	elseif game == "BrickBuddies" then
 		return A.levels * P.BrickBuddies.perLevel
+	elseif game == "SnackTray" then
+		return math.min(math.floor(A.trays * skill), Config.SnackTray.MaxTrays) * P.SnackTray.perTray
+	elseif game == "TowerStack" then
+		return math.min(math.floor(A.floors * skill / 10) * P.TowerStack.perTenFloors, P.TowerStack.maxTickets)
 	elseif game == "BottleSplash" then
 		return math.min(math.floor(A.waves * skill) * P.BottleSplash.perWave, P.BottleSplash.maxTickets)
 	elseif game == "Snake" then

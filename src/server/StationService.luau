@@ -37,6 +37,8 @@ local GameModules: { [string]: any } = {
 	SpellVolley = require(Games.SpellVolley),
 	BrickBuddies = require(Games.BrickBuddies),
 	BottleSplash = require(Games.BottleSplash),
+	TowerStack = require(Games.TowerStack),
+	SnackTray = require(Games.SnackTray),
 	SnackDrop = require(Games.SnackDrop),
 	BasketToss = require(Games.BasketToss),
 	RunEscape = require(Games.RunEscape),
@@ -267,6 +269,58 @@ local function payout(station: Station, result: any, players: { Player? }, botMa
 				messages[i] = {
 					title = if result.leaver and result.leaver ~= i then "Your partner left" else "Game over",
 					detail = ("Levels cleared: %d"):format(result.levelsCleared),
+					tickets = pay.tickets,
+					note = if result.leaver == i then nil else note or pay.note,
+					done = pay.done,
+					half = pay.half,
+				}
+			end
+		end
+	elseif row and row.payout == "trays" then
+		-- Snack Tray Tilt (R-0073): Payouts.perTray tickets for each tray the pair served, for both players; the one who left gets 0. The
+		-- result card names no player and no failure: it says what the pair served together.
+		local a, b = players[1], players[2]
+		local m1, m2 = 1, 1
+		if a and b then
+			m1, m2 = TicketService.recordPair(a, b, gameType)
+		end
+		local mults = { m1, m2 }
+		for i = 1, 2 do
+			local p = players[i]
+			if p then
+				local mine = if result.leaver == i then 0 else cfg.perTray * result.trays
+				outcomes[i] = if result.leaver == i then "forfeit" else "done"
+				scores[i] = result.trays
+				local pay, note = payCoopSeat(station, p, i, mine, mults[i])
+				messages[i] = {
+					title = if result.leaver and result.leaver ~= i then GameCopy.snackTray.palLeft else GameCopy.snackTray.title,
+					detail = GameCopy.traysServed(result.trays),
+					tickets = pay.tickets,
+					note = if result.leaver == i then nil else note or pay.note,
+					done = pay.done,
+					half = pay.half,
+				}
+			end
+		end
+	elseif row and row.payout == "floors" then
+		-- Tower Stack Together (R-0073): Payouts.perTenFloors tickets for each 10 floors, at most maxTickets, for both players; the one who left gets 0.
+		local a, b = players[1], players[2]
+		local m1, m2 = 1, 1
+		if a and b then
+			m1, m2 = TicketService.recordPair(a, b, gameType)
+		end
+		local mults = { m1, m2 }
+		local base = math.min(cfg.perTenFloors * (result.floors // 10), cfg.maxTickets)
+		for i = 1, 2 do
+			local p = players[i]
+			if p then
+				local mine = if result.leaver == i then 0 else base
+				outcomes[i] = if result.leaver == i then "forfeit" else "done"
+				scores[i] = result.floors
+				local pay, note = payCoopSeat(station, p, i, mine, mults[i])
+				messages[i] = {
+					title = if result.leaver and result.leaver ~= i then GameCopy.towerStack.palLeft else GameCopy.floors(result.floors),
+					detail = GameCopy.towerStack.perfectsFormat:format(result.perfects or 0),
 					tickets = pay.tickets,
 					note = if result.leaver == i then nil else note or pay.note,
 					done = pay.done,

@@ -6,7 +6,8 @@
 -- kind:   "turn" (two players, turn by turn), "solo" (one player on a cabinet), "race" (a lobby of 1 to 4), "coop" (two players, one score).
 -- payout: "match" (Config.Payouts[id] win, draw and forfeitWin), "pooled" (a solo cabinet that draws from the shared arcade pool),
 --         "places" (Config.Payouts[id].places for each finishing place), "levels" (Config.Payouts[id].perLevel),
---         "waves" (Config.Payouts[id].perWave, at most maxTickets: Bottle Splash Team).
+--         "waves" (Config.Payouts[id].perWave, at most maxTickets: Bottle Splash Team),
+--         "floors" (Config.Payouts[id].perTenFloors for each 10 floors, at most maxTickets: Tower Stack Together).
 --
 -- A new solo game: one row here, one entry in server/GamePayouts, a server module that extends server/SoloReplay, a client screen
 -- and a Sim module, plus the rows the checklist names (docs/ui/new-arcade-game-checklist.md).
@@ -24,6 +25,8 @@ GameRegistry.games = {
 	{ id = "SpellVolley", kind = "turn", payout = "match" },
 	{ id = "BrickBuddies", kind = "coop", payout = "levels" },
 	{ id = "BottleSplash", kind = "coop", payout = "waves" },
+	{ id = "TowerStack", kind = "coop", payout = "floors" },
+	{ id = "SnackTray", kind = "coop", payout = "trays" },
 	{ id = "Snake", kind = "solo", payout = "pooled" },
 	{ id = "SnackDrop", kind = "solo", payout = "pooled" },
 	{ id = "BasketToss", kind = "solo", payout = "pooled" },

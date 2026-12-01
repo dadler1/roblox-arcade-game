@@ -61,6 +61,8 @@ GameCopy.arcade = {
 		FizzFloat = { "SHAKE", "FLOAT", "LAND" },
 		MoleMallet = { "BOOP", "GOLD", "SHH" },
 		BottleSplash = { "TAP YOURS", "GOLD TOGETHER", "SPLASH" },
+		TowerStack = { "TAKE TURNS", "DROP", "STACK" },
+		SnackTray = { "TILT", "FIT", "TOGETHER" },
 	},
 	power = "POWER",
 }
@@ -174,6 +176,30 @@ GameCopy.bottleSplash = {
 	palLeft = "Your pal left",
 }
 
+-- Snack Tray Tilt (R-0073, docs/ui/snack-tray-tilt.md): the role words are the screen's own (SIDES, ENDS, UP, DOWN). Soft: a snack that
+-- rolls off is a thud, never a fault, and the result says what the pair served together.
+GameCopy.snackTray = {
+	pal = "Pal", -- the screen draws these in capitals
+	bot = "Bot",
+	served = "Served!",
+	title = "Nice teamwork!",
+	palLeft = "Your pal left",
+	servedFormat = "You served %d trays together!",
+	servedOne = "You served 1 tray together!",
+	none = "Nice try together!",
+	ended = "Round ended",
+}
+
+-- Tower Stack Together (R-0073, docs/ui/tower-stack-together.md): the result says what the pair built; it never names a player.
+GameCopy.towerStack = {
+	drop = "Drop", -- the pad draws it in capitals
+	wait = "Wait",
+	perfect = "Perfect!",
+	floorsFormat = "You built %d floors together!", -- the result card (team)
+	perfectsFormat = "Perfect drops: %d",
+	palLeft = "Your pal left",
+}
+
 GameCopy.coop = {
 	practiceLine = "Practice: half tickets. Bring a friend for full tickets.",
 	idleNote = "No tickets: no moves made.",
@@ -262,6 +288,9 @@ GameCopy.SentenceKeys = {
 	["checkers.chain"] = true,
 	["mancala.hint"] = true,
 	["fourInRow.hint"] = true,
+	["snackTray.servedFormat"] = true, -- the result line: "You served 3 trays together!"
+	["snackTray.servedOne"] = true,
+	["towerStack.floorsFormat"] = true, -- the result line: "You built 23 floors together!"
 }
 
 local ORDINALS = { "1st", "2nd", "3rd", "4th" }
@@ -290,8 +319,21 @@ function GameCopy.speed(mph: number): string
 	return GameCopy.mountainRacers.speedFormat:format(mph)
 end
 
+function GameCopy.traysServed(n: number): string
+	if n <= 0 then
+		return GameCopy.snackTray.none
+	elseif n == 1 then
+		return GameCopy.snackTray.servedOne
+	end
+	return GameCopy.snackTray.servedFormat:format(n)
+end
+
 function GameCopy.waves(n: number): string
 	return GameCopy.bottleSplash.wavesFormat:format(n)
+end
+
+function GameCopy.floors(n: number): string
+	return GameCopy.towerStack.floorsFormat:format(n)
 end
 
 function GameCopy.boops(n: number): string
@@ -345,6 +387,10 @@ function GameCopy.pictos(gameType: string, device: string?, points: number?): { 
 		return { GameCopy.moleMallet.boop, GameCopy.moleMallet.gold, GameCopy.moleMallet.shh }
 	elseif gameType == "BottleSplash" then
 		return { "Tap yours", "Gold together", "Splash" }
+	elseif gameType == "TowerStack" then
+		return { "Take turns", "Drop", "Stack" }
+	elseif gameType == "SnackTray" then
+		return { "Tilt", "Fit", "Together" }
 	end
 	return {}
 end
@@ -398,7 +444,10 @@ function GameCopy.entries(): { { key: string, text: string, kind: string } }
 		["snackDrop.streakFormat"] = GameCopy.streak(5),
 		["moleMallet.boopsFormat"] = GameCopy.boops(27),
 		["bottleSplash.wavesFormat"] = GameCopy.waves(3),
+		["snackTray.servedFormat"] = GameCopy.traysServed(3),
 		["bottleSplash.doublesFormat"] = GameCopy.bottleSplash.doublesFormat:format(4),
+		["towerStack.floorsFormat"] = GameCopy.floors(23),
+		["towerStack.perfectsFormat"] = GameCopy.towerStack.perfectsFormat:format(4),
 	}
 	for _, group in
 		{
@@ -415,6 +464,8 @@ function GameCopy.entries(): { { key: string, text: string, kind: string } }
 			"fizzFloat",
 			"moleMallet",
 			"bottleSplash",
+			"towerStack",
+			"snackTray",
 			"mountainRacers",
 			"snackDrop",
 			"results",

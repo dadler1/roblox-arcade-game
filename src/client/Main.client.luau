@@ -59,6 +59,8 @@ local GameUIs: { [string]: any } = {
 	FizzFloat = require(script.Parent.Games.FizzFloat),
 	MoleMallet = require(script.Parent.Games.MoleMallet),
 	BottleSplash = require(script.Parent.Games.BottleSplash),
+	TowerStack = require(script.Parent.Games.TowerStack),
+	SnackTray = require(script.Parent.Games.SnackTray),
 }
 
 -- HUD ---------------------------------------------------------------------------

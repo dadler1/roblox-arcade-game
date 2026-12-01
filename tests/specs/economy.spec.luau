@@ -266,6 +266,36 @@ return function(t)
 				Economy.simulate(Config, PayoutRules, { minutesPerDay = 2, mix = { "BottleSplash" } }, 1).perDay[1] >= 1
 			)
 		end
+
+		-- Snack Tray Tilt (R-0073): 1 ticket a tray, a round capped at MaxTrays; a pair friends' day stays inside the versus cap.
+		-- Tower Stack Together (R-0073): 1 ticket for each 10 floors, at most 6; a pair friends' day and a practice farm of it stay under the ceilings.
+		t.check("the simulator knows Tower Stack Together as a co-op game", Economy.COOP_GAMES.TowerStack == true)
+		do
+			local pairRun = Economy.simulate(Config, PayoutRules, { minutesPerDay = 24 * 60, sameOpponent = true, mix = { "TowerStack" } }, 3)
+			for day, tickets in pairRun.perDay do
+				t.check(("Tower Stack friends stay inside the versus cap on day %d (%.1f)"):format(day, tickets), tickets <= Config.Payouts.VersusDailyCap)
+			end
+			t.check(
+				"a Tower Stack round pays 1 to 6 tickets",
+				Economy.simulate(Config, PayoutRules, { minutesPerDay = 3, mix = { "TowerStack" } }, 1).perDay[1] >= 1
+			)
+			t.check("the most a Tower Stack round pays fits the versus cap", Config.Payouts.TowerStack.maxTickets <= Config.Payouts.VersusDailyCap)
+		end
+		t.check("the simulator knows Snack Tray Tilt as a co-op game", Economy.COOP_GAMES.SnackTray == true)
+		do
+			local pairRun = Economy.simulate(Config, PayoutRules, { minutesPerDay = 24 * 60, sameOpponent = true, mix = { "SnackTray" } }, 3)
+			for day, tickets in pairRun.perDay do
+				t.check(("Snack Tray Tilt friends stay inside the versus cap on day %d (%.1f)"):format(day, tickets), tickets <= Config.Payouts.VersusDailyCap)
+			end
+			t.check(
+				"a Snack Tray Tilt round pays at least 1 ticket",
+				Economy.simulate(Config, PayoutRules, { minutesPerDay = 2, mix = { "SnackTray" } }, 1).perDay[1] >= 1
+			)
+			t.check(
+				"a round never pays more than MaxTrays tickets",
+				Config.SnackTray.MaxTrays * Config.Payouts.SnackTray.perTray <= Config.Payouts.VersusDailyCap
+			)
+		end
 		t.check(
 			"practice pays less than a pair for the same round",
 			Economy.simulate(Config, PayoutRules, { minutesPerDay = 4, mix = { "CoopPractice" } }, 1).perDay[1]

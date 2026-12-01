@@ -449,7 +449,7 @@ return function(t)
 	t.check(("20 to 30 extra cabinets (got %d)"):format(added), added >= 20 and added <= 30)
 	-- Games whose cabinets are not in the layout yet: Fizz Float's bank (R-0027.2, ticket FF-2) is added by an Edit-mode Studio script
 	-- together with the saved place, so FF-1 ships the game first. Delete the row when FF-2 adds the stations.
-	local NO_STATIONS_YET = { FizzFloat = true, MoleMallet = true, BottleSplash = true } -- Mole Mallet (R-0073): its three cabinets are built into the reserved VideoAlley slots by Venue.addMoleMalletCabinets, so the layout keeps them reserved
+	local NO_STATIONS_YET = { FizzFloat = true, MoleMallet = true, BottleSplash = true, SnackTray = true, TowerStack = true } -- Mole Mallet (R-0073): its three cabinets are built into the reserved VideoAlley slots by Venue.addMoleMalletCabinets, so the layout keeps them reserved (Snack Tray Tilt's tables are built into the reserved ShuffleSlide slots by Venue.addSnackTrayTables)
 	for gameType in Config.GameNames do
 		t.check(gameType .. " has stations in the layout", expected[gameType] ~= nil or NO_STATIONS_YET[gameType] == true)
 	end
@@ -558,7 +558,7 @@ return function(t)
 	at("Reserved_MountainRacers_3", 166.743, 108.678, -116.4)
 	at("Reserved_MountainRacers_4", 166.743, 55.322, -63.6)
 	at("SnackDrop_1", 2.092, -169.909, -5)
-	at("Reserved_TowerStack_3", -23.385, -140.601, 103)
+	at("Reserved_TowerStack_3", -22.720, -138.266, 108.8)
 	at("BrickBuddies_3", 217.968, -154.075, -67.2)
 	at("Reserved_ShuffleSlide_3", 165, -153.5, 90)
 	at("RunEscape_1", 227.91, -66.282, -75)
@@ -625,7 +625,7 @@ return function(t)
 		end
 		return least
 	end
-	for gameType, limit in { Snake = 9.5, SnackDrop = 9.1, TowerStack = 9.1, BrickBuddies = 10.1, RunEscape = 9.1, MountainRacers = 18.5 } do
+	for gameType, limit in { Snake = 9.5, SnackDrop = 9.1, TowerStack = 10.3, BrickBuddies = 10.1, RunEscape = 9.1, MountainRacers = 18.5 } do
 		t.check(("%s is at most %.1f from its neighbour (got %.2f)"):format(gameType, limit, pitchOf(gameType)), pitchOf(gameType) <= limit)
 	end
 	-- Every reserved slot stands in a bank: no lone slot, a neighbour within 20 studs.

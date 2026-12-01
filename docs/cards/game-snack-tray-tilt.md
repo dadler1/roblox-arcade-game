@@ -9,9 +9,9 @@ Risk: normal (new co-op game on the shared co-op rules; no `DataService`, `ShopS
 |---|---|
 | Designed (parent pack, Daniel picked it 2026-11-30) | [x] |
 | UI mockup (`docs/ui/snack-tray-tilt.md`, `.html`) | [x] not rendered by eye |
-| Built | [ ] |
+| Built (sts, 2026-12-01; not run in Studio) | [x] |
 | Code review (`docs/reviews/game-snack-tray-tilt-code.md`) | [ ] |
-| Economy checked after build | [ ] |
+| Economy checked after build (simulator: `economy` spec, COOP_GAMES, a friends' day under the versus cap) | [x] |
 | Playtested (table in PartyRoom, screen at 750x381) | [ ] |
 | Close-out: every outstanding item is its own Backlog card | [ ] |
 
@@ -34,9 +34,14 @@ Risk: normal (new co-op game on the shared co-op rules; no `DataService`, `ShopS
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| S1 | L1 | `lune run tests/run traytilt` | tests/specs/traytilt.spec.luau | todo |
-| S3 | L1 | `lune run tests/run gameregistry` | tests/specs | todo |
-| S2, S4 | L2 | `lune run tests/run --layer L2` (new scenario) | tests/scenarios | todo |
-| S4 | L1 | `lune run tests/run economy` | tests/specs/economy.spec.luau | todo |
-| S6 | L1 | `lune run tests/run venuelayout` | tests/specs | todo |
-| U1 | L4 | `scripts/studio/measure-ui.luau` in a playtest | docs/ui/snack-tray-tilt.md | todo |
+| S1 | L1 | `lune run tests/run traytilt` | tests/specs/traytilt.spec.luau | pass |
+| S3 | L1 | `lune run tests/run gameregistry` | tests/specs | pass |
+| S2, S4 | L2 | `lune run tests/run --layer L2` (new scenario) | tests/scenarios/snacktray.scenario.luau (pair pay, idle gate, practice, forged tilts, falls, leaver, idle end, CoopSteps) | pass |
+| S4 | L1 | `lune run tests/run economy` | tests/specs/economy.spec.luau | pass |
+| S6 | L1 | `lune run tests/run venuelayout` | tests/specs | pass |
+| U1 | L4 | `scripts/studio/measure-ui.luau` in a playtest | docs/ui/snack-tray-tilt.md (not run: no Studio in this session) | todo |
+
+## Build notes (sts)
+- S6: the tables are built by `Venue.addSnackTrayTables` into the three `Reserved_ShuffleSlide` slots; the reserved marker stays. The game id is `SnackTray`.
+- U1: the pads are `GameHud.keycap` keys inside the field, in the columns beside the tray (not the shell's pads, which would break the tablet fill rule). Their numbers are not the mockup's 111x84 on every device; measure in a playtest.
+- Not verified: the screen in Studio (colours, pad sizes, thumb zones, seat 2 turned view), the Sfx choice (Collect, LevelUp, Stun), art (drawn sheet `rtray`, placeholder tile `common.heart`).
