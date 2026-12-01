@@ -19,12 +19,12 @@ Plan: `C:\Users\danie\.claude\plans\we-re-on-the-right-goofy-pizza-of-e0af458f-3
 | --- | --- | --- |
 | T1 `remove-stadium-and-ball-pit` | R-0068, R-0075 | `built` (f25c276) |
 | T2 `remove-aura-pill` | R-0069 | `built` (dea1357) |
-| T3 `pets-only` | R-0070 | built, in Opus review and economy check; not committed |
+| T3 `pets-only` | R-0070 | built (d6e27f7), Opus review and economy pass |
 | T4 `pet-book` | R-0070 | pack ready, PO answered Q1 to Q3; builds after T3 |
 | T5 `pets-90` | R-0071 | pack ready, PO approved the 90 names |
-| T6 `npc-real-looks` | R-0072 | pack after T3 |
+| T6 `npc-real-looks` | R-0072 | pack ready, building |
 | T7 `coop-games` | R-0073 | Daniel picked Snack Tray Tilt, Bottle Splash Team, Mole Mallet, Tower Stack Together |
-| T8 `claw-machine` | R-0074 | design (card-pipeline) |
+| T8 `claw-machine` | R-0074 | pack ready (9835a54), PO answered Q1 to Q9; builds after T4 |
 
 Next: Wave B after T3 (T4, T6, T5 art), then T8, then the games, then the close (rehearsal, backup, save, digest). No push, no publish.
 

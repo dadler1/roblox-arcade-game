@@ -2270,10 +2270,12 @@
       "supporting": [
         "docs/cards/pets-only.md",
         "docs/cards/pet-book.md",
-        "docs/ui/pet-book.md"
+        "docs/ui/pet-book.md",
+        "docs/reviews/pets-only-code.md",
+        "docs/reviews/pets-only-economy.md"
       ],
       "evidence": [],
-      "notes": "Tickets T3 pets-only and T4 pet-book. Daniel answer 2026-11-30: the name is \"Pet Book\". Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+      "notes": "Tickets T3 pets-only and T4 pet-book. Daniel answer 2026-11-30: the name is \"Pet Book\". Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d). T3 pets-only built 2026-11-30 in d6e27f7 (Opus review 0 Blocker 0 Major; economy pass). Pet Book (T4) still open."
     },
     {
       "id": "R-0071",
@@ -2313,7 +2315,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "venue",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "NPCs wear hair, faces, shirts and pants that Roblox itself made, free and on sale; each asset id checked",
@@ -2328,8 +2330,12 @@
           "check": "npclooks spec; console clean in the rehearsal"
         }
       ],
-      "tickets": [],
-      "supporting": [],
+      "tickets": [
+        "npc-real-looks"
+      ],
+      "supporting": [
+        "docs/cards/npc-real-looks.md"
+      ],
       "evidence": [],
       "notes": "Ticket T6 npc-real-looks. Daniel answer 2026-11-30: use free items that Roblox itself made. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
     },
@@ -2960,6 +2966,13 @@
         "R-0074"
       ],
       "notes": "T8. Sonnet builder after T4; slices A+B then C; one UI review; motion capture with playtest-rig. PO answered Q1 to Q9 on 2026-11-30."
+    },
+    "npc-real-looks": {
+      "pack": "docs/cards/npc-real-looks.md",
+      "requirements": [
+        "R-0072"
+      ],
+      "notes": "T6. Sonnet builder, short code review, Studio asset checks."
     }
   }
 }
