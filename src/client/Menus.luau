@@ -380,13 +380,14 @@ function Menus.openCustomize()
 	local layout = StyleMenuLayout.resolve(screen.X, screen.Y)
 	local compact = layout.compact
 	local trim = UI.Colors.Pink
-	local P = Config.PetBook
+	local P = table.clone(Config.PetBook) -- the card's height and art size follow the layout (a compact card on a short screen)
+	P.CardHeight, P.ArtSize = layout.cardH, layout.artSize
 	local panel, body = window("Pet Book", Vector2.new(StyleMenuLayout.MaxPanel.w, StyleMenuLayout.MaxPanel.h), trim, {
 		titleInset = layout.titleInset,
 		bodyTop = layout.bodyTop,
 	})
 	if compact then
-		panel.Size = UDim2.fromScale(0.96, 0.96) -- StyleMenuLayout: the compact panel takes the whole safe area
+		panel.Size = UDim2.fromScale(0.96, StyleMenuLayout.CompactPanelH) -- StyleMenuLayout: the compact panel takes the whole safe area
 	end
 	local content = body.Parent
 	local GAP = StyleMenuLayout.Gap

@@ -15,6 +15,7 @@ Builder: Sonnet. Reviews: one UI review. Depends on: T3 `pets-only` (docs/cards/
 | Fixes re-reviewed | [ ] |
 | UI checked (docs/reviews/pet-book-ui.md) | [x] code-only review; Studio captures not verified |
 | Economy checked after build | n/a (no economy change) |
+| Phone-landscape fix (fx1): 750x323 shows 2 whole rows of 112 px compact cards; rail buttons 56 px; spec-proven, Studio measure not run | [x] |
 | Playtested | [ ] |
 | Close-out: every outstanding item is its own Backlog card (`docs/workflow.md`) | [ ] |
 
@@ -191,3 +192,8 @@ T4 pet-book (R-0070): the Style menu becomes the "Pet Book". HUD button "Pets". 
 - AC1 to AC16 and UI1 to UI13 in the pack. Pack: docs/cards/pet-book.md
 - UI: docs/ui/pet-book.md and docs/ui/pet-book.html
 - Open: Q1 aura number on unowned cards (no), Q2 source word (wheel family), Q3 new-pet dot (later).
+
+## Fix notes (fx1, 2026-11-30)
+
+- AC10 and UI1 failed at the Menus gui size 750x323 (the top bar takes part of the screen). The fix: on a short screen the card is `Config.PetBook.CompactCardHeight` (112 px, art 52 px) and the compact panel is 98 percent of the height. 750x323 now shows 2 whole rows (grid 240 px). 750x381 shows 2 whole rows (grid 297 px). Rail buttons are 56 px, with 3 px gaps at 750x323.
+- Tablet and desktop keep 136 px cards. Not verified in Studio (the 3D view is blank): measure with `scripts/studio/measure-ui.luau`.

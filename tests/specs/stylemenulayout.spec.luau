@@ -32,15 +32,18 @@ return function(t)
 		local n = L.Categories
 
 		t.equal(name .. "compact only on the short screen", r.compact, dev.compact)
-		t.check(name .. "the panel fits the screen with a margin", r.panel.h <= dev.h * 0.97 and r.panel.w <= dev.w * 0.97)
+		t.check(name .. "the panel fits the screen with a margin", r.panel.h <= dev.h * 0.99 and r.panel.w <= dev.w * 0.97)
 
 		-- the rail
 		t.check(name .. "rail buttons are at least 44 px tall (" .. r.rail.buttonH .. ")", r.rail.buttonH >= Config.UIKit.MinTap)
 		t.check(name .. "rail buttons are 44 px or more wide", r.rail.w >= Config.UIKit.MinTap)
-		t.check(name .. "rail gaps are 8 px or more (4 only on a very short screen)", r.rail.gap >= 8 or r.rail.gap == 4)
+		t.check(name .. "rail gaps are 8 px or more (3 px only on the shortest screen)", r.rail.gap >= 8 or r.rail.gap >= L.CompactGapMin)
 		t.equal(name .. "the rail height is the buttons and the gaps", r.rail.h, n * r.rail.buttonH + (n - 1) * r.rail.gap)
 		t.check(name .. "the rail fits the body", r.rail.h <= r.body.h)
-		t.check(name .. "the rail ends within 3 px of the body's bottom (" .. r.body.h - r.rail.h .. ")", r.body.h - r.rail.h < 3 or r.rail.gap == 4)
+		t.check(
+			name .. "the rail ends within 3 px of the body's bottom (" .. r.body.h - r.rail.h .. ")",
+			r.body.h - r.rail.h < 3 or r.rail.gap == L.CompactGapMin
+		)
 
 		-- regions in the body tile it: rail and grid do not overlap, 8 px between the columns
 		local rail, grid = rect(r.rail), rect(r.grid)
@@ -56,10 +59,10 @@ return function(t)
 		end
 
 		-- the grid shows at least a whole row of cards, and its columns fit
-		t.check(name .. "the grid is at least one card row tall (" .. r.grid.h .. ")", r.grid.h >= L.CardHeight)
+		t.check(name .. "the grid is at least one card row tall (" .. r.grid.h .. ")", r.grid.h >= r.cardH)
 		t.check(name .. "2 to 6 columns", r.columns >= 2 and r.columns <= 6)
 		t.check(name .. "cards are at least " .. L.TileMin .. " px wide (" .. r.cellW .. ")", r.cellW >= L.TileMin)
-		t.equal(name .. "every card is " .. L.CardHeight .. " high", r.cardH, L.CardHeight)
+		t.equal(name .. "every card is " .. r.cardH .. " high", r.cardH, if dev.compact then L.CompactCardHeight else L.CardHeight)
 		t.check(name .. "the columns fit the grid", r.columns * r.cellW + (r.columns - 1) * 8 <= r.grid.w - L.ScrollBar)
 
 		-- the title: on a short screen the tab sits over the right column, clear of the rail
@@ -81,7 +84,7 @@ return function(t)
 		t.equal("750x381: grid x", r.grid.x, 132)
 		t.equal("750x381: grid y", r.grid.y, 52)
 		t.equal("750x381: grid w", r.grid.w, 564)
-		t.check("750x381: grid h is 289 (to a pixel)", math.abs(r.grid.h - 289) <= 1)
+		t.check("750x381: grid h is 297 (to a pixel)", math.abs(r.grid.h - 297) <= 1)
 		t.equal("750x381: 5 columns", r.columns, 5)
 		t.check("750x381: cards 104 wide (tolerance 1)", math.abs(r.cellW - 104) <= 1)
 		t.equal("750x381: the rail buttons are 56 high", r.rail.buttonH, 56)
@@ -89,6 +92,20 @@ return function(t)
 		local rows = math.floor((r.grid.h + 8) / (r.cardH + 8))
 		t.check("750x381: at least 2 full rows (" .. rows .. ")", rows >= 2)
 		t.check("750x381: the pill sits in the title row", r.wideHeader and r.countRow == nil)
+	end
+
+	-- AC10 and UI1 on the phone's real safe area (the Menus gui is 750x323): 2 whole rows and 56 px rail buttons
+	do
+		local r = L.resolve(750, 323)
+		local rows = math.floor((r.grid.h + 8) / (r.cardH + 8))
+		t.check("750x323: 2 full rows (" .. rows .. ", grid " .. r.grid.h .. ", card " .. r.cardH .. ")", rows >= 2 and 2 * r.cardH + 8 <= r.grid.h)
+		t.equal("750x323: the card is the compact height", r.cardH, Config.PetBook.CompactCardHeight)
+		t.equal("750x323: the rail buttons are 56 high", r.rail.buttonH, 56)
+		t.check("750x323: the rail fits the body (" .. r.rail.h .. " of " .. r.body.h .. ")", r.rail.h <= r.body.h)
+		t.check("750x323: art + name + rate + 8 fill the card", 4 + r.artSize + Config.PetBook.NameHeight + Config.PetBook.RateHeight + 4 == r.cardH)
+		t.check("750x323: cards are at least 96 wide (" .. r.cellW .. ")", r.cellW >= 96)
+		local r381 = L.resolve(750, 381)
+		t.check("750x381: also 2 full rows of compact cards", 2 * r381.cardH + 8 <= r381.grid.h)
 	end
 
 	-- UI2: the phone held upright and the tablet

@@ -1681,6 +1681,8 @@ Config.Season = {
 -- never "limited" or a date. T8 (claw machine) changes `wheels` to the claw word by this one key.
 Config.PetBook = {
 	CardHeight = 136, -- px: 4 + art 76 + name 32 + aura row 20 + 4; the same for an owned card and a dark one
+	CompactCardHeight = 112, -- px: 4 + art 52 + name 32 + aura row 20 + 4; on a short screen (phone held sideways) so 2 whole rows show at 750x323
+	CompactArtSize = 52, -- px: the art on a compact card
 	Gap = 8, -- px between cards (and between rows)
 	Overscan = 1, -- rows above and below the view whose icons load
 	BuildBatch = 30, -- cards built a frame, the visible rows first

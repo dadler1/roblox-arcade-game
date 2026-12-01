@@ -19,6 +19,10 @@ StyleMenuLayout.TileMin = 96 -- the narrowest an item tile gets
 StyleMenuLayout.ScrollBar = 8 -- the grid's scroll bar and the room beside it
 StyleMenuLayout.MaxPanel = { w = 820, h = 660 } -- 660 (not 640) so four rows of cards fit the tablet grid whole (4 x 136 + 3 x 8 = 568)
 StyleMenuLayout.CardHeight = Config.PetBook.CardHeight -- px: every card, owned or dark
+StyleMenuLayout.CompactCardHeight = Config.PetBook.CompactCardHeight -- px: the card on a short screen
+StyleMenuLayout.CompactArtSize = Config.PetBook.CompactArtSize
+StyleMenuLayout.CompactPanelH = 0.98 -- the compact panel's share of the screen height (Menus sets the same scale)
+StyleMenuLayout.CompactGapMin = 3 -- px between rail buttons on the shortest screen (56 px buttons stay)
 StyleMenuLayout.CompactRail = 124 -- px: icon and two lines side by side
 StyleMenuLayout.RailMin, StyleMenuLayout.RailMax = 116, 136 -- px: icon above two lines
 StyleMenuLayout.ButtonMin, StyleMenuLayout.ButtonMaxCompact, StyleMenuLayout.ButtonMax = 44, 56, 104
@@ -35,7 +39,7 @@ function StyleMenuLayout.resolve(w: number, h: number)
 	local L = StyleMenuLayout
 	local compact = L.isCompact(h)
 	local panelW = math.min(w * (if compact then 0.96 else 0.92), L.MaxPanel.w)
-	local panelH = math.min(h * (if compact then 0.96 else 0.88), L.MaxPanel.h)
+	local panelH = math.min(h * (if compact then L.CompactPanelH else 0.88), L.MaxPanel.h)
 	local contentW, contentH = panelW - 2 * L.Margin, panelH - 2 * L.Margin
 	local bodyTop = if compact then 0 else L.TitleRow
 	local bodyH = contentH - bodyTop
@@ -43,9 +47,14 @@ function StyleMenuLayout.resolve(w: number, h: number)
 	-- the rail: Categories buttons, evenly spaced, the full height of the body (one button sits at the top, with no gap)
 	local gap = if compact then L.Gap else 12 -- the least; the leftover height is shared out between the buttons below
 	local buttonH = math.floor((bodyH - (L.Categories - 1) * gap) / L.Categories)
-	if buttonH < L.ButtonMin and compact then
-		gap = 4 -- a very short screen: 44 px buttons stay, the gaps shrink
-		buttonH = math.max(L.ButtonMin, math.floor((bodyH - (L.Categories - 1) * gap) / L.Categories))
+	if compact then
+		-- a phone held sideways: the buttons are 56 px (the rule) and the gaps take what is left, down to CompactGapMin
+		buttonH = L.ButtonMaxCompact
+		gap = math.floor((bodyH - L.Categories * buttonH) / (L.Categories - 1))
+		if gap < L.CompactGapMin then
+			gap = L.CompactGapMin
+			buttonH = math.max(L.ButtonMin, math.floor((bodyH - (L.Categories - 1) * gap) / L.Categories))
+		end
 	end
 	buttonH = math.clamp(buttonH, L.ButtonMin, if compact then L.ButtonMaxCompact else L.ButtonMax)
 	if L.Categories > 1 then
@@ -84,7 +93,8 @@ function StyleMenuLayout.resolve(w: number, h: number)
 		grid = grid,
 		columns = columns,
 		cellW = cellW,
-		cardH = L.CardHeight,
+		cardH = if compact then L.CompactCardHeight else L.CardHeight,
+		artSize = if compact then L.CompactArtSize else Config.PetBook.ArtSize,
 	}
 end
 
