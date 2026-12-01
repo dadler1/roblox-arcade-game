@@ -269,6 +269,7 @@ function Door.new(parent: Instance, opts: { [string]: any }): any
 				sticker:Destroy()
 				stickerPx = px
 				sticker = makeSticker(px)
+				UI.fadeIcon(sticker, if enabled then 0 else 0.55) -- the redrawn sticker keeps the disabled fade (review 2026-11-30)
 			end
 		else
 			sticker.Size = UDim2.fromOffset(px, px)

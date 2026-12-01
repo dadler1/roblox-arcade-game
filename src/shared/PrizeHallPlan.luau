@@ -20,12 +20,12 @@
 -- the board's centre), on the part's `face`.
 --
 -- What it plans:
---   wheel     the dais, back plate and posts round the wheel (the wheel itself is Venue.buildPrizeWheel's), its sign
+--   wheel     the dais, sign and plinth under the hero claw (R-0074: Shared/ClawHallPlan, built by server/ClawHallBuild)
 --   counter   the curved prize counter: three PrizeCounter modules along the west wall, with hidden colliders
 --   shelves   prize shelf units on the plaza wall, stocked with generic boxes, tins and plush shapes (parts)
 --   muncher   the ticket-muncher (a generated monster-shaped counting machine) in the south-west pocket, with a tally board (decor)
 --   hall      warm wainscot and trim on the north wall, the PRIZE HALL banner, hanging lamps, the rug round the wheel
---   claws     the six Reserved_Claw slots, left as plain platforms with a bench each: no claw prop, no sign
+--   claws     the six Reserved_Claw slots: a claw cabinet on each (Shared/ClawHallPlan), fronts to the dais
 --   photo     two photo booths, a selfie backdrop, benches and vending machines in the photo corner
 --   mascot    the ticket mascot on its round kiosk, in the plaza island
 --
@@ -36,25 +36,24 @@
 --
 -- Budgets (docs/arcade-redesign.md section 5): this joins the Arcade's 1,900 parts and 18 lights (it was 1,541 and 8).
 
-local Config = require(script.Parent:FindFirstChild("Config") or game.ReplicatedStorage.Shared.Config)
 local VenueBlockout = require(script.Parent:FindFirstChild("VenueBlockout") or game.ReplicatedStorage.Shared.VenueBlockout)
 local VenueLayout = require(script.Parent:FindFirstChild("VenueLayout") or game.ReplicatedStorage.Shared.VenueLayout)
 local ArcadeDressPlan = require(script.Parent:FindFirstChild("ArcadeDressPlan") or game.ReplicatedStorage.Shared.ArcadeDressPlan)
+local ClawHallPlan = require(script.Parent:FindFirstChild("ClawHallPlan") or game.ReplicatedStorage.Shared.ClawHallPlan)
 
 local PrizeHallPlan = {}
 
-PrizeHallPlan.PartBudget = 345 -- this plan's parts (the wheel's own 22 included): the Arcade had 1,541 of 1,900
+PrizeHallPlan.PartBudget = 345 -- this plan's parts (the claws' included): the Arcade had 1,541 of 1,900
 PrizeHallPlan.LightBudget = 9 -- the Arcade had 8 of 18; the neon restyle added three spots (wheel, counter, shelves)
 PrizeHallPlan.GuiBudget = 24 -- SurfaceGuis: the venue had 62 of 90
 
--- What Venue.buildPrizeWheel builds: Hub, Outline, Rim, Pointer, Glow and WheelPromptPart (6), plus two wedges a segment (16)
--- when the face is not the printed decal (Config.VenueWheel.FaceDecal).
-PrizeHallPlan.WheelParts = if Config.VenueWheel.FaceDecal then 6 else 22
+-- The hero claw's parts (ClawHallPlan) plus the corner's Glow and WheelPromptPart; the six cabinets are counted in partCount.
+PrizeHallPlan.WheelParts = #ClawHallPlan.heroParts() + 2
 PrizeHallPlan.ShowcaseSlots = { -3 * 1.7, -1.7, 1.7, 3 * 1.7 } -- x offsets of the four prize pedestals on the dais (Common to Legendary)
 PrizeHallPlan.ShowcaseZ = 4.2 -- in front of the wheel's disc, behind the plinth
 PrizeHallPlan.ShowcaseHeight = 4.0 -- the drum is tall so the prize shows over the plinth and its sign
-PrizeHallPlan.WheelY = 10.6 -- the disc's centre: the Prize Hall's ceiling is 22 and the pointer stands 10 above the centre
-PrizeHallPlan.WheelPromptReach = 9.5 -- the wheel's prompt part stands this far in front of the disc, on the dais edge
+PrizeHallPlan.WheelY = 10.6 -- the hero claw's middle (it stands on the dais: 0.66 up, 15 tall, under the ceiling of 22)
+PrizeHallPlan.WheelPromptReach = 9.5 -- the hero's prompt part stands this far in front of its middle, on the dais edge
 
 -- How many BaseParts a stamp of each template makes (the generator splits a model into named parts).
 PrizeHallPlan.MeshParts = { PrizeCounter = 7, TicketMascot = 5, TicketMuncher = 6, PhotoBooth = 6, VendingMachine = 5, Bench = 3 }
@@ -67,7 +66,7 @@ PrizeHallPlan.Mascot = { template = "TicketMascot", height = 10.8, base = 8.0 }
 PrizeHallPlan.Vending = { template = "VendingMachine", height = 8.5, width = 5.31, depth = 4.08 }
 PrizeHallPlan.Bench = ArcadeDressPlan.Bench
 
-PrizeHallPlan.Words = { "PRIZE WHEELS", "PRIZES", "PRIZE HALL", "TICKETS", "PHOTOS", "SMILE!", "ODDS SHOWN BEFORE EVERY SPIN" }
+PrizeHallPlan.Words = { ClawHallPlan.Words.sign, "PRIZES", "PRIZE HALL", "TICKETS", "PHOTOS", "SMILE!", ClawHallPlan.Words.plinth }
 
 -- A deterministic generator for the shelf stock.
 local function lcg(seed: number): () -> number
@@ -129,22 +128,14 @@ local function addWheel(plan: any, layout: any, fy: number)
 	put(plan, "Wheel_Rug", "Wheel", "rug", o, fy + 0.03, 0, 0, 34, 0.06, 34, { shape = "cyl" })
 	put(plan, "Wheel_GlowRing", "Wheel", "neonCoral", o, fy + 0.12, 0, 0, 21, 0.12, 21, { shape = "cyl" })
 	put(plan, "Wheel_Dais", "Wheel", "dais", o, fy + 0.36, 0, 0, 20, 0.6, 20, { shape = "cyl" })
-	-- the backing the wheel stands against (the claw ring sees its back), a neon ring behind it and two posts
-	put(plan, "Wheel_BackPlate", "Wheel", "plateWarm", o, wy, 0, -1.1, 19.6, 19.6, 0.5, { shape = "cylz" })
-	put(plan, "Wheel_BackRing", "Wheel", "neonCoral", o, wy, 0, -1.5, 20.6, 20.6, 0.3, { shape = "cylz" })
-	local postTop = 15.4
-	for side, u in { -10.8, 10.8 } do
-		put(plan, "Wheel_Post" .. side, "Wheel", "plateWarm", o, (daisTop + postTop) / 2, u, -1.1, 1.4, postTop - daisTop, 1.4, { shape = "cyl" })
-		put(plan, "Wheel_PostCap" .. side, "Wheel", "neonPeach", o, postTop + 0.5, u, -1.1, 2.0, 2.0, 2.0, { shape = "ball" })
-	end
 	-- the plinth in front (the odds, in words) and the sign on it. "Sign" is the part the client's VenueWheel turns into
 	-- the winner's name after a Legendary win, so it keeps that name and sits in the PrizeCorner model.
 	local plinthW = 6.2
 	put(plan, "Wheel_Plinth", "Wheel", "plinth", o, daisTop + 0.7, 0, plinthW, 14.4, 1.4, 1.0)
 	put(plan, "Sign", "Wheel", "frame", o, daisTop + 1.4 + 1.0, 0, plinthW, 13, 2.0, 0.4, { parent = "corner" })
-	table.insert(plan.texts, { part = "Sign", face = "Back", text = "PRIZE WHEELS", board = "wheel" })
-	table.insert(plan.texts, { part = "Sign", face = "Front", text = "PRIZE WHEELS", board = "wheel" })
-	table.insert(plan.texts, { part = "Wheel_Plinth", face = "Back", text = "ODDS SHOWN BEFORE EVERY SPIN", board = "odds" })
+	table.insert(plan.texts, { part = "Sign", face = "Back", text = ClawHallPlan.Words.sign, board = "wheel" })
+	table.insert(plan.texts, { part = "Sign", face = "Front", text = ClawHallPlan.Words.sign, board = "wheel" })
+	table.insert(plan.texts, { part = "Wheel_Plinth", face = "Back", text = ClawHallPlan.Words.plinth, board = "odds" })
 	-- the plinth and the sign are lit objects: a peach neon edge along the plinth's top and the sign's top and bottom, and a
 	-- spot on the plinth (its light also falls on the wheel's face and the dais)
 	put(plan, "Wheel_PlinthGlow", "Wheel", "neonPeach", o, daisTop + 1.4 + 0.07, 0, plinthW, 14.6, 0.14, 1.2)
@@ -173,30 +164,32 @@ local function addWheel(plan: any, layout: any, fy: number)
 	end
 	table.insert(plan.lights, { id = "Wheel_Spot", host = "Wheel_Plinth", color = "coral", brightness = 1.3, range = 30 })
 	footprint(plan, "WheelDais", "dais", "PrizeHall", lm.x, lm.z, 20, 20, 0)
-	footprint(plan, "WheelPosts", "solid", "PrizeHall", lm.x, lm.z - 1.1, 22.2, 1.6, 0)
+	local hero = ClawHallPlan.HeroSize
+	footprint(plan, "HeroClaw", "solid", "PrizeHall", lm.x, lm.z, hero.w, hero.d, 0)
 end
 
 -- The claw reserve ---------------------------------------------------------------------------------------------
 
--- Six slots in a ring round the wheel: plain platforms with a bench each. No claw, no sign.
+-- Six slots in a ring round the dais: a claw cabinet on each (Shared/ClawHallPlan.cabinetParts, two of each tier look), its front to the dais.
+-- The cabinet's parts are counted in partCount, not listed in plan.parts: ClawHallBuild builds them.
 local function addClaws(plan: any, layout: any)
 	plan.claws = {}
-	local cfg = ArcadeDressPlan.Bench
+	local size = ClawHallPlan.CabinetSize
 	for _, slot in layout.reserved or {} do
 		if slot.gameType == "Claw" then
-			table.insert(plan.claws, { name = slot.name, x = slot.cf.x, z = slot.cf.z, yaw = slot.cf.yaw, y = slot.cf.y })
-			table.insert(plan.meshes, {
-				id = "ClawBench_" .. (string.match(slot.name, "(%d+)$") :: string),
-				template = cfg.template,
-				group = "SlotBenches",
+			local n = tonumber(string.match(slot.name, "(%d+)$"))
+			table.insert(plan.claws, {
+				name = slot.name,
+				n = n,
+				tier = ClawHallPlan.tierOfSlot(n),
 				x = slot.cf.x,
 				z = slot.cf.z,
-				y = slot.cf.y + 0.3, -- on the slot's plate (its top is 0.3 over the floor)
-				yaw = slot.cf.yaw, -- every front faces the wheel
-				height = cfg.height,
-				zone = "PrizeHall",
+				yaw = slot.cf.yaw,
+				y = slot.cf.y,
+				w = size.w,
+				d = size.d,
 			})
-			footprint(plan, "ClawBench_" .. slot.name, "bench", "PrizeHall", slot.cf.x, slot.cf.z, cfg.width, cfg.depth, slot.cf.yaw)
+			footprint(plan, "ClawCabinet_" .. slot.name, "bench", "PrizeHall", slot.cf.x, slot.cf.z, size.w, size.d, slot.cf.yaw)
 		end
 	end
 end
@@ -563,7 +556,7 @@ function PrizeHallPlan.build(layout: any): any
 end
 
 function PrizeHallPlan.partCount(plan: any): number
-	local n = PrizeHallPlan.WheelParts + #plan.parts + #plan.texts -- (a plate part for each text)
+	local n = PrizeHallPlan.WheelParts + #ClawHallPlan.cabinetParts("Basic") * #plan.claws + #plan.parts + #plan.texts -- (a plate part for each text)
 	for _, m in plan.meshes do
 		n += PrizeHallPlan.MeshParts[m.template] or 1
 	end

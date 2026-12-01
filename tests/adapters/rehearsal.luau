@@ -33,7 +33,8 @@ local EXPECT = {
 	regularSamples = 20, -- one a second
 	pressWalkers = 6, -- walkers E is pressed on (regulars_press); about 8 s each
 	regularGames = { "Snake", "RunEscape", "SnackDrop", "BrickBuddies" },
-	wheelPrompt = "Open / Prize Wheels",
+	wheelPrompt = "Play / Prize Claws", -- the hero claw's prompt, and every claw cabinet's (R-0074)
+	clawCabinets = 6,
 	firstHintType = "Snake", -- the nearest free solo cabinet from the spawn
 	wheelIds = { "Basic", "Epic", "SuperEpic" },
 	soloTypes = { Snake = true, SnackDrop = true, BasketToss = true, RunEscape = true, FizzFloat = true, MoleMallet = true },
@@ -1121,6 +1122,23 @@ P.world = {
 			a.wheel.found and a.wheel.prompt == EXPECT.wheelPrompt and a.tags.VenueWheel == 1,
 			("wheel %s, prompt '%s'"):format(tostring(a.wheel.path), tostring(a.wheel.prompt)),
 			{ tagged = a.tags.VenueWheel }
+		)
+		ctx.check(
+			"claws_prompts",
+			a.claws ~= nil
+				and a.claws.cabinets == EXPECT.clawCabinets
+				and a.claws.prompts == EXPECT.clawCabinets + 1
+				and a.claws.enabled == EXPECT.clawCabinets + 1
+				and a.claws.texts[EXPECT.wheelPrompt] == EXPECT.clawCabinets + 1,
+			a.claws
+					and ("%d cabinets, %d prompts (%d enabled), texts %s"):format(
+						a.claws.cabinets,
+						a.claws.prompts,
+						a.claws.enabled,
+						ctx.json.encode(a.claws.texts)
+					)
+				or "the audit has no claws",
+			{ cabinets = a.claws and a.claws.cabinets }
 		)
 		ctx.check(
 			"pad",

@@ -9,7 +9,7 @@ Risk: normal (client, Config text and venue build code only; if `WheelService`, 
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [ ] |
-| Built | [x] slices A and B built (T8). Slice C not built. |
+| Built | [x] slices A, B and C built (T8). Slice C: six claw cabinets and the hero claw in the saved venue (place v774, backup venue-2026-12-01-020948.json, hash 1972333858). Not published. |
 | Code review (docs/reviews/claw-machine-code.md) | [x] Blocker (format) and Major (instances) fixed |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] not checked: Studio 3D view blank. Mockup opened at 750x381, 1024x768, 1920x1080: no console errors (static snapshot, solo hash not verified). Skip sits in the LEFT half of the column on phone landscape (clear of the jump button, brief risk 3). |

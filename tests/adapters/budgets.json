@@ -5,7 +5,7 @@
   "baselineTolerance": 0.05,
   "meshTriangles": 500,
   "budgets": [
-    { "id": "arcade_parts", "path": "Arcade", "exclude": ["Arcade/MogArena", "Arcade/PadInsets", "Arcade/WestAnnex"], "metric": "parts", "max": 2326, "baseline": 2215, "note": "R-0063: +331 (Party Room 185, Video Alley 146); cap is the measured count plus 5%." },
+    { "id": "arcade_parts", "path": "Arcade", "exclude": ["Arcade/MogArena", "Arcade/PadInsets", "Arcade/WestAnnex"], "metric": "parts", "max": 2540, "baseline": 2417, "note": "R-0074 slice C (2026-12-01): +91 on purpose, six claw cabinets (16 parts each) and the hero claw (about 22) replace the prize wheel and six benches; measured in the playtest as 2,417 (the edit-mode count is 2,308). Before: R-0063 +331 (Party Room 185, Video Alley 146); cap is the measured count plus 5%." },
     { "id": "westannex_parts", "path": "Arcade/WestAnnex", "metric": "parts", "max": 220, "baseline": 48, "note": "W3 measured 48 in the saved place (grey stations, 2 benches, the bin); the ArcadeKit shells would make it 84 and add 54,542 mesh triangles (see streamed_skyfloor_r160)." },
     { "id": "westannex_lights", "path": "Arcade/WestAnnex", "metric": "lights", "max": 2, "baseline": 0 },
     { "id": "bumperrink_parts", "path": "BumperRink", "metric": "parts", "max": 120, "baseline": 97, "note": "R-0044 P3 (AC18): the rink is the plan's 97 parts (the card's 87 plus the canopy's four posts and the benches' six seats), cap 120." },

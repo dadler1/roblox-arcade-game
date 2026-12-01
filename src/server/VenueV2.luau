@@ -1153,7 +1153,7 @@ end
 -- Takes the tags the live game reacts to off everything under `root` (the staged venue, or the old
 -- venue when it is retired at the cutover).
 function VenueV2.untag(root: Instance)
-	local tags = { Config.Venue.StationTag, Config.Venue.WheelTag, Config.Venue.ChallengePadTag }
+	local tags = { Config.Venue.StationTag, Config.Venue.WheelTag, Config.Venue.ClawTag, Config.Venue.ChallengePadTag }
 	for _, d in root:GetDescendants() do
 		for _, tag in tags do
 			if CollectionService:HasTag(d, tag) then

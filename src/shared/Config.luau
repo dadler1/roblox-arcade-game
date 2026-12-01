@@ -13,6 +13,7 @@ local Config = {}
 Config.Venue = {
 	Layout = "redesign",
 	WheelTag = "VenueWheel", -- on Lobby.PrizeCorner (the wheel's model), so clients find it under streaming
+	ClawTag = "PrizeClaw", -- on each claw cabinet model in the Prize Hall (R-0074): the client opens Prize Claws from its prompt
 	ChallengePadTag = "MogChallengePad", -- on the arena's ChallengePad group
 	StationTag = "GameStation", -- what StationService registers; the staged venue is built without it
 	-- The redesign's grey blockout (VenueV2): built beside the live venue until the VR9 cutover.
@@ -1537,7 +1538,7 @@ Config.ClawReveal = {
 	PileRowY = { 113, 134, 155 }, -- grid units
 	PileSpacing = 29,
 	CapsuleSize = 28, -- grid units
-	MaxConfetti = 16, -- pieces in the pool (the burst of Config.WheelSpin.Burst is capped to keep the box under MaxInstances)
+	MaxConfetti = 15, -- pieces in the pool (the burst of Config.WheelSpin.Burst is capped to keep the box under MaxInstances)
 	MaxInstances = 220, -- the claw box at its busiest
 	Grid = 200,
 	RestHubY = 52,
@@ -1556,20 +1557,12 @@ Config.ClawReveal = {
 }
 
 Config.WheelSpin = {
-	WindUpDegrees = 8, -- the wheel turns back this far first...
-	WindUpSeconds = 0.15, -- ...in this long
 	SpinSeconds = 3.2, -- the spin itself (the quicker-reveal perk shortens it)
 	Pegs = 24, -- pegs on the rim; a tick and a flapper kick for each one the pointer passes
-	QuietDegrees = 20, -- Daniel 2026-11-02: 20 (was 30), which gives Common on Super Epic about 12 degrees of landing variety
 	EdgeDegrees = 4,
 	WedgeDegrees = 22, -- the classic wheel: every rarity's arc is cut into wedges of about this size (Daniel 2026-11-02)
 	ChipMinDegrees = 14, -- a wedge narrower than this carries no prize on the wheel (the strip beside it shows it)
-	HoldSeconds = 0.15, -- the stopped wheel holds before the card
 	RevealGuardSeconds = 0.5, -- the reveal's buttons ignore taps this long
-	FlapperDegrees = 14, -- how far the pointer kicks aside
-	FlapperSeconds = 0.045,
-	TickVolume = 0.25,
-	TickPitch = 1.4,
 	Burst = { Common = 8, Rare = 16, Epic = 28, Legendary = 40 }, -- pieces of the reveal burst, by rarity
 	MessageSeconds = 3, -- a notice in the title plate stays this long
 }
@@ -1819,13 +1812,21 @@ Config.ArcadeHud = {
 -- The prize wheel in the lobby turns when anyone in the server spins (at most
 -- once per MinSeconds); it never shows who spun or what they won.
 Config.VenueWheel = {
-	MinSeconds = 20,
-	Turns = 2.5,
-	SpinSeconds = 4,
+	MinSeconds = 20, -- the hero claw dips at most this often
 	CelebrateSeconds = 5, -- gold flash and winner sign after a Legendary win
-	-- The wheel's face: one decal on the rim (card wheel-engaging, card B): eight wedges in glowing coral and teal, neon
-	-- ornaments, a ring of pegs (drawn by scripts/studio/wheel-face.py, uploaded 2026-11-02). Nil keeps the 16 wedge parts.
-	FaceDecal = "rbxassetid://102651426927706",
+}
+
+-- The claws of the Prize Hall (R-0074, slice C; shared/ClawHallPlan, server/ClawHallBuild, client/VenueWheel). The hero claw on the dais
+-- dips and lifts a capsule when anyone plays (no name, no prize) and flashes gold with the winner's name after a Legendary win.
+Config.VenueClaw = {
+	Version = 1, -- the PrizeCorner's ClawVersion attribute: bumped when the build changes
+	DipSeconds = 2.4, -- one dip: down, grab, lift
+	DipDepth = 4.0, -- studs the head goes down
+	DownShare = 0.4, -- of the dip: going down
+	HoldShare = 0.1, -- of the dip: closing on the capsule
+	GoldPulses = 3, -- gold flashes of the hero after a Legendary win (at most MaxFlashHz a second)
+	MaxFlashHz = 3,
+	PromptReach = 12, -- studs: how far from a claw its prompt shows
 }
 
 -- The prize showcase beside the Prize Hall wheel (shared/WheelShowcase, server/WheelShowcaseService): four pedestals,

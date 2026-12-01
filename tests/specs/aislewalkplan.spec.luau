@@ -55,6 +55,22 @@ return function(t)
 		end
 	end
 
+	-- C8 (R-0074, slice C): a regular at the claws looks at the dais and never stands in front of a claw cabinet (the cabinet and its 4 studs of front)
+	local PrizeHallPlan = t.load("src/shared/PrizeHallPlan.luau")
+	local hallPlan = PrizeHallPlan.build(layout)
+	for _, p in places do
+		if p.kind == "wheel" then
+			for _, claw in hallPlan.claws do
+				local s, c = math.sin(math.rad(claw.yaw)), math.cos(math.rad(claw.yaw))
+				-- the rect's centre is 2 studs in front of the cabinet's middle (the cabinet plus its front clearance)
+				local cx, cz = claw.x + s * 2, claw.z + c * 2
+				local dx, dz = p.x - cx, p.z - cz
+				local across, along = dx * c - dz * s, dx * s + dz * c
+				t.check(p.id .. " is not in front of " .. claw.name, math.abs(across) > claw.w / 2 + 0.5 or math.abs(along) > (claw.d + 4) / 2 + 0.5)
+			end
+		end
+	end
+
 	t.equal("the zone of the plaza", AisleWalkPlan.zoneOf(layout, 70, 60), "EntrancePlaza")
 	t.equal("the zone of the wheel", AisleWalkPlan.zoneOf(layout, 4, 74), "PrizeHall")
 	t.equal("a zone with its own cap", AisleWalkPlan.capOf("PrizeHall"), 3)

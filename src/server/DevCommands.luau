@@ -495,6 +495,23 @@ function commands.audit()
 	else
 		problem("no " .. Config.Venue.WheelTag .. " tag")
 	end
+	-- The claws (R-0074): the hero (under the wheel's tag) and the six cabinets (Config.Venue.ClawTag), each with a prompt that must be on.
+	local clawInfo = { cabinets = #CollectionService:GetTagged(Config.Venue.ClawTag), prompts = 0, enabled = 0, texts = {} }
+	local clawRoots = CollectionService:GetTagged(Config.Venue.ClawTag)
+	if wheel then
+		table.insert(clawRoots, wheel)
+	end
+	for _, root in clawRoots do
+		local prompt = root:FindFirstChildWhichIsA("ProximityPrompt", true)
+		if prompt then
+			clawInfo.prompts += 1
+			clawInfo.enabled += if prompt.Enabled then 1 else 0
+			local text = ("%s / %s"):format(prompt.ActionText, prompt.ObjectText)
+			clawInfo.texts[text] = (clawInfo.texts[text] or 0) + 1
+		else
+			problem(root.Name .. " has no claw prompt")
+		end
+	end
 	local pad = CollectionService:GetTagged(Config.Venue.ChallengePadTag)[1]
 	local padInfo = { found = pad ~= nil }
 	if pad then
@@ -518,9 +535,11 @@ function commands.audit()
 		tags = {
 			[Config.Venue.StationTag] = #stations,
 			[Config.Venue.WheelTag] = #CollectionService:GetTagged(Config.Venue.WheelTag),
+			[Config.Venue.ClawTag] = #CollectionService:GetTagged(Config.Venue.ClawTag),
 			[Config.Venue.ChallengePadTag] = #CollectionService:GetTagged(Config.Venue.ChallengePadTag),
 		},
 		wheel = wheelInfo,
+		claws = clawInfo,
 		pad = padInfo,
 		regulars = { count = regulars, rigs = if folder then #folder:GetChildren() else 0, stats = RegularService.stats() },
 		tournament = TournamentService.dev("state", nil),

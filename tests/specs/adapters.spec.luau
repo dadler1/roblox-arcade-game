@@ -167,7 +167,7 @@ return function(t)
 			t.check(b.id .. " has a path", type(b.path) == "string")
 		end
 		-- The numbers of docs/arcade-redesign.md section 5.
-		t.equal("Arcade parts without the arena (R-0063 raised it for the room props)", byId.arcade_parts.max, 2326)
+		t.equal("Arcade parts without the arena (R-0063 raised it for the room props, R-0074 slice C for the claws)", byId.arcade_parts.max, 2540)
 		t.deepEqual(
 			"...the arena, the pad insets and the west annex (its own row) are excluded",
 			byId.arcade_parts.exclude,
@@ -305,7 +305,7 @@ return function(t)
 			"the Prize Hall's ambient is dark",
 			0.2126 * hallTint.Ambient.R + 0.7152 * hallTint.Ambient.G + 0.0722 * hallTint.Ambient.B <= expect.hallAmbientMaxLuminance
 		)
-		t.equal("the wheel prompt text is the venue's", expect.wheelPrompt, "Open / Prize Wheels")
+		t.equal("the claw prompt text is the venue's (R-0074)", expect.wheelPrompt, "Play / Prize Claws")
 	end)
 
 	-- A phase document as a real run posted it ----------------------------------------------------------------------

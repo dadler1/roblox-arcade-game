@@ -1,30 +1,30 @@
 --!nonstrict
 -- Dresses the staged Prize Hall, photo corner and ticket mascot (docs/arcade-redesign.md, stage VR5) from the plan in
--- Shared/PrizeHallPlan: the prize wheel in its new place with a dais, posts and sign round it; the curved prize
+-- Shared/PrizeHallPlan: the hero claw on a dais with a sign and plinth (the prize wheel's place); the curved prize
 -- counter (three generated modules), the prize shelves, the ticket muncher, the PRIZE HALL banner and lamps, six
--- claw slots left as plain platforms with a bench each, two photo booths, a selfie backdrop, vending machines and
+-- claw cabinets in the claw slots (ClawHallBuild, R-0074), two photo booths, a selfie backdrop, vending machines and
 -- the ticket mascot. The Prize Hall is dressed in the arcade's own neon-at-night look (Daniel, 2026-11-02: it is
 -- dimmed to match the arcade; docs/venue-aesthetic-map.md, sub-aesthetic `prizeHall`): a dark plum floor and walls,
 -- coral, peach and honey neon trim, neon sign plates and spot lights on the counter, shelves and wheel. A soft
 -- violet floor and hot-pink neon go on the photo corner (also dimmed to match the arcade, Daniel 2026-11-02).
 --
--- The wheel is Venue.buildPrizeWheel's, unchanged: the same Wheel model, Pointer, Glow and WheelPromptPart (with
--- its "Open Prize Wheels" prompt), moved into place. The PrizeCorner model that holds them is tagged for the client
--- (Config.Venue.WheelTag) at the cutover: while the venue is staged the tag waits in a CutoverTag attribute, like
--- the arena's crowd, so the live wheel is the only one the client finds. Nothing else here touches wheel logic.
+-- The hero claw is ClawHallBuild's: a HeroClaw model, a Glow and a WheelPromptPart (with its "Play / Prize Claws"
+-- prompt), in the PrizeCorner model. The corner is tagged for the client (Config.Venue.WheelTag) at the cutover: while the
+-- venue is staged the tag waits in a CutoverTag attribute, like the arena's crowd, so the live claw is the only one the
+-- client finds. The six cabinets wait the same way (Config.Venue.ClawTag). Nothing here touches the prize logic.
 --
 -- Meshes come from ServerStorage.ArcadeKit (generated in Studio, so they live in the place, not in git); everything
 -- else is plain parts. A template that is missing is skipped and warned about once. Everything goes into one Model
 -- called "PrizeHallDress" in the venue's Arcade folder, grouped by piece. It is all decor: nothing is raycast, and
--- the only things that collide are the counter, the muncher's body and the shelf bases (the walls of the room are
--- the blockout's). There is no claw prop and no sign about claws anywhere.
+-- the only things that collide are the counter, the muncher's body, the shelf bases and the claw cabinets (the walls of
+-- the room are the blockout's).
 
 local CollectionService = game:GetService("CollectionService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 local VenueKit = require(script.Parent:FindFirstChild("VenueKit") or script.Parent.VenueKit)
-local Venue = require(script.Parent:FindFirstChild("Venue") or script.Parent.Venue)
+local ClawHallBuild = require(script.Parent:FindFirstChild("ClawHallBuild") or script.Parent.ClawHallBuild)
 local SignPlate = require(script.Parent:FindFirstChild("SignPlate") or script.Parent.SignPlate)
 local SignStyle = require(script.Parent:FindFirstChild("SignStyle") or game.ReplicatedStorage.Shared.SignStyle)
 local PrizeHallPlan = require(script.Parent:FindFirstChild("PrizeHallPlan") or game.ReplicatedStorage.Shared.PrizeHallPlan)
@@ -200,22 +200,6 @@ local function findIn(root: Instance, path: { string }): Instance?
 	return node
 end
 
--- Moves the wheel (built where the live lobby has it) to the plan's place, as it was built: the same parts and
--- sizes, only shifted. Its prompt part stands on the dais edge, at floor height.
-local function placeWheel(corner: Model, plan: any, off: number)
-	local from = Vector3.new(-45, 13, 121) -- Venue.buildPrizeWheel's disc centre (its PRIZE point, 4 toward the lobby wall)
-	local delta = Vector3.new(plan.wheel.x + off, plan.wheel.y, plan.wheel.z) - from
-	for _, d in corner:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.CFrame = d.CFrame + delta
-		end
-	end
-	local promptPart = corner:FindFirstChild("WheelPromptPart")
-	if promptPart then
-		promptPart.CFrame = CFrame.new(plan.wheel.x + off, plan.wheel.promptY, plan.wheel.promptZ)
-	end
-end
-
 -- Dresses the venue `root` (the VenueV2 folder) with the plan for `ctx.layout`. `lookup` finds a template by name
 -- (default: ServerStorage.ArcadeKit). Returns { parts, lights, guis, missing = { names }, planned, plan, corner }.
 function PrizeHallDress.dress(root: Instance, ctx: any, lookup: ((string) -> Model?)?): any
@@ -238,12 +222,17 @@ function PrizeHallDress.dress(root: Instance, ctx: any, lookup: ((string) -> Mod
 		oldCorner:Destroy()
 	end
 
-	-- The wheel: Venue's own builder, then moved. It tags the model for the client as it builds; a staged venue must
-	-- not be found by the client, so the tag becomes a CutoverTag that VenueV2.tagLandmarks turns back at the cutover.
+	-- The hero claw: ClawHallBuild's, on the dais. The corner is tagged for the client; a staged venue must not be found by
+	-- the client, so the tag becomes a CutoverTag that VenueV2.tagLandmarks turns back at the cutover.
 	local corner = Instance.new("Model")
 	corner.Name = "PrizeCorner"
-	Venue.buildPrizeWheel(corner)
-	placeWheel(corner, plan, off)
+	CollectionService:AddTag(corner, Config.Venue.WheelTag)
+	ClawHallBuild.buildHero(
+		corner,
+		Vector3.new(plan.wheel.x + off, plan.wheel.floorY + 0.66, plan.wheel.z),
+		Vector3.new(plan.wheel.x + off, plan.wheel.promptY, plan.wheel.promptZ)
+	)
+	corner:SetAttribute("ClawVersion", Config.VenueClaw.Version) -- ClawHallBuild.ensure finds a fresh dressing complete
 	if ctx.staged then
 		CollectionService:RemoveTag(corner, Config.Venue.WheelTag)
 		corner:SetAttribute("CutoverTag", Config.Venue.WheelTag)
@@ -324,7 +313,7 @@ function PrizeHallDress.dress(root: Instance, ctx: any, lookup: ((string) -> Mod
 	end
 
 	-- The claw slots stay what the layout reserved: their plates (name, Reserved, GameType and Wave attributes) are
-	-- recoloured into plain warm platforms. Nothing is added to them but a bench.
+	-- recoloured into plain warm platforms, and a claw cabinet stands on each (its front to the dais).
 	for _, c in plan.claws do
 		local plate = hallFolder:FindFirstChild(c.name)
 		if plate and plate:IsA("BasePart") then
@@ -332,6 +321,11 @@ function PrizeHallDress.dress(root: Instance, ctx: any, lookup: ((string) -> Mod
 			plate.Transparency = 0
 			plate.Material = SMOOTH
 		end
+		local oldCabinet = hallFolder:FindFirstChild("ClawCabinet_" .. c.n)
+		if oldCabinet then
+			oldCabinet:Destroy()
+		end
+		ClawHallBuild.buildCabinet(hallFolder, c.n, Vector3.new(c.x + off, c.y + 0.3, c.z), c.yaw, ctx.staged)
 		local insets = arcade:FindFirstChild("PadInsets") -- VenueBlockout.PAD_INSETS: VenueV2's lit insets on the reserved plates; the claw slots keep their plain platform
 		local lit = insets and insets:FindFirstChild("Lit_" .. c.name)
 		if lit then
@@ -380,6 +374,14 @@ function PrizeHallDress.dress(root: Instance, ctx: any, lookup: ((string) -> Mod
 	for _, d in corner:GetDescendants() do
 		if d:IsA("BasePart") then
 			count += 1
+		end
+	end
+	for _, c in plan.claws do
+		local cabinet = hallFolder:FindFirstChild("ClawCabinet_" .. c.n)
+		for _, d in if cabinet then cabinet:GetDescendants() else {} do
+			if d:IsA("BasePart") then
+				count += 1
+			end
 		end
 	end
 	for _, d in dress:GetDescendants() do

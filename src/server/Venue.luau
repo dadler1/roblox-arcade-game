@@ -23,12 +23,12 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 local VenueLayout = require(game.ReplicatedStorage.Shared.VenueLayout)
 local VenueText = require(game.ReplicatedStorage.Shared.VenueText)
 local VenueStyle = require(script.Parent:FindFirstChild("VenueStyle") or game.ReplicatedStorage.Shared.VenueStyle)
-local Palette = require(script.Parent:FindFirstChild("VenuePalette") or game.ReplicatedStorage.Shared.VenuePalette)
 local ArcadeUpgrade = require(script.Parent.ArcadeUpgrade)
 local QuestBoardBuild = require(script.Parent.QuestBoardBuild)
 local BallPitBuild = require(script.Parent.BallPitBuild)
 local WestAnnexBuild = require(script.Parent.WestAnnexBuild)
 local BumperRinkDress = require(script.Parent.BumperRinkDress)
+local ClawHallBuild = require(script.Parent.ClawHallBuild)
 
 local Venue = {}
 
@@ -470,118 +470,14 @@ end
 -- Prize wheel -----------------------------------------------------------------------
 
 local PRIZE = Vector3.new(-45, 0, 125) -- the stage's centre in the lobby
-local WHEEL_VERSION = 3
-local WHEEL_RADIUS = 8.2 -- the gold disc; the wedges sit just inside it
-local WHEEL_SEGMENTS = Config.WheelArt.Segments -- as in the spin menu
-local WHEEL_LIGHT = Palette.Violet -- the two neutral tones; they never map to rarity
-local WHEEL_DARK = Palette.Trim
+local WHEEL_VERSION = 4 -- 4: the hero claw (R-0074) replaced the wheel disc
 
--- A flat triangle from two WedgeParts, `thickness` deep along the plane's normal.
-local function triangle(parent: Instance, a: Vector3, b: Vector3, c: Vector3, thickness: number, color: Color3)
-	local ab, ac, bc = b - a, c - a, c - b
-	local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
-	if abd > acd and abd > bcd then
-		c, a = a, c
-	elseif acd > bcd and acd > abd then
-		a, b = b, a
-	end
-	ab, ac, bc = b - a, c - a, c - b
-	local right = ac:Cross(ab).Unit
-	local up = bc:Cross(right).Unit
-	local back = bc.Unit
-	local height = math.abs(ab:Dot(up))
-	local function wedge(size: Vector3, cf: CFrame)
-		local w = Instance.new("WedgePart")
-		w.Name = "Wedge"
-		w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch = true, false, false, false
-		w.Material = Enum.Material.SmoothPlastic
-		w.Color = color
-		w.Size = size
-		w.CFrame = cf
-		w.Parent = parent
-	end
-	wedge(Vector3.new(thickness, height, math.abs(ab:Dot(back))), CFrame.fromMatrix((a + b) / 2, right, up, back))
-	wedge(Vector3.new(thickness, height, math.abs(ac:Dot(back))), CFrame.fromMatrix((a + c) / 2, -right, up, -back))
-end
-
--- The lobby prize wheel: eight wedges in two neutral tones on a gold disc, a
--- hub and a pointer. Parts sit at separate depths, so nothing z-fights. The
--- client turns the "Wheel" model (see client/VenueWheel) and opens Prize
--- Wheels from the prompt.
+-- The lobby's prize claw (the old layout's lobby; the redesign builds the same claw in PrizeHallDress): the hero claw on a stage at the
+-- prize corner, a glow and one prompt that opens Prize Claws. The client dips the "HeroClaw" model (see client/VenueWheel) and opens the
+-- list from the prompt.
 function Venue.buildPrizeWheel(corner: Model)
-	local center = CFrame.new(PRIZE + Vector3.new(0, 13, -4)) -- the disc faces +Z, toward the entrance
-	CollectionService:AddTag(corner, Config.Venue.WheelTag) -- clients find the wheel by this tag, not by its path
-	local wheel = Instance.new("Model")
-	wheel.Name = "Wheel"
-	wheel.Parent = corner
-	-- The hub is a cylinder whose axis (its local X) is the disc's normal.
-	local hub = deco(
-		wheel,
-		"Hub",
-		Vector3.new(0.8, 3.2, 3.2),
-		center * CFrame.new(0, 0, 0.9) * CFrame.Angles(0, math.rad(90), 0),
-		if Config.VenueWheel.FaceDecal then Palette.Cyan else Palette.Gold, -- a small cyan hub with the printed face (glow colour, small)
-		Enum.Material.Metal
-	)
-	hub.Shape = Enum.PartType.Cylinder
-	wheel.PrimaryPart = hub
-	deco(
-		wheel,
-		"Outline",
-		Vector3.new(0.4, WHEEL_RADIUS * 2.12, WHEEL_RADIUS * 2.12),
-		center * CFrame.new(0, 0, -0.5) * CFrame.Angles(0, math.rad(90), 0),
-		Palette.Wall
-	).Shape =
-		Enum.PartType.Cylinder
-	local rim = deco(
-		wheel,
-		"Rim",
-		Vector3.new(0.5, WHEEL_RADIUS * 2, WHEEL_RADIUS * 2),
-		center * CFrame.new(0, 0, -0.2) * CFrame.Angles(0, math.rad(90), 0),
-		if Config.VenueWheel.FaceDecal then Palette.Steel else Palette.Gold, -- chrome, so the gold Legendary flash reads
-		Enum.Material.Metal
-	)
-	rim.Shape = Enum.PartType.Cylinder
-	if Config.VenueWheel.FaceDecal then
-		-- The printed face: one decal on the cylinder's cap that looks toward the entrance (local -X after the quarter turn).
-		local decal = Instance.new("Decal")
-		decal.Name = "Face"
-		decal.Face = Enum.NormalId.Left
-		decal.Texture = Config.VenueWheel.FaceDecal
-		decal.Parent = rim
-	end
-	local r = WHEEL_RADIUS * 0.92
-	local half = math.rad(180 / WHEEL_SEGMENTS)
-	local face = Config.VenueWheel.FaceDecal
-	for i = 1, if face then 0 else WHEEL_SEGMENTS do
-		local mid = (i - 1) * half * 2 -- clockwise from the top
-		local function at(angle: number): Vector3
-			return (center * CFrame.new(math.sin(angle) * r, math.cos(angle) * r, 0.2)).Position
-		end
-		triangle(wheel, (center * CFrame.new(0, 0, 0.2)).Position, at(mid - half), at(mid + half), 0.4, if i % 2 == 1 then WHEEL_LIGHT else WHEEL_DARK)
-	end
-	deco(
-		corner,
-		"Pointer",
-		Vector3.new(1.2, 2, 0.6),
-		CFrame.new(PRIZE + Vector3.new(0, 13 + WHEEL_RADIUS + 0.8, -3.2)) * CFrame.Angles(0, 0, math.rad(45)),
-		if Config.VenueWheel.FaceDecal then Palette.Cyan else Palette.Coral, -- a small cyan pointer, never red against a gold flash
-		Enum.Material.SmoothPlastic
-	)
-	local glow = deco(corner, "Glow", Vector3.new(0.2, 0.2, 0.2), CFrame.new(PRIZE + Vector3.new(0, 13, 4)), Color3.new())
-	glow.Transparency = 1
-	light(glow, Color3.fromRGB(255, 220, 160), 28, 1.5)
-	-- One prompt opens Prize Wheels; the client hides it while seated.
-	local spot = deco(corner, "WheelPromptPart", Vector3.new(4, 1, 4), CFrame.new(PRIZE + Vector3.new(0, 2, 6)), Color3.new())
-	spot.Transparency = 1
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "WheelPrompt"
-	prompt.ActionText = "Open"
-	prompt.ObjectText = "Prize Wheels"
-	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = 14
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = spot
+	CollectionService:AddTag(corner, Config.Venue.WheelTag) -- clients find the claw by this tag, not by its path
+	ClawHallBuild.buildHero(corner, PRIZE + Vector3.new(0, 0.1, -4), PRIZE + Vector3.new(0, 2, 6))
 	corner:SetAttribute("WheelVersion", WHEEL_VERSION)
 end
 
@@ -595,7 +491,7 @@ function Venue.replacePrizeWheel(lobby: Instance)
 	if corner:GetAttribute("WheelVersion") == WHEEL_VERSION then
 		return
 	end
-	for _, name in { "Wheel", "Pointer", "Glow", "WheelPromptPart" } do
+	for _, name in { "Wheel", "HeroClaw", "Pointer", "Glow", "WheelPromptPart" } do
 		local old = corner:FindFirstChild(name)
 		if old then
 			old:Destroy()
@@ -649,14 +545,14 @@ local function buildLobby(venue: Instance)
 	surfaceText(
 		board,
 		Enum.NormalId.Front,
-		"WHERE TO?\n\n← Board Game Café\n↑ Snack Bar & Lounge\n→ Arcade\n\nPrize Wheels: just to your left!",
+		"WHERE TO?\n\n← Board Game Café\n↑ Snack Bar & Lounge\n→ Arcade\n\nPrize Claws: just to your left!",
 		Color3.fromRGB(255, 236, 200),
 		Enum.Font.GothamBold
 	)
 	surfaceText(
 		board,
 		Enum.NormalId.Back,
-		"WHERE TO?\n\n← Board Game Café\n↑ Snack Bar & Lounge\n→ Arcade\n\nPrize Wheels: just to your left!",
+		"WHERE TO?\n\n← Board Game Café\n↑ Snack Bar & Lounge\n→ Arcade\n\nPrize Claws: just to your left!",
 		Color3.fromRGB(255, 236, 200),
 		Enum.Font.GothamBold
 	)
@@ -669,7 +565,7 @@ local function buildLobby(venue: Instance)
 	corner.Parent = lobby
 	cylinder(corner, "Stage", 1, 26, CFrame.new(PRIZE + Vector3.new(0, 0.5, 0)), Color3.fromRGB(60, 40, 90))
 	box(corner, "Stand", Vector3.new(2, 10, 2), CFrame.new(PRIZE + Vector3.new(0, 5, -5)), Color3.fromRGB(200, 170, 60), Enum.Material.Metal)
-	sign(corner, CFrame.new(PRIZE + Vector3.new(0, 2.6, 11)), Vector3.new(14, 2.4, 0.4), "Prize Wheels", Color3.fromRGB(255, 220, 120))
+	sign(corner, CFrame.new(PRIZE + Vector3.new(0, 2.6, 11)), Vector3.new(14, 2.4, 0.4), "Prize Claws", Color3.fromRGB(255, 220, 120))
 	Venue.buildPrizeWheel(corner)
 
 	-- Prize display walls: shelves of plush prizes along the south wall
@@ -1773,6 +1669,7 @@ function Venue.ensure()
 		Venue.addMoleMalletCabinets(venue) -- Mole Mallet (R-0073): three cabinets in the reserved VideoAlley slots, added when missing
 		Venue.addBottleSplashCabinets(venue) -- Bottle Splash Team (R-0073): two cabinets in the reserved SportsCourt slots, added when missing
 		Venue.addTowerStackCabinets(venue) -- Tower Stack Together (R-0073): three cabinets in the reserved RetroCorner slots, added when missing
+		ClawHallBuild.ensure(venue) -- the prize claws (R-0074, T8 slice C): six claw cabinets and the hero claw in place of the prize wheel; nothing on a second boot
 		Venue.addSnackTrayTables(venue) -- Snack Tray Tilt (R-0073): three tables in the reserved ShuffleSlide slots (Party Room), added when missing
 		return
 	end

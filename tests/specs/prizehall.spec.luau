@@ -1,11 +1,13 @@
 -- VR5, the Prize Hall, the photo corner and the ticket mascot: the placement plan (Shared/PrizeHallPlan) stays inside
 -- the Arcade's budgets, keeps every freestanding piece on clear floor inside its room, leaves the six claw slots as
--- plain platforms (no claw prop, no sign), keeps the wheel under the ceiling and the spawn's sightline open; the
--- dresser (server/PrizeHallDress) builds exactly the planned parts from a template lookup, with Venue's own wheel
+-- a claw cabinet each (R-0074, slice C), keeps the hero claw under the ceiling and the spawn's sightline open; the
+-- dresser (server/PrizeHallDress) builds exactly the planned parts from a template lookup, with ClawHallBuild's hero claw
 -- (same tag-by-cutover contract, same Sign and prompt names the client finds). Fake templates stand in for the
 -- generated meshes (they live in the place, not in git).
 
+local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
 
 return function(t)
 	local VenueLayout = t.load("src/shared/VenueLayout.luau")
@@ -15,6 +17,7 @@ return function(t)
 	local Upgrade = t.load("src/server/ArcadeUpgrade.luau")
 	local Plan = t.load("src/shared/PrizeHallPlan.luau")
 	local Dress = t.load("src/server/PrizeHallDress.luau")
+	local ClawHallPlan = t.load("src/shared/ClawHallPlan.luau")
 	local VenueV2 = t.load("src/server/VenueV2.luau")
 
 	local layout = VenueLayout.get("redesign")
@@ -80,13 +83,22 @@ return function(t)
 		stations += if slot.zone == "WestAnnex" then 0 else 1
 	end
 	t.check(("the plan has %d parts (budget %d)"):format(mine, Plan.PartBudget), mine <= Plan.PartBudget)
+	-- The Arcade's part budget is the rehearsal's arcade_parts row (tests/adapters/budgets.json: 2,326 since R-0063; the design's 1,900 was
+	-- the redesign's first cap). Claws (R-0074, slice C) add 104 parts net: the cabinets and the hero replace the wheel and six benches.
+	local arcadeMax = 0
+	for _, b in serde.decode("json", fs.readFile("tests/adapters/budgets.json")).budgets do
+		if b.id == "arcade_parts" then
+			arcadeMax = b.max
+		end
+	end
 	t.check(
-		("the blockout (%d), the Arcade's dressing (%d), 7 parts a station shell (6 mesh parts and its sign plate; the Studio count is below it) and this plan (%d) fit 1,900"):format(
+		("the blockout (%d), the Arcade's dressing (%d), 7 parts a station shell (6 mesh parts and its sign plate; the Studio count is below it) and this plan (%d) fit the Arcade's %d"):format(
 			blockout,
 			ArcadeDressPlan.partCount(arcadePlan),
-			mine
+			mine,
+			arcadeMax
 		),
-		blockout + ArcadeDressPlan.partCount(arcadePlan) + stations * 7 + mine <= ArcadeDressPlan.PartBudget
+		blockout + ArcadeDressPlan.partCount(arcadePlan) + stations * 7 + mine <= arcadeMax
 	)
 	t.check(("the plan has %d lights (budget %d)"):format(Plan.lightCount(plan), Plan.LightBudget), Plan.lightCount(plan) <= Plan.LightBudget)
 	t.check("the Arcade's 8 lights plus these stay at 18 or fewer", 8 + Plan.lightCount(plan) <= ArcadeDressPlan.LightBudget)
@@ -118,7 +130,7 @@ return function(t)
 		t.check("the text " .. tx.text .. " has a host part", ids[tx.part] == true)
 	end
 
-	-- The claw reserve: six plain slots, no claw anywhere ------------------------------------------------------------------------------
+	-- The claw reserve: six slots, a claw cabinet on each (R-0074, slice C) ------------------------------------------------------------------
 	local reserved = 0
 	for _, slot in layout.reserved do
 		if slot.gameType == "Claw" then
@@ -129,39 +141,40 @@ return function(t)
 	t.equal("the plan covers all six", #plan.claws, 6)
 	local allowed = { PrizeCounter = true, TicketMascot = true, TicketMuncher = true, PhotoBooth = true, VendingMachine = true, Bench = true }
 	for _, m in plan.meshes do
-		t.check(m.id .. " is a template the Prize Hall may use (no claw cabinet exists in the kit)", allowed[m.template] == true)
+		t.check(m.id .. " is a template the Prize Hall may use (the claw cabinets are plain parts, not kit meshes)", allowed[m.template] == true)
+		t.check(m.id .. " is not a claw bench (the six benches are gone)", string.sub(m.id, 1, 9) ~= "ClawBench")
 	end
-	local benches = {}
+	local tiers = {}
 	for _, c in plan.claws do
 		local slot
-		for _, s in layout.reserved do
-			if s.name == c.name then
-				slot = s
+		for _, s2 in layout.reserved do
+			if s2.name == c.name then
+				slot = s2
 			end
 		end
 		t.check(c.name .. " is a layout slot", slot ~= nil)
-		local bench
-		for _, m in plan.meshes do
-			if m.id == "ClawBench_" .. (string.match(c.name, "(%d+)$") :: string) then
-				bench = m
+		tiers[c.tier] = (tiers[c.tier] or 0) + 1
+		local foot
+		for _, f in plan.footprints do
+			if f.id == "ClawCabinet_" .. c.name then
+				foot = f
 			end
 		end
-		t.check(c.name .. " holds a bench", bench ~= nil and bench.template == "Bench")
-		if bench and slot then
+		t.check(c.name .. " holds a cabinet footprint", foot ~= nil)
+		if foot and slot then
 			local slotPoly = VenueLayout.slotCorners(layout, slot)
-			for _, f in plan.footprints do
-				if f.id == "ClawBench_" .. c.name then
-					for _, v in f.poly do
-						t.check(c.name .. "'s bench stands inside its own slot", B.contains(slotPoly, v[1], v[2]))
-					end
-				end
+			for _, v in foot.poly do
+				t.check(c.name .. "'s cabinet stands inside its own slot", B.contains(slotPoly, v[1], v[2]))
 			end
-			-- it faces the wheel
-			local face = math.deg(math.atan2(plan.wheel.x - bench.x, plan.wheel.z - bench.z))
-			t.check(c.name .. "'s bench faces the wheel", math.abs(((face - bench.yaw + 180) % 360) - 180) < 0.5)
+			-- its front faces the dais
+			local face = math.deg(math.atan2(plan.wheel.x - c.x, plan.wheel.z - c.z))
+			t.check(c.name .. "'s cabinet faces the dais", math.abs(((face - c.yaw + 180) % 360) - 180) < 0.5)
+			-- the slot's clearances hold (4 in front, 4 behind, 8 wide): the cabinet is inside them
+			t.check(c.name .. "'s cabinet keeps the slot's clearances (4 in front, 4 behind)", c.d <= 4 + 4 and c.w <= 8)
 		end
 	end
-	local forbidden = { "claw", "soon", "jackpot", "coming" }
+	t.check("two Basic, two Epic, two Super Epic", tiers.Basic == 2 and tiers.Epic == 2 and tiers.SuperEpic == 2)
+	local forbidden = { "soon", "jackpot", "coming" }
 	for _, tx in plan.texts do
 		for _, word in forbidden do
 			t.check(("the text %q has no %q"):format(tx.text, word), not string.find(string.lower(tx.text), word, 1, true))
@@ -176,7 +189,7 @@ return function(t)
 	for _, tx in plan.texts do
 		t.check(
 			("the text %q is short enough to read from 30 studs (12 characters or fewer), or is the odds plaque"):format(tx.text),
-			#tx.text <= 12 or tx.text == "ODDS SHOWN BEFORE EVERY SPIN"
+			#tx.text <= 12 or tx.text == "ODDS SHOWN BEFORE EVERY PLAY"
 		)
 	end
 	for _, p in plan.panels do
@@ -207,7 +220,7 @@ return function(t)
 			end
 		end
 		for _, o in plan.obstacles do
-			local skip = f.kind == "bench" and string.sub(f.id, 1, 9) == "ClawBench" -- a claw bench stands on its own slot by design
+			local skip = f.kind == "bench" and string.sub(f.id, 1, 11) == "ClawCabinet" -- a claw cabinet stands on its own slot by design
 			if not skip then
 				t.check(f.id .. " is off every aisle, station, slot, column and landmark", not B.convexOverlap(f.poly, o))
 			end
@@ -216,9 +229,9 @@ return function(t)
 			t.check(f.id .. " is off the Arcade's benches and bins", not B.convexOverlap(f.poly, t2))
 		end
 	end
-	-- a claw bench may overlap only its own slot, not another one
+	-- a claw cabinet may overlap only its own slot, not another one
 	for _, f in plan.footprints do
-		if string.sub(f.id, 1, 9) == "ClawBench" then
+		if string.sub(f.id, 1, 11) == "ClawCabinet" then
 			local n = 0
 			for _, c in clawSlots do
 				if B.convexOverlap(f.poly, c) then
@@ -231,7 +244,7 @@ return function(t)
 	for i = 1, #plan.footprints do
 		for j = i + 1, #plan.footprints do
 			local a, b = plan.footprints[i], plan.footprints[j]
-			local wheelPair = (a.id == "WheelDais" or a.id == "WheelPosts") and (b.id == "WheelDais" or b.id == "WheelPosts")
+			local wheelPair = (a.id == "WheelDais" or a.id == "HeroClaw") and (b.id == "WheelDais" or b.id == "HeroClaw")
 			if not wheelPair then
 				t.check(a.id .. " and " .. b.id .. " do not overlap", not B.convexOverlap(a.poly, b.poly))
 			end
@@ -243,8 +256,11 @@ return function(t)
 	local wm = layout.landmarks.PrizeWheels
 	t.equal("the wheel stands at the layout's landmark (x)", plan.wheel.x, wm.x)
 	t.equal("and (z)", plan.wheel.z, wm.z)
-	t.check("the wheel's pointer clears the Prize Hall's ceiling by at least 0.5", plan.wheel.y + 10.2 <= layout.ceilingY.PrizeHall - 0.5)
-	t.check("its rim clears the dais", plan.wheel.y - 8.7 >= plan.wheel.floorY + 0.66)
+	t.check(
+		"the hero claw clears the Prize Hall's ceiling by at least 0.5",
+		plan.wheel.floorY + 0.66 + ClawHallPlan.HeroSize.h <= layout.ceilingY.PrizeHall - 0.5
+	)
+	t.check("it stands inside the dais (a 20 wide disc)", math.max(ClawHallPlan.HeroSize.w, ClawHallPlan.HeroSize.d) <= 20)
 	t.check("the dais ends before the PrizeWalk band (z 88)", plan.wheel.z + plan.wheel.radius <= 88)
 	t.check(
 		"the wheel's prompt part stands on the dais edge, in reach of the PrizeWalk",
@@ -254,12 +270,12 @@ return function(t)
 	for _, tx in plan.texts do
 		if tx.part == "Sign" then
 			sign += 1
-			t.equal("the wheel's sign says PRIZE WHEELS", tx.text, "PRIZE WHEELS")
-		elseif tx.text == "ODDS SHOWN BEFORE EVERY SPIN" then
+			t.equal("the sign says PRIZE CLAWS", tx.text, "PRIZE CLAWS")
+		elseif tx.text == "ODDS SHOWN BEFORE EVERY PLAY" then
 			odds += 1
 		end
 	end
-	t.equal("the wheel's sign has a label on both faces", sign, 2)
+	t.equal("the sign has a label on both faces", sign, 2)
 	t.equal("and the odds are in words on the plinth", odds, 1)
 
 	-- The spawn's sightline to the main screen stays open (x 100, from eye height at the spawn to the screen's centre) -----------------------
@@ -390,12 +406,20 @@ return function(t)
 	local corner = root.Arcade.PrizeHall:FindFirstChild("PrizeCorner")
 	t.check("the PrizeCorner model is in the Prize Hall folder", corner ~= nil and corner.ClassName == "Model")
 	t.equal("the staged wheel waits for its tag until the cutover", corner:GetAttribute("CutoverTag"), Config.Venue.WheelTag)
-	t.check("it has the Wheel model with a PrimaryPart (the client turns it)", corner:FindFirstChild("Wheel") ~= nil and corner.Wheel.PrimaryPart ~= nil)
-	t.check("it has a Rim (the client flashes it on a Legendary win)", corner.Wheel:FindFirstChild("Rim") ~= nil)
+	t.check(
+		"it has the HeroClaw model with a PrimaryPart (the client dips it)",
+		corner:FindFirstChild("HeroClaw") ~= nil and corner.HeroClaw.PrimaryPart ~= nil
+	)
+	t.check("it has no wheel disc or pointer any more", corner:FindFirstChild("Wheel") == nil and corner:FindFirstChild("Pointer") == nil)
+	local flashing = 0
+	for _, d in corner.HeroClaw:GetChildren() do
+		flashing += if d:GetAttribute("ClawFlash") then 1 else 0
+	end
+	t.check("its neon (flash parts) turns gold on a Legendary win", flashing >= 2)
 	local promptPart = corner:FindFirstChild("WheelPromptPart")
-	t.check("it has the WheelPromptPart with the WheelPrompt that opens Prize Wheels", promptPart ~= nil and promptPart:FindFirstChild("WheelPrompt") ~= nil)
-	t.equal("the prompt still says Open", promptPart.WheelPrompt.ActionText, "Open")
-	t.equal("and Prize Wheels", promptPart.WheelPrompt.ObjectText, "Prize Wheels")
+	t.check("it has the WheelPromptPart with the WheelPrompt that opens Prize Claws", promptPart ~= nil and promptPart:FindFirstChild("WheelPrompt") ~= nil)
+	t.equal("the prompt says Play", promptPart.WheelPrompt.ActionText, "Play")
+	t.equal("and Prize Claws", promptPart.WheelPrompt.ObjectText, "Prize Claws")
 	t.check("and it has a Sign the client writes the winner on", corner:FindFirstChild("Sign") ~= nil)
 	local labels = 0
 	for _, d in corner.Sign:GetDescendants() do
@@ -404,33 +428,17 @@ return function(t)
 		end
 	end
 	t.equal("with a Text label and a Shadow label on each face (a neon plate; VenueWheel writes the winner into every label)", labels, 4)
-	local hub = corner.Wheel.Hub
+	local base = corner.HeroClaw.Base
 	t.check(
-		"the wheel's disc is at the plan's place and height",
-		math.abs(hub.CFrame.Position.X - (plan.wheel.x + OFFSET)) < 0.01
-			and math.abs(hub.CFrame.Position.Y - plan.wheel.y) < 0.01
-			and math.abs(hub.CFrame.Position.Z - (plan.wheel.z + 0.9)) < 0.01
+		"the hero claw stands on the dais at the plan's place",
+		math.abs(base.CFrame.Position.X - (plan.wheel.x + OFFSET)) < 0.01
+			and math.abs(base.CFrame.Position.Z - plan.wheel.z) < 0.01
+			and base.CFrame.Position.Y > plan.wheel.floorY + 0.66
 	)
-	t.equal("the wheel's WheelVersion is 3 (the printed face, card wheel-engaging B)", corner:GetAttribute("WheelVersion"), 3)
-	do
-		local wheel = corner:FindFirstChild("Wheel")
-		local wedges = 0
-		for _, d in wheel:GetDescendants() do
-			if d.Name == "Wedge" then
-				wedges += 1
-			end
-		end
-		t.equal("the printed face replaces the 16 wedge parts", wedges, 0)
-		local rim = wheel:FindFirstChild("Rim")
-		local decal = rim and rim:FindFirstChildOfClass("Decal")
-		t.check("the rim carries one face decal", decal ~= nil and decal.Texture == Config.VenueWheel.FaceDecal)
-		t.equal("the wheel model's parts: Hub, Outline, Rim", #wheel:GetChildren(), 3)
-		local pointer = corner:FindFirstChild("Pointer")
-		t.check("the pointer is teal, not red", pointer ~= nil and pointer.Color.G > pointer.Color.R)
-	end
+	t.equal("the corner is at claw version 1", corner:GetAttribute("ClawVersion"), Config.VenueClaw.Version)
 	for _, d in corner:GetDescendants() do
 		if d:IsA("BasePart") then
-			t.check(d.Name .. " in the wheel's corner is anchored and does not collide", d.Anchored and not d.CanCollide)
+			t.check(d.Name .. " in the hero's corner is anchored", d.Anchored)
 		end
 	end
 
@@ -446,7 +454,7 @@ return function(t)
 			end
 		end
 	end
-	t.equal("only the counter's colliders, the muncher's collider and the shelf bases collide (3 + 1 + 3)", #solid, 7)
+	t.equal("only the counter's colliders, the muncher's collider and the shelf bases collide in the dressing (3 + 1 + 3)", #solid, 7)
 	t.equal("nothing is queried or unanchored", moving, 0)
 	for _, d in dressModel:GetDescendants() do
 		if d:IsA("TextLabel") then
@@ -457,10 +465,7 @@ return function(t)
 		end
 	end
 	for _, d in dressModel:GetDescendants() do
-		t.check(
-			d.Name .. " does not mention a claw machine",
-			not (string.find(string.lower(d.Name), "claw", 1, true) and not string.find(d.Name, "ClawBench", 1, true))
-		)
+		t.check(d.Name .. " in the dressing leaves claws to ClawHallBuild", not string.find(string.lower(d.Name), "claw", 1, true))
 	end
 
 	-- Signs (docs/quality-lessons.md): every text and panel names a real look; plates are children of their boards, so the client's

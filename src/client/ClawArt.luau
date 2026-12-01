@@ -15,6 +15,9 @@ local UI = require(script.Parent.UI)
 local ClawArt = {}
 
 local C = Config.ClawReveal
+local MID = C.Grid / 2 -- the middle of the claw box, in grid units
+local HALO_SCALE = { 2.2, 1.8, 1.45 } -- the held capsule's three halo discs, as multiples of its size
+local HALO_ALPHA = { 0.25, 0.15, 0.08 } -- and how strong each glows at full light
 
 -- The tier looks (the same in the list and the reveal): Basic chrome, Epic pink, Super Epic double gold and pink, Season 1 a thin cyan
 -- line on a violet shell. Shells are darkened so they stay clear of the Common grey and the Legendary gold of the lit capsule.
@@ -83,13 +86,13 @@ local function clawHead(parent: Instance, u: number, tier: any): any
 	local rail = C.RailY
 	local cable = part(parent, "Cable", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(100 * u, rail * u),
+		Position = UDim2.fromOffset(MID * u, rail * u),
 		Size = UDim2.fromOffset(px(3 * u), px(22 * u)),
 		BackgroundColor3 = Palette.Chain,
 	})
 	local hub = part(parent, "Hub", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(100 * u, 52 * u),
+		Position = UDim2.fromOffset(MID * u, 52 * u),
 		Size = UDim2.fromOffset(px(28 * u), px(14 * u)),
 		BackgroundColor3 = Palette.Steel,
 	}, false)
@@ -240,6 +243,8 @@ function ClawArt.box(parent: Instance, size: number, tier: string, rarity: strin
 
 	local api = { frame = box }
 	local dimmed = { claw = 1, pile = 1 }
+	local pipList = pipBox:GetChildren() -- read once: `apply` runs every frame
+	local lastPips, lastLit = nil, nil
 	api.count = #box:GetDescendants()
 	if api.count > C.MaxInstances then
 		warn(("[ClawArt] the claw box holds %d instances (the budget is %d)"):format(api.count, C.MaxInstances))
@@ -290,31 +295,33 @@ function ClawArt.box(parent: Instance, size: number, tier: string, rarity: strin
 		core.Size = UDim2.fromOffset(px(d * 0.3 * math.max(state.core, 0.01) * s), px(d * 0.3 * math.max(state.core, 0.01) * s))
 		for i, h in halo do
 			h.Position = held.root.Position
-			h.Size = UDim2.fromOffset(
-				px(d * ({ 2.2, 1.8, 1.45 })[i] * s * (0.6 + 0.4 * state.light)),
-				px(d * ({ 2.2, 1.8, 1.45 })[i] * s * (0.6 + 0.4 * state.light))
-			)
-			h.BackgroundTransparency = 1 - ({ 0.25, 0.15, 0.08 })[i] * state.light * (if state.petScale > 0 then 0 else 1)
+			local haloSize = px(d * HALO_SCALE[i] * s * (0.6 + 0.4 * state.light))
+			h.Size = UDim2.fromOffset(haloSize, haloSize)
+			h.BackgroundTransparency = 1 - HALO_ALPHA[i] * state.light * (if state.petScale > 0 then 0 else 1)
 		end
-		for _, pip in pipBox:GetChildren() do
-			pip.Visible = state.pips and state.partSplit == 0
+		local pipsOn = (state.pips and state.partSplit == 0) == true
+		if pipsOn ~= lastPips then -- the pips change a few times in a reveal: write them then, not every frame
+			lastPips = pipsOn
+			for _, pip in pipList do
+				pip.Visible = pipsOn
+			end
 		end
 		-- rays and sparks
 		for i, holder in rays do
-			holder.Position = UDim2.fromOffset(px(100 * u), px(state.capsuleY * u))
+			holder.Position = UDim2.fromOffset(px(MID * u), px(state.capsuleY * u))
 			holder.Rotation = (i - 1) * (360 / C.RayCount) + state.raysTurn
 			holder.Beam.BackgroundTransparency = 1 - 0.6 * state.rays
 		end
 		-- the pet
 		pet.Visible = state.petScale > 0
-		pet.Position = UDim2.fromOffset(px(100 * u), px(state.petY * u))
+		pet.Position = UDim2.fromOffset(px(MID * u), px(state.petY * u))
 		pet.Size = UDim2.fromOffset(px(70 * u * state.petScale), px(70 * u * state.petScale))
 		-- confetti
 		for i, piece in confetti do
 			if state.confettiAge then
 				local c = ClawReveal.confetti(i, #confetti, state.confettiAge)
 				piece.Visible = c.alpha > 0
-				piece.Position = UDim2.fromOffset(px(100 * u + c.x * u), px(state.petY * u + c.y * u))
+				piece.Position = UDim2.fromOffset(px(MID * u + c.x * u), px(state.petY * u + c.y * u))
 				piece.Rotation = c.rotation
 				piece.BackgroundTransparency = 1 - c.alpha
 			else
@@ -322,8 +329,11 @@ function ClawArt.box(parent: Instance, size: number, tier: string, rarity: strin
 			end
 		end
 		-- bulbs turn the rarity colour once at the pop
-		for _, b in bulbs do
-			b.BackgroundColor3 = if state.bulbsLit then color else look.bulb
+		if (state.bulbsLit == true) ~= lastLit then
+			lastLit = state.bulbsLit == true
+			for _, b in bulbs do
+				b.BackgroundColor3 = if lastLit then color else look.bulb
+			end
 		end
 		flash.BackgroundTransparency = 1 - state.flash
 	end
