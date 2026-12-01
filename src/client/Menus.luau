@@ -5,6 +5,8 @@
 local GuiService = game:GetService("GuiService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -17,10 +19,11 @@ local GameAssets = require(script.Parent.GameAssets)
 local HowToPlay = require(script.Parent.HowToPlay)
 local ListSettle = require(script.Parent.ListSettle)
 local ListSnap = require(Shared.ListSnap)
-local CategoryIcons = require(script.Parent.CategoryIcons)
-local CustomizeFilter = require(Shared.CustomizeFilter)
 local Perks = require(script.Parent.Perks)
-local AuraHintBadge = require(script.Parent.AuraHintBadge)
+local AuraRules = require(Shared.AuraRules)
+local PetBook = require(Shared.PetBook)
+local PetBookGems = require(script.Parent.PetBookGems)
+local Sfx = require(script.Parent.Sfx)
 local Snacks = require(Shared.Snacks)
 local StyleMenuLayout = require(Shared.StyleMenuLayout)
 local WindowLayout = require(Shared.WindowLayout)
@@ -353,16 +356,23 @@ function Menus.showSpin(result: any)
 	WheelMenu.showSpin(wheelHost, result)
 end
 
--- Style (Customize) ------------------------------------------------------------
--- A rail of category buttons down the left (Pets only since R-0070, with how many you own), then in the right column a row of
--- rarity chips (All, Common, Rare, Epic, Legendary, and a Perks switch) over the item grid. Only the grid scrolls, up and down.
--- The category and the filters are kept while the game runs, so the window opens where you left it. The numbers are in
--- StyleMenuLayout and the rules in CustomizeFilter, both under test (card style-menu-tabs, docs/ui/style-menu-tabs.md).
+-- Pet Book (the old Style menu) ---------------------------------------------------------------------------------------------------
+-- Card pet-book (R-0070, docs/ui/pet-book.md): every pet in the game in a grid of cards, in five sections down a rail on the left (Mine,
+-- Common, Rare, Epic, Legendary), each with how many you own. An owned pet shows in colour with its name and its aura a minute; a pet
+-- you have not won is a dark shape with its rarity and where it comes from. One tap on an owned pet wears it (the Equip remote toggles).
+-- "N of T" is read from the Catalog. The numbers are in StyleMenuLayout and Config.PetBook, the rules in shared/PetBook, all under test.
+-- 148 cards stay light: a fixed canvas, icons set only for the rows in view, cards built a batch a frame, and a profile push repaints
+-- only the cards whose state changed. The book sells nothing: no Robux, no shop, no timer, no "limited".
 
-local remembered = CustomizeFilter.newState()
+local remembered = { section = nil } -- the section the book reopens on (this session only)
 
 local styleOpenedEvent = Instance.new("BindableEvent")
-Menus.styleOpened = styleOpenedEvent.Event -- fires when the Style menu opens: Main clears the Style door's "!" (R-0052)
+Menus.styleOpened = styleOpenedEvent.Event -- fires when the Pet Book opens: Main clears the Pets door's "!" (R-0052)
+
+-- The dark card's face: the card's own violet, lifted so the Ink shape reads against it (3:1, tests/specs/petbook.spec).
+local function slotFace(): Color3
+	return UI.Colors.Border:Lerp(UI.Colors.Text, Config.PetBook.SlotLift)
+end
 
 function Menus.openCustomize()
 	styleOpenedEvent:Fire()
@@ -370,7 +380,8 @@ function Menus.openCustomize()
 	local layout = StyleMenuLayout.resolve(screen.X, screen.Y)
 	local compact = layout.compact
 	local trim = UI.Colors.Pink
-	local panel, body = window("Style", Vector2.new(StyleMenuLayout.MaxPanel.w, StyleMenuLayout.MaxPanel.h), trim, {
+	local P = Config.PetBook
+	local panel, body = window("Pet Book", Vector2.new(StyleMenuLayout.MaxPanel.w, StyleMenuLayout.MaxPanel.h), trim, {
 		titleInset = layout.titleInset,
 		bodyTop = layout.bodyTop,
 	})
@@ -379,10 +390,11 @@ function Menus.openCustomize()
 	end
 	local content = body.Parent
 	local GAP = StyleMenuLayout.Gap
-	local colX = layout.chips.x
-	local state = remembered
+	local colX = layout.colX
+	local alive = true
+	local connections = {}
 
-	-- the title row's right group, beside the Close: the Hide aura chip, then the collection readout (one row, laid out by construction)
+	-- the title row's right group, beside the Close: the Hide aura chip, then the count pill (one row, laid out by construction)
 	local headerRight = UI.make("Frame", {
 		Name = "HeaderRight",
 		AnchorPoint = Vector2.new(1, 0),
@@ -402,7 +414,7 @@ function Menus.openCustomize()
 	})
 
 	-- Hide aura (R-0067, docs/ui/pet-aura.md): with battles hidden the Mog menu is closed, so the switch also lives here, beside the
-	-- pets that make the aura: HUD Style door, then this chip (2 taps). The same MogSetting switch as the Mog row; the server answers
+	-- pets that make the aura: HUD Pets door, then this chip (2 taps). The same MogSetting switch as the Mog row; the server answers
 	-- with a profile push, and the chip shows loading until then. On: a cyan icon and "Hidden". A narrow window shows the icon alone.
 	local hideWide = layout.content.w >= Config.Aura.HideChip.WideFrom
 	local hideChip = UI.chunkyButton(headerRight, {
@@ -410,6 +422,7 @@ function Menus.openCustomize()
 		icon = "eyeOff",
 		text = if hideWide then Config.Aura.HideChip.Off else nil,
 		size = UDim2.fromOffset(if hideWide then Config.Aura.HideChip.Width else Config.UIKit.MinTap, Config.UIKit.MinTap),
+		maxTextSize = 20,
 	})
 	hideChip.Name = "HideAura"
 	hideChip.LayoutOrder = 1
@@ -441,23 +454,41 @@ function Menus.openCustomize()
 			end
 		end)
 	end)
-	local hideConn = State.changed:Connect(showHidden)
-	hideChip.Destroying:Connect(function()
-		hideConn:Disconnect()
-	end)
+	table.insert(connections, State.changed:Connect(showHidden))
 
-	-- the collection readout: a star and "37 of 150"
-	local summary = UI.make("Frame", {
+	-- the count pill: a star and "12 of 58" over a thin cyan meter, 44 high like the chip and the Close. On a wide window it sits in the
+	-- title row; on a narrow one (a phone held upright) it is a row of its own over the grid.
+	local pillHost = headerRight
+	if not layout.wideHeader then
+		pillHost = UI.make("Frame", {
+			Name = "CountRow",
+			Position = UDim2.fromOffset(layout.countRow.x, layout.countRow.y),
+			Size = UDim2.fromOffset(layout.countRow.w, layout.countRow.h),
+			BackgroundTransparency = 1,
+			Parent = body,
+		})
+	end
+	local pill = UI.make("Frame", {
 		Name = "Collection",
 		LayoutOrder = 2,
-		Size = UDim2.fromOffset(0, 36),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Size = if layout.wideHeader then UDim2.fromOffset(0, Config.UIKit.MinTap) else UDim2.fromScale(1, 1),
+		AutomaticSize = if layout.wideHeader then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
 		BackgroundColor3 = UI.Colors.PanelLight,
-		Parent = headerRight,
+		Parent = pillHost,
 	}, {
 		UI.corner(999),
 		UI.stroke(UI.Colors.Border, 2),
-		UI.make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 12) }),
+		UI.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
+	})
+	local pillRow = UI.make("Frame", {
+		Name = "Row",
+		AnchorPoint = Vector2.new(if layout.wideHeader then 0 else 0.5, 0),
+		Position = UDim2.new(if layout.wideHeader then 0 else 0.5, 0, 0, 2),
+		Size = UDim2.fromOffset(0, 32),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Parent = pill,
+	}, {
 		UI.make("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			Padding = UDim.new(0, 6),
@@ -465,121 +496,66 @@ function Menus.openCustomize()
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
-	local star = DrawnIcons.draw(summary, "star", 20, UI.Colors.Text)
-	star.LayoutOrder = 1
-	local summaryText = UI.make("TextLabel", {
+	DrawnIcons.draw(pillRow, "star", 20, UI.Colors.Text).LayoutOrder = 1
+	local pillText = UI.make("TextLabel", {
 		Name = "CollectionText",
 		LayoutOrder = 2,
-		Size = UDim2.fromOffset(0, 24),
+		Size = UDim2.fromOffset(0, 32),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		Font = UI.Font,
-		TextSize = 18,
+		TextSize = 20,
 		TextColor3 = UI.Colors.Text,
 		Text = "",
-		Parent = summary,
+		Parent = pillRow,
 	})
+	local meterTrack = UI.make("Frame", {
+		Name = "Meter",
+		Position = UDim2.new(0, 0, 1, -9),
+		Size = UDim2.new(1, 0, 0, 4),
+		BackgroundColor3 = UI.Colors.Panel,
+		BorderSizePixel = 0,
+		Parent = pill,
+	}, { UI.corner(2) })
+	local meterFill = UI.make("Frame", {
+		Name = "Fill",
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = UI.Colors.Cyan,
+		BorderSizePixel = 0,
+		Parent = meterTrack,
+	}, { UI.corner(2) })
+	pill.Visible = false -- no count before the first profile push
 
-	-- the rail
+	-- the rail: five labelled section buttons, each with its owned/total
 	local rail = UI.make("Frame", {
 		Name = "Rail",
 		Size = UDim2.fromOffset(layout.rail.w, layout.rail.h),
 		BackgroundTransparency = 1,
 		Parent = body,
 	}, { UI.make("UIListLayout", { Padding = UDim.new(0, layout.rail.gap), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	local railButtons = {}
+	local sectionName: string? = nil
+	local setSection
 
-	-- the right column: the chips (one row, or two balanced rows of three: StyleMenuLayout.chipLayout, never sideways) over the grid
-	local chipGrid = StyleMenuLayout.chipLayout(layout.chips.w)
-	local chips = UI.make("Frame", {
-		Name = "Chips",
-		Position = UDim2.fromOffset(colX, layout.chips.y),
-		Size = UDim2.new(1, -colX, 0, StyleMenuLayout.chipsHeight(chipGrid.rows)),
-		BackgroundTransparency = 1,
-		Parent = body,
-	}, {
-		UI.make("UIGridLayout", {
-			CellSize = UDim2.fromOffset(chipGrid.cellW, StyleMenuLayout.ChipHeight),
-			CellPadding = UDim2.fromOffset(GAP, GAP),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-	local s = UI.make("ScrollingFrame", {
-		Name = "Items",
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ScrollBarThickness = 6,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		CanvasSize = UDim2.new(),
-		Parent = body,
-	})
-	UI.make("UIListLayout", { Padding = UDim.new(0, GAP), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
-	local function placeGrid()
-		local y = chips.Position.Y.Offset + chips.Size.Y.Offset + GAP
-		s.Position = UDim2.fromOffset(colX, y)
-		s.Size = UDim2.new(1, -colX, 1, -y)
-	end
-	placeGrid()
-
-	local render
-	-- the window's real width can differ from the layout's model by a few px: the chips follow the real column
-	chips:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		local g = StyleMenuLayout.chipLayout(chips.AbsoluteSize.X)
-		if g.rows ~= chipGrid.rows or g.cellW ~= chipGrid.cellW then
-			chipGrid = g
-			chips:FindFirstChildOfClass("UIGridLayout").CellSize = UDim2.fromOffset(g.cellW, StyleMenuLayout.ChipHeight)
-			chips.Size = UDim2.new(1, -colX, 0, StyleMenuLayout.chipsHeight(g.rows))
-			placeGrid()
-			if render then
-				render()
-			end
+	local function railIcon(section: string, holder: Frame, px: number, selected: boolean)
+		if section == "Mine" then
+			DrawnIcons.draw(holder, "heart", px, if selected then UI.Colors.White else UI.Colors.Pink)
+		else
+			PetBookGems.draw(holder, section, px / 2, px / 2, px, Config.RarityColors[section])
 		end
-	end)
-
-	-- A rarity chip: its rarity colour round it, filled and outlined in white when chosen, dimmed when you own none of that tier here.
-	local function chip(order: number, key: string, label: string, accent: Color3, selected: boolean, dim: boolean, drawIcon: string?, onTap: () -> ())
-		-- a cell too narrow for the drawn icon and the word (the phone held upright) says the word alone
-		local showIcon = drawIcon ~= nil and chipGrid.cellW >= 84
-		local button = UI.make("TextButton", {
-			Name = "Chip_" .. key,
-			LayoutOrder = order,
-			AutoButtonColor = false,
-			BackgroundColor3 = if selected then accent else UI.Colors.PanelLight,
-			Text = StyleMenuLayout.chipLabel(label, chipGrid.cellW),
-			Font = UI.Font,
-			TextSize = Config.UIKit.MinText,
-			TextColor3 = UI.Colors.White,
-			TextTransparency = if dim and not selected then 0.45 else 0,
-			Parent = chips,
-		}, {
-			UI.corner(12),
-			UI.stroke(if selected then UI.Colors.White else accent, if selected then 3 else 2),
-			UI.make("UIPadding", { PaddingLeft = UDim.new(0, if showIcon then 32 else 4), PaddingRight = UDim.new(0, 4) }),
-		})
-		button:SetAttribute("Selected", selected)
-		UI.candy(button)
-		if showIcon then
-			local icon = DrawnIcons.draw(button, drawIcon :: string, 20, UI.Colors.White)
-			icon.AnchorPoint = Vector2.new(0, 0.5)
-			icon.Position = UDim2.new(0, -24, 0.5, 0) -- UIPadding offsets its children: this is 8 px from the chip's left edge
-		end
-		button.Activated:Connect(onTap)
-		return button
 	end
 
-	-- A category button on the rail: its drawn icon, the name and "12 of 58"; the chosen one is lit in the window's colour.
-	local function tab(kind: string, order: number, count: { owned: number, total: number }, selected: boolean)
+	for order, section in PetBook.Sections do
 		local r = layout.rail
 		local button = UI.make("TextButton", {
-			Name = "Tab_" .. kind,
+			Name = "Tab_" .. section,
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, r.buttonH),
 			AutoButtonColor = false,
-			BackgroundColor3 = if selected then trim else UI.Colors.PanelLight,
+			BackgroundColor3 = UI.Colors.PanelLight,
 			Text = "",
 			Parent = rail,
-		}, { UI.corner(12), UI.stroke(if selected then UI.Colors.White else UI.Colors.Border, if selected then 3 else 2) })
-		button:SetAttribute("Selected", selected)
+		}, { UI.corner(12), UI.stroke(UI.Colors.Border, 2) })
 		UI.candy(button)
 		local inner = UI.make("Frame", { Name = "Content", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Active = false, Parent = button }, {
 			UI.make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }),
@@ -591,10 +567,14 @@ function Menus.openCustomize()
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
 		})
-		local iconPx = if r.stacked then 36 else 28
-		local ink = if selected then UI.Colors.White else UI.Colors.Text
-		local icon = CategoryIcons.draw(inner, kind, iconPx, ink, if selected then trim else UI.Colors.PanelLight)
-		icon.LayoutOrder = 1
+		local iconPx = if r.stacked then 32 else 28
+		local holder = UI.make(
+			"Frame",
+			{ Name = "Glyph", LayoutOrder = 1, Size = UDim2.fromOffset(iconPx, iconPx), BackgroundTransparency = 1, Active = false, Parent = inner }
+		)
+		holder:SetAttribute("IntendedOverlap", "drawn icon: the parts of one shape")
+		holder:SetAttribute("IntendedScope", "inside")
+		railIcon(section, holder, iconPx, false)
 		local words = UI.make("Frame", {
 			Name = "Words",
 			LayoutOrder = 2,
@@ -609,293 +589,693 @@ function Menus.openCustomize()
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
 		})
-		UI.make("TextLabel", {
+		local label = UI.make("TextLabel", {
 			Name = "Label",
 			LayoutOrder = 1,
-			Size = UDim2.fromOffset(0, 22),
+			Size = UDim2.fromOffset(0, 20),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundTransparency = 1,
 			Font = UI.Font,
-			Text = CustomizeFilter.ChipLabels[kind],
-			TextSize = 18,
-			TextColor3 = UI.Colors.White,
+			Text = section,
+			TextSize = Config.UIKit.MinText,
+			TextColor3 = UI.Colors.Text,
 			Parent = words,
-		}, { UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 2 }) })
-		UI.make("TextLabel", {
+		})
+		local count = UI.make("TextLabel", {
 			Name = "Count",
 			LayoutOrder = 2,
 			Size = UDim2.fromOffset(0, 20),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundTransparency = 1,
-			Font = UI.BodyFont,
-			Text = CustomizeFilter.countText(count),
+			Font = UI.Font,
+			Text = "",
 			TextSize = Config.UIKit.MinText,
-			TextColor3 = if selected then UI.Colors.White else UI.Colors.Muted,
+			TextColor3 = UI.Colors.Muted,
 			Parent = words,
 		})
 		button.Activated:Connect(function()
-			if state.kind ~= kind then
-				state.kind = kind
-				s.CanvasPosition = Vector2.zero
-				render()
+			if sectionName ~= section then
+				Sfx.play("BrickPop")
+				remembered.section = section
+				setSection(section, nil)
 			end
 		end)
-		return button
+		railButtons[section] = { button = button, label = label, count = count, holder = holder, iconPx = iconPx }
 	end
 
-	-- An empty list: one friendly line, one hint, and what to do about it.
-	local function emptyBlock(copy: any, spaceAbove: number)
-		-- as tall as the grid area, so the words and buttons sit in its middle
-		local room = if s.AbsoluteWindowSize.Y > 0 then s.AbsoluteWindowSize.Y else layout.grid.h
+	local function paintRail()
+		for section, parts in railButtons do
+			local selected = section == sectionName
+			parts.button.BackgroundColor3 = if selected then trim else UI.Colors.PanelLight
+			local stroke = parts.button:FindFirstChildOfClass("UIStroke")
+			stroke.Color = if selected then UI.Colors.White else UI.Colors.Border
+			stroke.Thickness = if selected then 3 else 2
+			parts.button:SetAttribute("Selected", selected)
+			parts.label.TextColor3 = if selected then UI.Colors.Ink else UI.Colors.Text -- Ink on the lit pink (white on it is 2.3:1)
+			parts.count.TextColor3 = if selected then UI.Colors.Ink else UI.Colors.Muted
+			if section == "Mine" then
+				parts.holder:ClearAllChildren()
+				railIcon(section, parts.holder, parts.iconPx, selected)
+			end
+		end
+	end
+
+	-- the grid: a fixed canvas (PetBook.canvasHeight), so the scroll bar never jumps while cards build
+	local items = UI.make("ScrollingFrame", {
+		Name = "Items",
+		Position = UDim2.fromOffset(colX, layout.grid.y),
+		Size = UDim2.new(1, -colX, 1, -layout.grid.y),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = StyleMenuLayout.ScrollBar,
+		VerticalScrollBarInset = Enum.ScrollBarInset.Always,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		AutomaticCanvasSize = Enum.AutomaticSize.None,
+		CanvasSize = UDim2.new(),
+		Parent = body,
+	}, {
+		UI.make("UIGridLayout", {
+			CellSize = UDim2.fromOffset(layout.cellW, layout.cardH),
+			CellPadding = UDim2.fromOffset(P.Gap, P.Gap),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	items:SetAttribute("IconsSet", 0)
+	local columns = layout.columns
+
+	local cards = {} -- [id] = card record of the section on show
+	local cardList = {} -- by entry index
+	local entries = {}
+	local buildToken = 0
+	local emptyBlock: any = nil
+	local slot = slotFace()
+	local reduced = UI.reducedMotion
+
+	local function viewHeight(): number
+		return if items.AbsoluteWindowSize.Y > 0 then items.AbsoluteWindowSize.Y else layout.grid.h
+	end
+	local function worn(): string?
+		return (State.profile.equipped or {}).Pet
+	end
+	local function ownedMap(): { [string]: boolean }
+		return State.profile.inventory or {}
+	end
+
+	-- The rare tag: where a dark pet comes from, for a moment after a tap on its card (one tilted tag for the whole book).
+	local tag: any = nil
+	local tagText: any = nil
+	local tagToken = 0
+	local function showTag(card)
+		local word = PetBook.sourceWord(PetBook.sourceOf(card.item))
+		if PetBook.sourceOf(card.item) == "unknown" or word == nil then
+			return -- the "?" mark is the answer
+		end
+		if tag == nil then
+			tagText = UI.make("TextLabel", {
+				Name = "Word",
+				Size = UDim2.fromScale(1, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				Font = UI.Font,
+				TextSize = Config.UIKit.MinText,
+				TextColor3 = UI.Colors.Ink,
+				TextWrapped = true,
+				Text = "",
+			})
+			tag = UI.make("Frame", {
+				Name = "SourceTag",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				Rotation = -4,
+				ZIndex = 5,
+				Parent = body,
+			}, {
+				UI.corner(8),
+				UI.stroke(UI.Colors.Ink, 2),
+				UI.make(
+					"UIPadding",
+					{ PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 3) }
+				),
+				tagText,
+			})
+			tag:SetAttribute("IntendedOverlap", "source tag over card")
+		end
+		tagText.Text = word
+		tagText.ZIndex = 6
+		tag.BackgroundColor3 = Config.RarityColors[card.item.rarity]
+		local at = card.button.AbsolutePosition - body.AbsolutePosition
+		tag.Size = UDim2.fromOffset(card.button.AbsoluteSize.X - 8, 0)
+		tag.Position = UDim2.fromOffset(at.X + card.button.AbsoluteSize.X / 2, at.Y + 78)
+		tag.Visible = true
+		tagToken += 1
+		local mine = tagToken
+		task.delay(P.TagSeconds, function()
+			if tagToken == mine and tag and tag.Parent then
+				tag.Visible = false
+			end
+		end)
+	end
+
+	local function setArt(card)
+		local art = card.art
+		if art and art.Parent then
+			art.Image = card.item.icon or ""
+		end
+	end
+
+	local function paint(card)
+		local button = card.button
+		for _, child in button:GetChildren() do
+			child:Destroy()
+		end
+		card.sig = nil
+		local item = card.item
+		local rarityColor = Config.RarityColors[item.rarity]
+		local owned = ownedMap()[card.id] == true
+		local isWorn = owned and worn() == card.id
+		local isNew = owned and State.newPets[card.id] == true
+		local pending = card.pending == true
+		card.owned = owned
+		button.BackgroundColor3 = if owned then UI.Colors.PanelLight else slot
+		button.BackgroundTransparency = if pending then P.DimPending else 0
+		UI.corner(12).Parent = button
+		local rim = if isWorn then UI.Colors.Cyan elseif isNew then UI.Colors.White else rarityColor
+		card.ring = UI.stroke(rim, if isWorn or isNew then 3 else 2)
+		card.ring.Parent = button
+
+		-- the picture: the rarity placeholder shows until the icon has loaded, never a blank box
+		local art = UI.make("ImageLabel", {
+			Name = "Art",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 4),
+			Size = UDim2.fromOffset(P.ArtSize, P.ArtSize),
+			BackgroundColor3 = rarityColor,
+			BackgroundTransparency = 0.7,
+			Image = if card.iconSet then (item.icon or "") else "",
+			ImageColor3 = if owned then UI.Colors.White else UI.Colors.Ink,
+			ScaleType = Enum.ScaleType.Fit,
+			Active = false,
+			Parent = button,
+		}, { UI.make("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+		card.art = art
+		art:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+			if art.IsLoaded then
+				art.BackgroundTransparency = 1
+			end
+		end)
+		-- the tier's shape on the art's top-left corner
+		PetBookGems.draw(button, item.rarity, 14, 14, P.GemSize, rarityColor)
+
+		if owned then
+			UI.make("TextLabel", {
+				Name = "Name",
+				Position = UDim2.fromOffset(4, 4 + P.ArtSize),
+				Size = UDim2.new(1, -8, 0, P.NameHeight),
+				BackgroundTransparency = 1,
+				Font = UI.Font,
+				Text = item.name,
+				TextSize = Config.UIKit.MinText,
+				TextColor3 = UI.Colors.Text,
+				TextWrapped = true,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				TextYAlignment = Enum.TextYAlignment.Center,
+				Active = false,
+				Parent = button,
+			})
+			local rateText = if pending then "..." else PetBook.rateText(AuraRules.petRate(item.rarity))
+			local lit = if isNew then UI.Colors.White elseif isWorn then UI.Colors.Cyan else UI.Colors.Muted
+			local textW = TextService:GetTextSize(rateText, Config.UIKit.MinText, UI.Font, Vector2.new(200, P.RateHeight)).X
+			local rowY = 4 + P.ArtSize + P.NameHeight
+			UI.make("TextLabel", {
+				Name = "Rate",
+				AnchorPoint = Vector2.new(0, 0),
+				Position = UDim2.fromOffset(layout.cellW / 2 - (textW + 14) / 2 + 14, rowY),
+				Size = UDim2.fromOffset(textW + 2, P.RateHeight),
+				BackgroundTransparency = 1,
+				Font = UI.Font,
+				Text = rateText,
+				TextSize = Config.UIKit.MinText,
+				TextColor3 = lit,
+				Active = false,
+				Parent = button,
+			})
+			-- the flame mark: lit cyan on the worn pet only; a small rounded diamond (one Frame and its corner)
+			UI.make("Frame", {
+				Name = "Flame",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(layout.cellW / 2 - (textW + 14) / 2 + 5, rowY + P.RateHeight / 2),
+				Size = UDim2.fromOffset(9, 9),
+				Rotation = 45,
+				BackgroundColor3 = lit,
+				BorderSizePixel = 0,
+				Active = false,
+				Parent = button,
+			}, { UI.make("UICorner", { CornerRadius = UDim.new(0.3, 0) }) })
+		else
+			-- the source mark: one picture of where the pet comes from, centred in the 52 px under the shape
+			local key = PetBook.sourceOf(item)
+			local markColor = if key == "wheels" then UI.Colors.Pink elseif key == "starter" then UI.Colors.Accent else UI.Colors.Panel
+			local mark = UI.make("Frame", {
+				Name = "Source",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 4 + P.ArtSize + math.floor((P.CardHeight - 8 - P.ArtSize - P.SourceMarkSize) / 2)),
+				Size = UDim2.fromOffset(P.SourceMarkSize, P.SourceMarkSize),
+				BackgroundColor3 = markColor,
+				Active = false,
+				Parent = button,
+			}, { UI.corner(999), UI.stroke(UI.Colors.Ink, 2) })
+			if key == "wheels" then
+				UI.make("UIGradient", { -- spokes: a wheel's slices in one gradient
+					Rotation = 45,
+					Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, UI.Colors.Pink),
+						ColorSequenceKeypoint.new(0.25, UI.Colors.Pink),
+						ColorSequenceKeypoint.new(0.26, UI.Colors.White),
+						ColorSequenceKeypoint.new(0.5, UI.Colors.White),
+						ColorSequenceKeypoint.new(0.51, UI.Colors.Pink),
+						ColorSequenceKeypoint.new(0.75, UI.Colors.Pink),
+						ColorSequenceKeypoint.new(0.76, UI.Colors.White),
+						ColorSequenceKeypoint.new(1, UI.Colors.White),
+					}),
+					Parent = mark,
+				})
+			elseif key == "unknown" then
+				UI.make("TextLabel", {
+					Name = "Mark",
+					Size = UDim2.fromScale(1, 1),
+					BackgroundTransparency = 1,
+					Font = UI.Font,
+					Text = P.SourceWords.unknown,
+					TextSize = Config.UIKit.MinText,
+					TextColor3 = UI.Colors.Text,
+					Active = false,
+					Parent = mark,
+				})
+			end
+		end
+		card.sig = card.owned and (if isWorn then "w" else "o") or "d"
+		card.sig ..= (if pending then "p" else "") .. (if isNew then "n" else "")
+		card.button:SetAttribute("State", card.sig)
+	end
+
+	-- the answer to a tap on a card
+	local function press(card, down: boolean)
+		local scale = card.button:FindFirstChildOfClass("UIScale")
+		if down then
+			if scale == nil then
+				scale = UI.make("UIScale", { Parent = card.button })
+			end
+			if reduced() then
+				return
+			end
+			TweenService:Create(scale, TweenInfo.new(Config.UIKit.PopDownSeconds), { Scale = Config.UIKit.PopScale }):Play()
+		elseif scale then
+			scale:Destroy()
+		end
+	end
+
+	local function knock(card)
+		if reduced() then
+			return
+		end
+		local button = card.button
+		task.spawn(function()
+			local step = P.ShakeSeconds / 3
+			for _, angle in { -2, 2, 0 } do
+				local tween = TweenService:Create(button, TweenInfo.new(step, Enum.EasingStyle.Quad), { Rotation = angle })
+				tween:Play()
+				tween.Completed:Wait()
+				if not button.Parent then
+					return
+				end
+			end
+		end)
+	end
+
+	local function onTap(card)
+		local owned = ownedMap()[card.id] == true
+		local action = PetBook.tapAction(owned, owned and worn() == card.id, card.pending == true)
+		if action == "equip" or action == "unequip" then
+			Sfx.play("BrickPop")
+			card.pending = true
+			card.pendingAt = os.clock()
+			paint(card)
+			Net.event("Equip"):FireServer(card.id)
+			local stamp = card.pendingAt
+			task.delay(P.EquipTimeout, function()
+				if alive and card.pending and card.pendingAt == stamp and card.button.Parent then
+					card.pending = false -- a dropped tap: the card shows its old state again
+					paint(card)
+				end
+			end)
+		elseif action == "none" then
+			Sfx.play("WallBounce", P.NoVolume)
+			knock(card)
+			showTag(card)
+		end
+	end
+
+	local function makeCard(index: number)
+		local entry = entries[index]
+		local card = { id = entry.item.id, item = entry.item, index = index, iconSet = false }
+		local button = UI.make("TextButton", {
+			Name = "Card_" .. entry.item.id,
+			LayoutOrder = index,
+			AutoButtonColor = false,
+			Text = "",
+			Parent = items,
+		})
+		card.button = button
+		paint(card)
+		button.MouseButton1Down:Connect(function()
+			press(card, true)
+		end)
+		button.MouseButton1Up:Connect(function()
+			press(card, false)
+		end)
+		button.MouseLeave:Connect(function()
+			press(card, false)
+		end)
+		button.Activated:Connect(function()
+			onTap(card)
+		end)
+		cards[card.id] = card
+		cardList[index] = card
+		return card
+	end
+
+	-- Icons are set only for the rows in view and the rows next to them (PetBook.visibleRange), checked when the grid scrolls.
+	local function loadIcons()
+		local first, last = PetBook.visibleRange(#entries, columns, items.CanvasPosition.Y, viewHeight())
+		local count = 0
+		for i = first, last do
+			local card = cardList[i]
+			if card and not card.iconSet then
+				card.iconSet = true
+				setArt(card)
+			end
+		end
+		for _, card in cardList do
+			if card.iconSet then
+				count += 1
+			end
+		end
+		items:SetAttribute("IconsSet", count)
+	end
+
+	-- "21-30 of 52" while the grid moves, gone 0.9 s after it stops
+	local rangeChip = UI.make("Frame", {
+		Name = "RangeChip",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromOffset(colX + layout.grid.w - StyleMenuLayout.ScrollBar - GAP, layout.grid.y + layout.grid.h - GAP),
+		Size = UDim2.fromOffset(0, 28),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = UI.Colors.Ink,
+		Visible = false,
+		ZIndex = 4,
+		Parent = body,
+	}, {
+		UI.corner(999),
+		UI.stroke(UI.Colors.Border, 2),
+		UI.make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }),
+	})
+	rangeChip:SetAttribute("IntendedOverlap", "range chip over grid")
+	local rangeText = UI.make("TextLabel", {
+		Name = "Range",
+		Size = UDim2.fromOffset(0, 28),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Font = UI.Font,
+		TextSize = Config.UIKit.MinText,
+		TextColor3 = UI.Colors.Text,
+		ZIndex = 5,
+		Text = "",
+		Parent = rangeChip,
+	})
+	local rangeToken = 0
+	local viewOnly = { CardHeight = P.CardHeight, Gap = P.Gap, Overscan = 0 }
+	table.insert(
+		connections,
+		items:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+			loadIcons()
+			if #entries > columns * 2 then
+				local first, last = PetBook.visibleRange(#entries, columns, items.CanvasPosition.Y, viewHeight(), viewOnly)
+				rangeText.Text = ("%d-%d of %d"):format(first, last, #entries)
+				rangeChip.Visible = true
+				rangeToken += 1
+				local mine = rangeToken
+				task.delay(0.9, function()
+					if rangeToken == mine and rangeChip.Parent then
+						rangeChip.Visible = false
+					end
+				end)
+			end
+		end)
+	)
+
+	local function clearGrid()
+		buildToken += 1
+		for _, child in items:GetChildren() do
+			if not child:IsA("UIGridLayout") then
+				child:Destroy()
+			end
+		end
+		table.clear(cards)
+		table.clear(cardList)
+		if emptyBlock then
+			emptyBlock:Destroy()
+			emptyBlock = nil
+		end
+		if tag then
+			tag.Visible = false
+		end
+		rangeChip.Visible = false
+	end
+
+	-- A section before the first profile push: placeholder slots and no counts
+	local function placeholders()
+		items.CanvasSize = UDim2.fromOffset(0, PetBook.canvasHeight(columns * 3, columns))
+		for i = 1, columns * 3 do
+			UI.make("Frame", { Name = "Placeholder", LayoutOrder = i, BackgroundColor3 = UI.Colors.PanelLight, Parent = items }, {
+				UI.corner(12),
+				UI.stroke(UI.Colors.Border, 2),
+				UI.make("Frame", {
+					Name = "Disc",
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new(0.5, 0, 0, 14),
+					Size = UDim2.fromOffset(48, 48),
+					BackgroundColor3 = UI.Colors.Border,
+					BackgroundTransparency = 0.5,
+					BorderSizePixel = 0,
+				}, { UI.corner(999) }),
+			})
+		end
+	end
+
+	-- An empty Mine: one line and one button, to the wheel menu and never the shop
+	local function showEmpty(copy: { line: string, button: string })
+		items.CanvasSize = UDim2.new()
 		local block = UI.make("Frame", {
 			Name = "Empty",
-			LayoutOrder = 10,
-			Size = UDim2.new(1, -8, 0, math.max(120, room - spaceAbove)),
+			Position = UDim2.fromOffset(colX, layout.grid.y),
+			Size = UDim2.fromOffset(layout.grid.w, layout.grid.h),
 			BackgroundTransparency = 1,
-			Parent = s,
+			Parent = body,
 		}, {
 			UI.make("UIListLayout", {
 				HorizontalAlignment = Enum.HorizontalAlignment.Center,
 				VerticalAlignment = Enum.VerticalAlignment.Center,
-				Padding = UDim.new(0, GAP),
+				Padding = UDim.new(0, 16),
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
 		})
+		UI.make(
+			"Frame",
+			{ Name = "Paw", LayoutOrder = 1, Size = UDim2.fromOffset(64, 64), BackgroundColor3 = UI.Colors.Ink, BorderSizePixel = 0, Parent = block },
+			{ UI.corner(999) }
+		)
 		UI.make("TextLabel", {
 			Name = "Line",
-			LayoutOrder = 1,
+			LayoutOrder = 2,
 			Size = UDim2.new(1, 0, 0, 24),
 			BackgroundTransparency = 1,
 			Font = UI.Font,
 			Text = copy.line,
-			TextSize = 18,
+			TextSize = 20,
 			TextColor3 = UI.Colors.Text,
 			Parent = block,
 		})
-		local row = UI.make("Frame", {
-			Name = "Actions",
-			LayoutOrder = 2,
-			Size = UDim2.fromOffset(0, 44),
-			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundTransparency = 1,
-			Parent = block,
-		})
-		UI.make(
-			"UIListLayout",
-			{ FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, GAP), SortOrder = Enum.SortOrder.LayoutOrder, Parent = row }
-		)
-		if copy.showAll then
-			UI.chunkyButton(row, {
-				role = "secondary",
-				text = "Show all",
-				size = UDim2.fromOffset(124, 44),
-				maxTextSize = 18,
-				onClick = function()
-					state.rarity, state.perkOnly = nil, false
-					render()
-				end,
-			}).LayoutOrder =
-				1
-		end
-		if copy.spin then
-			UI.chunkyButton(row, {
-				role = "primary",
-				text = "Spin",
-				size = UDim2.fromOffset(124, 44),
-				maxTextSize = 18,
-				onClick = function()
-					Menus.openWheels()
-				end,
-			}).LayoutOrder =
-				2
-		end
+		UI.chunkyButton(block, {
+			role = "primary",
+			text = copy.button,
+			size = UDim2.fromOffset(124, Config.UIKit.MinTap),
+			maxTextSize = 20,
+			onClick = function()
+				Menus.openWheels()
+			end,
+		}).LayoutOrder =
+			3
+		emptyBlock = block
 	end
 
-	-- The last tile of a whole category: a question mark and how many are still to win; it opens the prize wheels.
-	local function toFindTile(count: number, order: number)
-		local tile = UI.make("TextButton", {
-			Name = "ToFind",
-			LayoutOrder = order,
-			AutoButtonColor = false,
-			BackgroundColor3 = UI.Colors.Panel,
-			Text = "",
-		}, { UI.corner(8), UI.stroke(UI.Colors.Border, 2) })
-		local mark = UI.icon("help", 48)
-		mark.AnchorPoint = Vector2.new(0.5, 0)
-		mark.Position = UDim2.new(0.5, 0, 0, 16)
-		mark.Active = false
-		mark.Parent = tile
-		UI.label({
-			Name = "Caption",
-			Position = UDim2.new(0, 4, 0, 78),
-			Size = UDim2.new(1, -8, 0, 52),
-			Text = ("%d to find"):format(count),
-			TextWrapped = true,
-			TextColor3 = UI.Colors.Muted,
-			Font = UI.BodyFont,
-			MaxTextSize = Config.UIKit.MinText,
-			MinTextSize = Config.UIKit.MinText,
-			Parent = tile,
-		})
-		tile.Activated:Connect(function()
-			Menus.openWheels()
-		end)
-		return tile
+	-- Fills the counts: the pill, the meter and the rail.
+	local function paintCounts()
+		local counts = PetBook.counts(Catalog.Items, ownedMap())
+		if not State.loaded then
+			pill.Visible = false
+			for _, parts in railButtons do
+				parts.count.Text = ""
+			end
+			return counts
+		end
+		pill.Visible = true
+		pillText.Text = PetBook.headerText(counts.owned, counts.total)
+		meterFill.Size = UDim2.fromScale(if counts.total > 0 then counts.owned / counts.total else 0, 1)
+		railButtons.Mine.count.Text = tostring(counts.mine)
+		for _, rarity in Config.Rarities do
+			railButtons[rarity].count.Text = ("%d/%d"):format(counts.rarity[rarity].owned, counts.rarity[rarity].total)
+		end
+		return counts
 	end
 
-	function render()
-		local inventory = State.profile.inventory
-		local counts = CustomizeFilter.counts(Catalog.Items, inventory)
-		if state.kind == nil then
-			state.kind = CustomizeFilter.defaultKind(counts)
-		end
-		local kind = state.kind
-		local kindCounts = CustomizeFilter.kindCounts(Catalog.Items, inventory, kind)
-
-		summaryText.Text = CustomizeFilter.countText(counts.all)
-
-		-- the rail
-		for _, c in rail:GetChildren() do
-			if c:IsA("TextButton") then
-				c:Destroy()
-			end
-		end
-		local selectedTab
-		for i, k in CustomizeFilter.Kinds do
-			local b = tab(k, i, counts.kind[k], k == kind)
-			if k == kind then
-				selectedTab = b
-			end
-		end
-
-		-- the chips
-		for _, c in chips:GetChildren() do
-			if c:IsA("TextButton") then
-				c:Destroy()
-			end
-		end
-		local firstChip = chip(1, "All", "All", UI.Colors.Secondary, state.rarity == nil, false, nil, function()
-			state.rarity = nil
-			s.CanvasPosition = Vector2.zero
-			render()
-		end)
-		for i, rarity in Config.Rarities do
-			chip(1 + i, rarity, rarity, Config.RarityColors[rarity], state.rarity == rarity, kindCounts.rarity[rarity].owned == 0, nil, function()
-				state.rarity = rarity
-				s.CanvasPosition = Vector2.zero
-				render()
-			end)
-		end
-		chip(20, "Perks", "Perks", UI.Colors.Secondary, state.perkOnly, false, "bolt", function()
-			state.perkOnly = not state.perkOnly
-			s.CanvasPosition = Vector2.zero
-			render()
-		end)
-
-		-- gamepad and keyboard: right from the chosen tab goes to the chips, left from the first chip comes back
-		selectedTab.NextSelectionRight = firstChip
-		firstChip.NextSelectionLeft = selectedTab
-
-		-- the grid
-		for _, c in s:GetChildren() do
-			if not c:IsA("UIListLayout") then
-				c:Destroy()
-			end
-		end
-		-- Pets only (R-0070): no perk rack over the grid; a pet's perk shows on its own tile (Perks.markTile).
-		local items = CustomizeFilter.view(Catalog.Items, inventory, state)
-		if #items == 0 then
-			emptyBlock(CustomizeFilter.emptyCopy(state, kindCounts.kind.owned), 0)
+	function setSection(name: string, focusId: string?)
+		sectionName = name
+		paintRail()
+		clearGrid()
+		local token = buildToken
+		if not State.loaded then
+			placeholders()
 			return
 		end
-		local grid = UI.make(
-			"Frame",
-			{ Name = "Grid", Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 5, Parent = s }
-		)
-		UI.make("UIGridLayout", {
-			CellSize = UDim2.fromOffset(layout.cellW, UI.TILE_HEIGHT), -- StyleMenuLayout: whole pixels, so rounding never wraps a column
-			CellPadding = UDim2.fromOffset(GAP, GAP),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			Parent = grid,
-		})
-		for i, item in items do
-			local slot = Catalog.slotFor(item)
-			local equipped = slot ~= nil and State.profile.equipped[slot] == item.id
-			local pill = if equipped then "Equipped" else nil
-			local tile = UI.itemTile(item, Config.RarityColors[item.rarity], pill, equipped)
-			tile.LayoutOrder = i
-			tile.Parent = grid
-			Perks.markTile(tile, item)
-			AuraHintBadge.markTile(tile, item, equipped, Perks.kindOf(item) ~= nil) -- "Adds aura" on Pet, Hat and Back only (AC27)
-			-- The whole tile is the button; it dims while pressed.
-			local press = UI.make("TextButton", {
-				Name = "Equip",
-				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = UI.Colors.Ink,
-				BackgroundTransparency = 1,
-				Text = "",
-				Parent = tile,
-			}, { UI.corner(8) })
-			-- Holding a perk tile for half a second shows what it does (while held); letting go then doesn't
-			-- equip. A tap, a gamepad press or a key press equips as before.
-			local perkKind = Perks.kindOf(item)
-			local pressId = 0
-			local showedLine = false
-			press.MouseButton1Down:Connect(function()
-				press.BackgroundTransparency = 0.7
-				pressId += 1
-				local mine = pressId
-				showedLine = false
-				if perkKind then
-					task.delay(0.5, function()
-						if pressId == mine then
-							showedLine = true
-							toast(Config.Perks.Kinds[perkKind].short)
-						end
-					end)
-				end
-			end)
-			press.MouseButton1Up:Connect(function()
-				press.BackgroundTransparency = 1
-				pressId += 1 -- the hold timer ends with the press
-			end)
-			press.MouseLeave:Connect(function()
-				press.BackgroundTransparency = 1
-				pressId += 1 -- a slide off cancels the hold
-				showedLine = false
-			end)
-			press.Activated:Connect(function()
-				pressId += 1
-				if showedLine then
-					showedLine = false
-					return
-				end
-				if slot then
-					Net.event("Equip"):FireServer(item.id)
-				end
-			end)
+		local inventory = ownedMap()
+		entries = PetBook.entries(Catalog.Items, inventory, name, worn())
+		local copy = PetBook.emptyCopy(name, #entries)
+		if copy then
+			showEmpty(copy)
+			return
 		end
-		-- the rest of the category, as one tile at the end (only when the list is the whole category)
-		local toFind = CustomizeFilter.toFind(kindCounts.kind, state)
-		if toFind > 0 then
-			toFindTile(toFind, #items + 1).Parent = grid
+		local canvas = PetBook.canvasHeight(#entries, columns)
+		items.CanvasSize = UDim2.fromOffset(0, canvas)
+		local viewH = viewHeight()
+		local y = 0
+		if focusId then
+			for i, entry in entries do
+				if entry.item.id == focusId then
+					local row = math.ceil(i / columns)
+					y = math.clamp((row - 1) * (P.CardHeight + P.Gap) - math.floor((viewH - P.CardHeight) / 2), 0, math.max(0, canvas - viewH))
+				end
+			end
 		end
+		items.CanvasPosition = Vector2.new(0, y)
+		-- the rows in view first, then the rest, a batch a frame
+		local first, last = PetBook.visibleRange(#entries, columns, y, viewH)
+		local order = {}
+		for i = first, last do
+			table.insert(order, i)
+		end
+		for i = 1, #entries do
+			if i < first or i > last then
+				table.insert(order, i)
+			end
+		end
+		task.spawn(function()
+			for built, index in order do
+				makeCard(index)
+				if built % P.BuildBatch == 0 then
+					loadIcons()
+					RunService.Heartbeat:Wait()
+					if token ~= buildToken or not alive then
+						return
+					end
+				end
+			end
+			loadIcons()
+		end)
 	end
 
-	render()
-	-- A gamepad player starts on the chosen tab.
-	if UserInputService.GamepadEnabled and UserInputService:GetLastInputType().Name:find("Gamepad") then
-		local chosen = rail:FindFirstChild("Tab_" .. tostring(state.kind))
-		if chosen then
-			GuiService.SelectedObject = chosen
+	-- A profile push: the counts move, and only the cards whose state changed are painted again (never the whole book).
+	local shownLoaded = State.loaded
+	local function onProfile()
+		if not alive then
+			return
+		end
+		paintCounts()
+		if State.loaded ~= shownLoaded then
+			shownLoaded = State.loaded
+			setSection(PetBook.clean(remembered.section, PetBook.counts(Catalog.Items, ownedMap()).owned), nil)
+			return
+		end
+		if not State.loaded or sectionName == nil then
+			return
+		end
+		local inventory = ownedMap()
+		if sectionName == "Mine" then
+			local want = PetBook.entries(Catalog.Items, inventory, "Mine", worn())
+			local same = #want == #cardList
+			if same then
+				for _, entry in want do
+					if cards[entry.item.id] == nil then
+						same = false
+						break
+					end
+				end
+			end
+			if not same then
+				setSection("Mine", nil)
+				return
+			end
+		end
+		for _, card in cardList do
+			local was = card.sig
+			local wasPending = card.pending == true
+			local owned = inventory[card.id] == true
+			local isWorn = owned and worn() == card.id
+			local isNew = owned and State.newPets[card.id] == true
+			local sig = card.sig
+			local want = (if owned then (if isWorn then "w" else "o") else "d") .. (if isNew then "n" else "")
+			if (sig or ""):gsub("p", "") ~= want then
+				card.pending = false
+				paint(card)
+				if wasPending and owned and was ~= card.sig then
+					Sfx.play("Point") -- the push confirms the wear
+				end
+			end
 		end
 	end
-	local conn = State.changed:Connect(render)
-	-- A perk pausing or resuming (a mog, a tournament) redraws the tiles' perk dimming.
-	local perkConn = player:GetAttributeChangedSignal("PerkPaused"):Connect(render)
+	table.insert(connections, State.changed:Connect(onProfile))
+
+	-- Open: on the section kept this session, or on the section of a pet won this session, scrolled to it and lit until the book closes.
+	local counts = paintCounts()
+	local focusId: string? = nil
+	local startSection = PetBook.clean(remembered.section, counts.owned)
+	if State.loaded then
+		local won = {}
+		for id in State.newPets do
+			table.insert(won, id)
+		end
+		table.sort(won)
+		local item = won[1] and Catalog.get(won[1])
+		if item and PetBook.isListed(item) then
+			startSection = item.rarity
+			focusId = item.id
+			Sfx.play("Collect")
+		end
+	end
+	setSection(startSection, focusId)
+	-- A gamepad player starts on the chosen section.
+	if UserInputService.GamepadEnabled and UserInputService:GetLastInputType().Name:find("Gamepad") then
+		local chosen = railButtons[startSection]
+		if chosen then
+			GuiService.SelectedObject = chosen.button
+		end
+	end
 	panel.Destroying:Connect(function()
-		conn:Disconnect()
-		perkConn:Disconnect()
+		alive = false
+		buildToken += 1
+		State.clearNewPets() -- the highlight goes when the book closes
+		for _, conn in connections do
+			conn:Disconnect()
+		end
 	end)
 end
 

@@ -466,7 +466,7 @@ Config.Doors = {
 	ReadoutBottom = 64, -- px: rows whose top is above this share the line with the ticket readout and the shop +
 	LeftBound = 206, -- px: a top door never starts left of this (the ticket readout and the shop + end at 200)
 	-- The word under every door (Daniel, 2026-11-03: some had one and some did not). It sits at the bottom of the door's box.
-	Words = { spin = "Spin!", style = "Style", emotes = "Emotes", gift = "Gift", goals = "Goals", mog = "Battle", help = "Help" }, -- "Battle" (Daniel, 2026-11-03): "Arena" was ambiguous
+	Words = { spin = "Spin!", style = "Pets", emotes = "Emotes", gift = "Gift", goals = "Goals", mog = "Battle", help = "Help" }, -- "Battle" (Daniel, 2026-11-03): "Arena" was ambiguous
 	-- The name a door shows on hover and press-and-hold, only where it says more than the word under the door (Daniel, 2026-11-03:
 	-- "How to play" under "Help" and "Aura Arena" under "Battle" were noise, and the pill ran off the screen at the bottom). Empty
 	-- on purpose: a door with no entry has no tooltip, and a touch hold on it still taps.
@@ -1673,6 +1673,36 @@ Config.Season = {
 	-- The season is closed until Daniel decides where its cabinet stands. WheelRules.find returns the season wheel only when
 	-- this is true, so a client cannot fire SpinWheel with the season id before the season opens.
 	Open = false,
+}
+
+-- The Pet Book (the old Style menu; card pet-book, R-0070, docs/ui/pet-book.md; rules in shared/PetBook, layout in StyleMenuLayout).
+-- Every number and word of the book that is not a palette token or the window family's own. The total of pets is never here: it is read
+-- from the Catalog. The source words are the only place the book says where a pet comes from; a pet with no current source shows "?",
+-- never "limited" or a date. T8 (claw machine) changes `wheels` to the claw word by this one key.
+Config.PetBook = {
+	CardHeight = 136, -- px: 4 + art 76 + name 32 + aura row 20 + 4; the same for an owned card and a dark one
+	Gap = 8, -- px between cards (and between rows)
+	Overscan = 1, -- rows above and below the view whose icons load
+	BuildBatch = 30, -- cards built a frame, the visible rows first
+	EquipTimeout = 3, -- seconds a card waits for the profile push after a tap before it shows its old state again
+	IconBudgetPhone = 25, -- icon ids set when the book opens on a phone held sideways, at most
+	InstancesPerCard = 12, -- a card has at most this many instances (placeholder, status mark and all)
+	ArtSize = 76, -- px
+	NameHeight = 32, -- px: two lines of 16
+	RateHeight = 20, -- px
+	GemSize = 22, -- px: the rarity shape on the art's top-left corner
+	SourceMarkSize = 28, -- px
+	TagSeconds = 2, -- the source tag stays this long after a tap on a dark card
+	ShakePx = 4, -- the soft knock of a dark card
+	ShakeSeconds = 0.26,
+	NoVolume = 0.4, -- the dark card's WallBounce is soft (a harsh buzz is wrong for a child tapping a gap)
+	NewRingSeconds = 1.2, -- the white ring on a pet won this session pulses twice in this long, then stays
+	DimPending = 0.18, -- a card waiting for the push shows at 82 percent (this much transparent)
+	RateFormat = "%.1f/min", -- "1.2/min": one decimal and a unit
+	EmptyLine = "No pets yet", -- an empty Mine (a fixture profile): one line and the Wheels button
+	EmptyButton = "Wheels",
+	SlotLift = 0.18, -- how far a dark card's face is lifted from the card violet towards white, so the Ink shape reads at 3:1
+	SourceWords = { wheels = "Prize wheels", starter = "Free pet", unknown = "?" }, -- the season word is Config.Season.name
 }
 
 -- Wins announced to the whole server. Only Legendary: Epic wins are common

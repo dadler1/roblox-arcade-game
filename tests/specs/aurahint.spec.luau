@@ -88,20 +88,14 @@ return function(t)
 		for path in users do
 			t.check(path .. " may use the badge", allowed[path] == true)
 		end
-		t.check("Menus uses it", users["src/client/Menus.luau"] == true)
+		-- the Pet Book shows no "Adds aura" words (card pet-book: the aura number on an owned card replaces them), so Menus may or may not use it
 		local menus = read("src/client/Menus.luau")
 		local first = menus:find("AuraHintBadge.markTile", 1, true)
-		local customize = menus:find("function Menus.openCustomize", 1, true)
-		local emotes = menus:find("function Menus.openShop", 1, true) -- the next window after Customize (the Emotes menu is gone, R-0070)
-		t.check(
-			"the call is inside Menus.openCustomize (before the Shop code)",
-			first ~= nil and customize ~= nil and emotes ~= nil and first > customize and first < emotes
-		)
-		local count = 0
-		for _ in menus:gmatch("AuraHintBadge%.markTile") do
-			count += 1
+		if first then
+			local customize = menus:find("function Menus.openCustomize", 1, true)
+			local shop = menus:find("function Menus.openShop", 1, true) -- the next window after the Pet Book
+			t.check("a call is inside Menus.openCustomize (before the Shop code)", customize ~= nil and shop ~= nil and first > customize and first < shop)
 		end
-		t.equal("Menus calls it once", count, 1)
 		for _, banned in { "src/client/WheelMenu.luau", "src/client/PrizeReveal.luau", "src/client/ShopMenu.luau" } do
 			if fs.isFile(banned) then
 				t.check(banned .. " (a buying surface) has no aura badge", not read(banned):find("AuraHint", 1, true))

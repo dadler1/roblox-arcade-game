@@ -101,6 +101,16 @@ function AuraRules.itemRarity(item: any, slot: string): string?
 	return nil
 end
 
+-- The aura a minute a pet earns while worn, by rarity: its tick (Config.Aura.Passive.Pet) times the ticks in a minute. The Pet Book
+-- shows it on an owned card (0.8, 1.0, 1.2, 1.4). An unknown rarity is 0.
+function AuraRules.petRate(rarity: string?): number
+	local tick = if type(rarity) == "string" then A.Passive.Pet[rarity] else nil
+	if not finite(tick) then
+		return 0
+	end
+	return tick * 60 / A.Passive.TickSeconds
+end
+
 -- The collection part of a tick (R-0067, option B) in whole milli-aura: Collection[rarity] for each owned pet that is NOT worn
 -- (the caller leaves the worn one out), at most CollectionMax in all. `rarities` is a list of rarity names; a nil list, a
 -- non-string or an unknown rarity adds nothing.

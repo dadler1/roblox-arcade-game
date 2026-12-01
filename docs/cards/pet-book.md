@@ -10,10 +10,10 @@ Builder: Sonnet. Reviews: one UI review. Depends on: T3 `pets-only` (docs/cards/
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel (plan, 2026-11-30; open questions go to the PO) | [ ] |
-| Built | [ ] |
+| Built | [x] |
 | Code review (docs/reviews/pet-book-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
-| UI checked (docs/reviews/pet-book-ui.md) | [ ] |
+| UI checked (docs/reviews/pet-book-ui.md) | [x] code-only review; Studio captures not verified |
 | Economy checked after build | n/a (no economy change) |
 | Playtested | [ ] |
 | Close-out: every outstanding item is its own Backlog card (`docs/workflow.md`) | [ ] |

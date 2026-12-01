@@ -4,7 +4,7 @@
 local fs = require("@lune/fs")
 
 return function(t)
-	local F = t.load("src/shared/CustomizeFilter.luau")
+	local railKinds = { "Pet" } -- the Pet Book rail uses gems and a heart now; the old category drawings stay for the kinds that remain
 	local source = fs.readFile("src/client/CategoryIcons.luau")
 	local kinds = {}
 	for list in string.gmatch(source, "CategoryIcons%.Kinds =%s*{([^}]*)}") do
@@ -13,7 +13,7 @@ return function(t)
 		end
 	end
 	-- Pets only (R-0070): the rail offers Pets alone; the drawings for the retired kinds stay, so every rail category has one.
-	for _, kind in F.Kinds do
+	for _, kind in railKinds do
 		t.check("the rail's " .. kind .. " has an icon", table.find(kinds, kind) ~= nil)
 	end
 	for _, kind in kinds do

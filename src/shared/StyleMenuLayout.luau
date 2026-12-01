@@ -1,23 +1,24 @@
 --!nonstrict
--- Where everything in the Style (Customize) window goes (card style-menu-tabs, docs/ui/style-menu-tabs.md). Pure numbers, so Lune
--- tests them (tests/specs/stylemenulayout.spec.luau) and Menus.openCustomize reads them. Every rect is in pixels, relative to the
--- window's body (the area under the title row; on a short screen the body is the whole content and the title row shares the right
--- column). The shape: a rail of category buttons down the left, then the rarity chips (one row, or two rows of three: never sideways) and the item grid in the right column.
--- Only the grid scrolls, and only up and down.
+-- Where everything in the Pet Book window (the old Style menu) goes (cards style-menu-tabs and pet-book, docs/ui/pet-book.md). Pure
+-- numbers, so Lune tests them (tests/specs/stylemenulayout.spec.luau) and Menus.openCustomize reads them. Every rect is in pixels,
+-- relative to the window's body (the area under the title row; on a short screen the body is the whole content and the title row shares
+-- the right column). The shape: a rail of five section buttons down the left, then the card grid in the right column (on a narrow
+-- window a count row of its own sits over the grid). Only the grid scrolls, and only up and down.
 
 local Config = require(script.Parent.Config)
 
 local StyleMenuLayout = {}
 
-StyleMenuLayout.Categories = 1 -- Pets only (R-0070, CustomizeFilter.Kinds); the Pet Book (T4) replaces this window
+StyleMenuLayout.Categories = 5 -- the rail: Mine, Common, Rare, Epic, Legendary (PetBook.Sections)
 StyleMenuLayout.Margin = 12 -- the cabinet panel's margin all round
 StyleMenuLayout.TitleRow = 52 -- the tilted title tab and the Close: the body starts under it on a tall screen
 StyleMenuLayout.TabRow = 44 -- the same row beside the rail on a short screen (tab 38 at y 4, Close 44)
 StyleMenuLayout.Gap = 8 -- between regions, chips and tiles
-StyleMenuLayout.ChipHeight = Config.UIKit.MinTap
+StyleMenuLayout.ChipHeight = Config.UIKit.MinTap -- the header row's height: the Hide aura chip, the count pill and the Close are all this tall
 StyleMenuLayout.TileMin = 96 -- the narrowest an item tile gets
 StyleMenuLayout.ScrollBar = 8 -- the grid's scroll bar and the room beside it
-StyleMenuLayout.MaxPanel = { w = 820, h = 640 }
+StyleMenuLayout.MaxPanel = { w = 820, h = 660 } -- 660 (not 640) so four rows of cards fit the tablet grid whole (4 x 136 + 3 x 8 = 568)
+StyleMenuLayout.CardHeight = Config.PetBook.CardHeight -- px: every card, owned or dark
 StyleMenuLayout.CompactRail = 124 -- px: icon and two lines side by side
 StyleMenuLayout.RailMin, StyleMenuLayout.RailMax = 116, 136 -- px: icon above two lines
 StyleMenuLayout.ButtonMin, StyleMenuLayout.ButtonMaxCompact, StyleMenuLayout.ButtonMax = 44, 56, 104
@@ -27,34 +28,6 @@ StyleMenuLayout.ButtonStackedFrom = 72 -- a rail button this tall puts its icon 
 -- column. The same threshold the games use (Config.UIKit.CompactHeight).
 function StyleMenuLayout.isCompact(screenH: number): boolean
 	return screenH < Config.UIKit.CompactHeight
-end
-
--- The six filter chips (All, Common, Rare, Epic, Legendary, Perks) never scroll sideways (Daniel, 2026-11-08, ticket
--- ui-art-and-content). They sit in ONE row when six chips of ChipOneRowMin px fit the column, else in TWO balanced rows of three. Returns
--- rows, columns and the cell width (the chips are equal; the grid fills the column's width).
-StyleMenuLayout.ChipCount = 6
-StyleMenuLayout.ChipOneRowMin = 84 -- px: the narrowest chip of a single row ("Legend" in 16 px bold with its padding)
-StyleMenuLayout.ChipFullWord = 100 -- px: a chip this wide or wider shows "Legendary"; narrower ones say "Legend"
-function StyleMenuLayout.chipLayout(colW: number, count: number?, gap: number?)
-	local n = count or StyleMenuLayout.ChipCount
-	local space = gap or StyleMenuLayout.Gap
-	local oneRow = n * StyleMenuLayout.ChipOneRowMin + (n - 1) * space <= colW
-	local columns = if oneRow then n else math.ceil(n / 2)
-	local rows = if oneRow then 1 else 2
-	return { rows = rows, columns = columns, cellW = math.floor((colW - (columns - 1) * space) / columns) }
-end
-
--- The word on a rarity chip: "Legendary" is too long for a narrow cell, so it reads "Legend" there (the wheel pie's own short word).
-function StyleMenuLayout.chipLabel(rarity: string, cellW: number): string
-	if rarity == "Legendary" and cellW < StyleMenuLayout.ChipFullWord then
-		return "Legend"
-	end
-	return rarity
-end
-
--- The height of `rows` rows of chips.
-function StyleMenuLayout.chipsHeight(rows: number): number
-	return rows * StyleMenuLayout.ChipHeight + (rows - 1) * StyleMenuLayout.Gap
 end
 
 -- The whole window for a screen of `w` x `h` (the Menus ScreenGui's size, the safe area).
@@ -84,15 +57,14 @@ function StyleMenuLayout.resolve(w: number, h: number)
 	local railW = if compact then L.CompactRail else math.clamp(math.floor(contentW * 0.16), L.RailMin, L.RailMax)
 	local rail = { x = 0, y = 0, w = railW, h = L.Categories * buttonH + (L.Categories - 1) * gap, buttonH = buttonH, gap = gap, stacked = stacked }
 
-	-- the right column: chips, then the grid
+	-- the right column: the grid. On a wide window the count pill sits in the title row (with the Hide aura chip and the Close); on a
+	-- narrow one (a phone held upright) the title row has no room for it, so the pill is a row of its own over the grid.
 	local colX = railW + L.Gap
 	local colW = contentW - colX
-	local top = if compact then L.TabRow + L.Gap else 0 -- on a short screen the title row is the column's first row
-	local chipGrid = L.chipLayout(colW)
-	local rows = chipGrid.rows
-	local chipsH = L.chipsHeight(rows)
-	local chips = { x = colX, y = top, w = colW, h = chipsH, rows = rows, columns = chipGrid.columns, cellW = chipGrid.cellW }
-	local gridY = top + chipsH + L.Gap
+	local wideHeader = contentW >= Config.Aura.HideChip.WideFrom
+	local top = if compact then L.TabRow + L.Gap elseif wideHeader then 0 else L.ChipHeight + L.Gap -- compact: the title row is the column's first row
+	local countRow = if wideHeader then nil else { x = colX, y = 0, w = colW, h = L.ChipHeight }
+	local gridY = top
 	local grid = { x = colX, y = gridY, w = colW, h = bodyH - gridY }
 	local inner = colW - L.ScrollBar
 	local columns = math.clamp(math.floor((inner + L.Gap) / (L.TileMin + L.Gap)), 2, 6)
@@ -106,10 +78,13 @@ function StyleMenuLayout.resolve(w: number, h: number)
 		body = { w = contentW, h = bodyH },
 		titleInset = if compact then colX else 0, -- the title tab's x shift (the tab sits over the right column)
 		rail = rail,
-		chips = chips,
+		countRow = countRow,
+		wideHeader = wideHeader,
+		colX = colX,
 		grid = grid,
 		columns = columns,
 		cellW = cellW,
+		cardH = L.CardHeight,
 	}
 end
 
