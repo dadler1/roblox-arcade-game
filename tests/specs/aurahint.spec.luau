@@ -92,9 +92,9 @@ return function(t)
 		local menus = read("src/client/Menus.luau")
 		local first = menus:find("AuraHintBadge.markTile", 1, true)
 		local customize = menus:find("function Menus.openCustomize", 1, true)
-		local emotes = menus:find("local function playEmote", 1, true)
+		local emotes = menus:find("function Menus.openShop", 1, true) -- the next window after Customize (the Emotes menu is gone, R-0070)
 		t.check(
-			"the call is inside Menus.openCustomize (before the emote code)",
+			"the call is inside Menus.openCustomize (before the Shop code)",
 			first ~= nil and customize ~= nil and emotes ~= nil and first > customize and first < emotes
 		)
 		local count = 0

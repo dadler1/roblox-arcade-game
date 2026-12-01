@@ -34,13 +34,15 @@ local function neverIn(context: string): boolean
 	return table.find(Config.Perks.NeverContexts, context) ~= nil
 end
 
--- The kinds an item list gives, each once, in rack order. items: Catalog items (any may be nil).
+-- The kinds an item list gives, each once, in rack order. items: Catalog items (any may be nil). A retired item (R-0070: every
+-- non-pet) gives no perk, so only the pets' perks still work.
 -- Returns { { kind = string, slot = string, item = string }, ... }.
 function PerkRules.worn(items: { any }): { any }
 	local found = {}
 	for _, item in items do
 		local kind = item and item.perk
-		if kind ~= nil and Config.Perks.Kinds[kind] ~= nil and (item.kind == "Pet" or item.kind == "Hat" or item.kind == "Back") then
+		local live = item ~= nil and item.retired ~= true and (item.kind == "Pet" or item.kind == "Hat" or item.kind == "Back")
+		if kind ~= nil and live and Config.Perks.Kinds[kind] ~= nil then
 			if found[kind] == nil then
 				found[kind] = { kind = kind, slot = item.kind, item = item.id }
 			end

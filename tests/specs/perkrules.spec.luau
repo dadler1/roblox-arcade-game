@@ -187,4 +187,30 @@ return function(t)
 		t.equal("friendFinder is on three items", byKind.friendFinder, 3)
 		t.equal("fastReveal is on three items", byKind.fastReveal, 3)
 	end
+
+	-- Pets only (R-0070): a retired item gives no perk; the perks on the 5 pets keep working.
+	do
+		local petPerks, retiredPerks = {}, {}
+		for _, entry in Catalog.Items do
+			if entry.perk then
+				if entry.kind == "Pet" then
+					table.insert(petPerks, entry)
+				else
+					table.insert(retiredPerks, entry)
+				end
+			end
+		end
+		t.equal("5 pets carry a perk", #petPerks, 5)
+		for _, pet in petPerks do
+			local worn = PerkRules.worn({ pet })
+			t.check(pet.id .. ": its " .. pet.perk .. " perk still works", #worn == 1 and worn[1].kind == pet.perk)
+		end
+		t.check("some retired items carried a perk", #retiredPerks > 0)
+		for _, entry in retiredPerks do
+			t.equal(entry.id .. ": a retired " .. entry.kind .. " gives no perk", #PerkRules.worn({ entry }), 0)
+		end
+		t.equal("a retired hat worn with nothing else: walk speed 1", PerkRules.walkMultiplier({ Catalog.get("EspressoBeanie") }, "hub"), 1)
+		local mixed = PerkRules.worn({ Catalog.get("EspressoBeanie"), Catalog.get("SprintPup") })
+		t.check("a pet's walk perk counts, from the pet", #mixed == 1 and mixed[1].item == "SprintPup")
+	end
 end

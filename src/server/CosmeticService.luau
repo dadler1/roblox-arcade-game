@@ -1,8 +1,8 @@
 --!nonstrict
--- Equips owned cosmetics on the player's character: a following pet, hats
--- and back items worn as accessories (real models from CosmeticAssets, or
--- primitives), and animation replacements. Emotes
--- are played by the client and need nothing here.
+-- Equips the owned pet on the player's character: a following pet (a real
+-- model from CosmeticAssets, or a primitive). Pets only (R-0070): hats, back
+-- items, animations and emotes are retired, so no Hat, Back or Anim_ slot is
+-- ever applied and an equip request for one is dropped (EquipRules).
 
 local Players = game:GetService("Players")
 
@@ -11,7 +11,6 @@ local Catalog = require(Shared.Catalog)
 local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
 local Config = require(Shared.Config)
-local WearScale = require(Shared.WearScale)
 local CosmeticAssets = require(script.Parent.CosmeticAssets)
 local DataService = require(script.Parent.DataService)
 local EquipRules = require(script.Parent.EquipRules)
@@ -25,13 +24,6 @@ petsFolder.Name = "Pets"
 petsFolder.Parent = workspace
 
 local pets: { [Player]: Instance } = {}
-
--- Where each animation slot lives in the default R15 Animate script.
-local ANIM_PATHS = {
-	idle = { { "idle", "Animation1" }, { "idle", "Animation2" } },
-	walk = { { "walk", "WalkAnim" }, { "run", "RunAnim" } },
-	sit = { { "sit", "SitAnim" } },
-}
 
 local function makePart(item: Catalog.Item, size: Vector3): Part
 	local part = Instance.new("Part")
@@ -126,106 +118,14 @@ local function applyPet(player: Player, character: Model, item: Catalog.Item?)
 	pets[player] = pet
 end
 
--- The wearer's head and torso, as WearScale wants them.
-local function measureWearer(character: Model, humanoid: Humanoid): any
-	local head = character:FindFirstChild("Head") :: BasePart?
-	local torso = character:FindFirstChild("UpperTorso") :: BasePart?
-	local function scaleValue(name: string): number?
-		local v = humanoid:FindFirstChild(name)
-		return if v and v:IsA("NumberValue") then v.Value else nil
-	end
-	return {
-		headWidth = if head then math.max(head.Size.X, head.Size.Z) else nil,
-		headScale = scaleValue("HeadScale"),
-		torsoHeight = if torso then torso.Size.Y else nil,
-		heightScale = scaleValue("BodyHeightScale"),
-	}
-end
-
-local function measureKey(measure: any): string
-	return ("%s|%s|%s|%s"):format(tostring(measure.headWidth), tostring(measure.headScale), tostring(measure.torsoHeight), tostring(measure.heightScale))
-end
-
--- Roblox scales a worn accessory by the humanoid's scale values itself; this
--- adds the rest (WearScale) before it goes on, so hats are readable and fit
--- big or small heads. ScaleTo needs a Model, so the accessory visits a
--- temporary one.
-local function scaleToWearer(acc: Accessory, kind: string, character: Model, humanoid: Humanoid)
-	local size = CosmeticAssets.size(acc)
-	if not size then
-		return
-	end
-	local measure = measureWearer(character, humanoid)
-	character:SetAttribute("WearFitted_" .. kind, measureKey(measure)) -- so a scale change that changes nothing doesn't rebuild it
-	local factor = WearScale.factor(kind, size, measure)
-	if math.abs(factor - 1) < 0.005 then
-		return
-	end
-	local holder = Instance.new("Model")
-	acc.Parent = holder
-	holder:ScaleTo(factor)
-	acc.Parent = nil
-	holder:Destroy()
-end
-
-local function applyAccessory(character: Model, slot: string, item: Catalog.Item?)
-	local name = "Cosmetic_" .. slot
-	local existing = character:FindFirstChild(name)
-	if existing then
-		existing:Destroy()
-	end
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not item or not humanoid then
-		return
-	end
-	local accessory = CosmeticAssets.clone(item) :: Accessory?
-	if not accessory then
-		accessory = Instance.new("Accessory")
-		local handle = makePart(item, if slot == "Hat" then Config.Wear.PrimitiveHat else Config.Wear.PrimitiveBack)
-		handle.Name = "Handle"
-		local attach = Instance.new("Attachment")
-		attach.Name = if slot == "Hat" then "HatAttachment" else "BodyBackAttachment"
-		attach.Position = if slot == "Hat" then Vector3.new(0, -0.2, 0) else Vector3.zero
-		attach.Parent = handle
-		handle.Parent = accessory
-	end
-	local acc = accessory :: Accessory
-	acc.Name = name
-	acc:SetAttribute("ItemId", item.id) -- as NpcRig does: the aura battle's entrance reads what an opponent wears
-	scaleToWearer(acc, slot, character, humanoid)
-	humanoid:AddAccessory(acc)
-end
-
-local function applyAnimation(character: Model, animSlot: string, item: Catalog.Item?)
-	local animate = character:FindFirstChild("Animate")
-	local paths = ANIM_PATHS[animSlot]
-	if not animate or not paths then
-		return
-	end
-	for _, path in paths do
-		local folder = animate:FindFirstChild(path[1])
-		local anim = folder and folder:FindFirstChild(path[2])
-		if anim and anim:IsA("Animation") then
-			-- Remember the default so unequipping can restore it.
-			if anim:GetAttribute("DefaultId") == nil then
-				anim:SetAttribute("DefaultId", anim.AnimationId)
-			end
-			anim.AnimationId = if item and item.animationId then item.animationId else anim:GetAttribute("DefaultId")
-		end
-	end
-end
-
 local function applySlot(player: Player, slot: string, item: Catalog.Item?)
 	local character = player.Character
 	if not character then
 		return
 	end
+	-- Pets only (R-0070): no other slot is put on a character.
 	if slot == "Pet" then
 		applyPet(player, character, item)
-	elseif slot == "Hat" or slot == "Back" then
-		applyAccessory(character, slot, item)
-	elseif slot:sub(1, 5) == "Anim_" then
-		applyAnimation(character, slot:sub(6), item)
 	end
 end
 
@@ -236,59 +136,6 @@ local function applyAll(player: Player)
 	end
 	for _, entry in EquipRules.toApply(p.equipped, p.inventory, Catalog.get) do
 		applySlot(player, entry.slot, entry.item)
-	end
-end
-
--- Hats and back items are fitted to the wearer's size when they go on, so a
--- later change to the head or body (a new avatar description, a scale value
--- set by a game) puts them on again at the new size.
-local function refit(player: Player, character: Model)
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	local p = DataService.get(player)
-	if not humanoid or not p then
-		return
-	end
-	local key = measureKey(measureWearer(character, humanoid))
-	for _, entry in EquipRules.toApply(p.equipped, p.inventory, Catalog.get) do
-		if (entry.slot == "Hat" or entry.slot == "Back") and character:GetAttribute("WearFitted_" .. entry.slot) ~= key then
-			applyAccessory(character, entry.slot, entry.item)
-		end
-	end
-end
-
-local function watchWearerSize(player: Player, character: Model)
-	local humanoid = character:WaitForChild("Humanoid", 10)
-	local head = character:WaitForChild("Head", 10)
-	if not humanoid or not head then
-		return
-	end
-	local pending = 0
-	local function schedule()
-		pending += 1
-		local mine = pending
-		task.delay(Config.Wear.RefitDelay, function()
-			if mine == pending and player.Character == character and character.Parent then
-				refit(player, character)
-			end
-		end)
-	end
-	local function watch(child: Instance)
-		if child:IsA("NumberValue") and child.Name:sub(-5) == "Scale" then
-			child.Changed:Connect(schedule)
-		end
-	end
-	for _, child in humanoid:GetChildren() do
-		watch(child)
-	end
-	humanoid.ChildAdded:Connect(function(child)
-		watch(child)
-		schedule()
-	end)
-	humanoid.ChildRemoved:Connect(schedule)
-	head:GetPropertyChangedSignal("Size"):Connect(schedule)
-	local torso = character:WaitForChild("UpperTorso", 10)
-	if torso then
-		torso:GetPropertyChangedSignal("Size"):Connect(schedule)
 	end
 end
 
@@ -337,19 +184,14 @@ local function onPlayer(player: Player)
 			return
 		end
 		character:WaitForChild("HumanoidRootPart", 10)
-		character:WaitForChild("Animate", 10)
 		applyAll(player)
 		PerkService.refresh(player)
-		watchWearerSize(player, character)
 	end)
 	if player.Character then
 		task.spawn(function()
 			if DataService.waitFor(player) then
 				applyAll(player)
 				PerkService.refresh(player)
-				if player.Character then
-					watchWearerSize(player, player.Character)
-				end
 			end
 		end)
 	end

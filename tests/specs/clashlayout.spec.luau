@@ -244,19 +244,32 @@ return function(t)
 	local Catalog = t.load("src/shared/Catalog.luau")
 	local CosmeticSets = t.load("src/shared/CosmeticSets.luau")
 	local set = CosmeticSets.List[1]
-	local equipped = { Hat = set.hats[1], Back = set.backs[1], Pet = set.pets[1] }
-	local inventory = { [set.hats[1]] = true, [set.backs[1]] = true, [set.pets[1]] = true }
-	t.equal("a full owned set is worn", ClashLayout.wornSetId(equipped, inventory), set.id)
-	t.equal("...and shows 3 of 3", ClashLayout.setProgress(set.id, equipped, inventory), 3)
-	local notOwned = { [set.hats[1]] = true, [set.backs[1]] = true }
-	t.equal("an unowned pet breaks the set", ClashLayout.wornSetId(equipped, notOwned), nil)
-	t.equal("...and the progress is 2", ClashLayout.setProgress(set.id, equipped, notOwned), 2)
-	local wrongSlot = { Hat = set.backs[1], Back = set.hats[1], Pet = set.pets[1] }
-	t.equal("a back item in the hat slot counts for nothing", ClashLayout.wornSetId(wrongSlot, inventory), nil)
-	local h, b, p = ClashLayout.wornRarities(wrongSlot, inventory)
-	t.equal("...no rarity from the wrong slot (hat)", h, nil)
-	t.equal("...no rarity from the wrong slot (back)", b, nil)
-	t.check("...but the right slot still reads", p ~= nil and Catalog.get(set.pets[1]).rarity == p)
-	t.equal("the widening is 0 while the perk is not live", ClashLayout.wornWiden(equipped, inventory), 0)
-	t.check("the perk is not live", Config.AuraClash.Perk.PerksLive == false)
+	-- Sets ship switched off (pets only, R-0070); these rules are checked with them on.
+	local setsWere = Config.AuraClash.SetsLive
+	Config.AuraClash.SetsLive = true
+	-- Restored however the block ends, so a failing check cannot leave sets on for the specs after it.
+	local ok, err = pcall(function()
+		local equipped = { Hat = set.hats[1], Back = set.backs[1], Pet = set.pets[1] }
+		local inventory = { [set.hats[1]] = true, [set.backs[1]] = true, [set.pets[1]] = true }
+		t.equal("a full owned set is worn", ClashLayout.wornSetId(equipped, inventory), set.id)
+		t.equal("...and shows 3 of 3", ClashLayout.setProgress(set.id, equipped, inventory), 3)
+		local notOwned = { [set.hats[1]] = true, [set.backs[1]] = true }
+		t.equal("an unowned pet breaks the set", ClashLayout.wornSetId(equipped, notOwned), nil)
+		t.equal("...and the progress is 2", ClashLayout.setProgress(set.id, equipped, notOwned), 2)
+		Config.AuraClash.SetsLive = setsWere
+		t.equal("with sets off a full set is not worn", ClashLayout.wornSetId(equipped, inventory), nil)
+		Config.AuraClash.SetsLive = true
+		local wrongSlot = { Hat = set.backs[1], Back = set.hats[1], Pet = set.pets[1] }
+		t.equal("a back item in the hat slot counts for nothing", ClashLayout.wornSetId(wrongSlot, inventory), nil)
+		local h, b, p = ClashLayout.wornRarities(wrongSlot, inventory)
+		t.equal("...no rarity from the wrong slot (hat)", h, nil)
+		t.equal("...no rarity from the wrong slot (back)", b, nil)
+		t.check("...but the right slot still reads", p ~= nil and Catalog.get(set.pets[1]).rarity == p)
+		t.equal("the widening is 0 while the perk is not live", ClashLayout.wornWiden(equipped, inventory), 0)
+		t.check("the perk is not live", Config.AuraClash.Perk.PerksLive == false)
+	end)
+	Config.AuraClash.SetsLive = setsWere
+	if not ok then
+		error(err, 0)
+	end
 end

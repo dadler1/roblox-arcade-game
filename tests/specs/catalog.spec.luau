@@ -100,6 +100,33 @@ return function(t)
 		t.check("released id still exists: " .. id, Catalog.get(id) ~= nil)
 	end
 
+	-- R-0070 pets only: every non-pet item is retired (49 hats, 38 back items, 2 animations, 3 emotes), its id stays, every pet
+	-- stays live, and the wheels draw pets only.
+	local retired, live = { Hat = 0, Back = 0, Animation = 0, Emote = 0 }, 0
+	for _, item in Catalog.Items do
+		if item.kind == "Pet" then
+			t.check(item.id .. ": a pet is not retired", item.retired ~= true and not Catalog.isRetired(item.id))
+			live += 1
+		else
+			t.check(item.id .. ": a " .. item.kind .. " is retired", item.retired == true and Catalog.isRetired(item.id))
+			retired[item.kind] += 1
+		end
+	end
+	t.equal("49 hats retired", retired.Hat, 49)
+	t.equal("38 back items retired", retired.Back, 38)
+	t.equal("2 animations retired", retired.Animation, 2)
+	t.equal("3 emotes retired", retired.Emote, 3)
+	t.equal("58 pets stay", live, 58)
+	t.equal("an unknown id is not retired", Catalog.isRetired("NoSuchItem"), false)
+	t.equal("a non-string is not retired", Catalog.isRetired(42), false)
+	for _, poolId in { nil, Config.Season.id } do
+		for rarity, list in Catalog.pool(poolId) do
+			for _, item in list do
+				t.check(("pool %s %s: %s is a live pet"):format(tostring(poolId), rarity, item.id), item.kind == "Pet" and item.retired ~= true)
+			end
+		end
+	end
+
 	-- R-0067: the starter pet exists, is a Common pet and no wheel can drop it (every profile with no pet already has it).
 	local starter = Catalog.get(Config.Aura.Passive.StarterPet)
 	t.check(

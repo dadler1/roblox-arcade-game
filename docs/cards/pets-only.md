@@ -7,11 +7,11 @@ Requirement: R-0070 (first half; the Pet Book is T4 `pet-book`). Ticket T3 of th
 |---|---|
 | Designed (this pack, PO 5) | [x] |
 | Approved by Daniel (plan, 2026-11-30) | [x] |
-| Built | [ ] |
-| Opus code review | [ ] |
+| Built | [x] |
+| Opus code review | [x] |
 | Fixes re-reviewed | [ ] |
-| Economy check | [ ] |
-| Studio check | [ ] |
+| Economy check | [x] |
+| Studio check | [x] |
 | Close-out cards | [ ] |
 
 ## Summary

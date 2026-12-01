@@ -85,4 +85,38 @@ return function(t)
 		end
 		w:expectEqual("60 taps, one every 0.4 s, all applied", pushes(w, ann) - before, 60)
 	end)
+
+	-- Pets only (R-0070): an owned retired item (a hat, a back item, an emote, an animation) is never worn. The request is dropped
+	-- with no error and no push; a pet still equips.
+	scenario(t, "an equip for a retired item is refused with no error; a pet still equips", { isStudio = true }, function(w)
+		local _, petId = boot(w)
+		local Catalog = w:require("src/shared/Catalog.luau")
+		local ann = Game.join(w, "Ann", { userId = 1 })
+		local p = Game.profile(w, ann)
+		local retired = { "EspressoBeanie", "PopcornPack", "FootTapper", "BigWave" }
+		for _, id in retired do
+			w:expect(id .. " is retired", Catalog.isRetired(id))
+			p.inventory[id] = true
+		end
+		local before = pushes(w, ann)
+		for _, id in retired do
+			w:advance(0.5)
+			w:fire(ann, "Equip", id)
+		end
+		w:expectEqual("no retired equip pushed the profile", pushes(w, ann) - before, 0)
+		w:expectEqual("no Hat slot", p.equipped.Hat, nil)
+		w:expectEqual("no Back slot", p.equipped.Back, nil)
+		w:expectEqual("no Anim_idle slot", p.equipped.Anim_idle, nil)
+		local character = w:player(ann).Character
+		w:expect("no hat accessory on the character", character == nil or character:FindFirstChild("Cosmetic_Hat") == nil)
+		w:expect("no handler raised", #w.scheduler.errors == 0)
+
+		p.inventory[petId] = true
+		p.equipped.Pet = nil
+		w:advance(0.5)
+		before = pushes(w, ann)
+		w:fire(ann, "Equip", petId)
+		w:expectEqual("a pet equips", p.equipped.Pet, petId)
+		w:expectEqual("and pushes the profile once", pushes(w, ann) - before, 1)
+	end)
 end

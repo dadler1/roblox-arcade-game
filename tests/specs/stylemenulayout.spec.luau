@@ -1,4 +1,4 @@
--- The Style (Customize) window's layout (StyleMenuLayout): a rail of five category buttons down the left, rarity chips and the
+-- The Style (Customize) window's layout (StyleMenuLayout): a rail of category buttons (Pets only since R-0070) down the left, rarity chips and the
 -- item grid in the right column, on a phone held sideways, a phone held upright, a tablet and a desktop. The numbers Menus.luau
 -- builds with are asserted here: tap sizes, gaps, no overlap, the grid tall enough for a row of tiles, columns that fit.
 
@@ -6,6 +6,8 @@ return function(t)
 	t.tag("ui")
 	local L = t.load("src/shared/StyleMenuLayout.luau")
 	local Config = t.load("src/shared/Config.luau")
+
+	t.equal("Pets is the only category (R-0070)", L.Categories, 1)
 
 	local DEVICES = {
 		{ name = "phone landscape", w = 750, h = 323 },
@@ -34,13 +36,20 @@ return function(t)
 		-- the rail
 		t.check(name .. "rail buttons are at least 44 px tall", r.rail.buttonH >= Config.UIKit.MinTap)
 		t.check(name .. "rail buttons are 44 px or more wide", r.rail.w >= Config.UIKit.MinTap)
-		t.check(name .. "rail gaps are 8 px or more (4 only on a very short screen)", r.rail.gap >= 8 or r.rail.gap == 4)
-		t.equal(name .. "the rail height is five buttons and four gaps", r.rail.h, 5 * r.rail.buttonH + 4 * r.rail.gap)
+		local n = L.Categories
+		if n > 1 then
+			t.check(name .. "rail gaps are 8 px or more (4 only on a very short screen)", r.rail.gap >= 8 or r.rail.gap == 4)
+		else
+			t.equal(name .. "one button has no gap", r.rail.gap, 0)
+		end
+		t.equal(name .. "the rail height is the buttons and the gaps", r.rail.h, n * r.rail.buttonH + (n - 1) * r.rail.gap)
 		t.check(name .. "the rail fits the body", r.rail.h <= r.body.h)
-		t.check(name .. "the rail ends within 3 px of the body's bottom (" .. r.body.h - r.rail.h .. ")", r.body.h - r.rail.h < 3 or r.rail.gap == 4)
+		if n > 1 then
+			t.check(name .. "the rail ends within 3 px of the body's bottom (" .. r.body.h - r.rail.h .. ")", r.body.h - r.rail.h < 3 or r.rail.gap == 4)
+		end
 		t.check(
 			name .. "the rail leaves under 20 px unused when the buttons can still grow",
-			r.body.h - r.rail.h < 20 or r.rail.buttonH >= L.ButtonMax or r.rail.buttonH >= L.ButtonMaxCompact
+			n == 1 or r.body.h - r.rail.h < 20 or r.rail.buttonH >= L.ButtonMax or r.rail.buttonH >= L.ButtonMaxCompact
 		)
 
 		-- regions in the body tile it: rail, chips, grid do not overlap, 8 px between the columns

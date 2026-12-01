@@ -154,7 +154,7 @@ return function(t)
 		end
 	end
 	do
-		local present = { style = true, emotes = true, mog = true, help = true }
+		local present = { style = true, mog = true, help = true }
 		local r = TournamentLayout.compute({ w = 750, h = 323 }, 70, "card", true, false)
 		t.equal(
 			"phone landscape: a 60 px card docked at the top leaves the toasts' slot alone",
@@ -171,7 +171,8 @@ return function(t)
 	-- The strip is free of the other clusters on every size it docks at, and refuses a size without room.
 	do
 		local s = TournamentLayout.strip({ w = 750, h = 323 })
-		t.check("phone landscape: the top strip is about 270 px", s ~= nil and s.w >= TournamentLayout.DockMinWidth and s.w <= 300)
+		-- three top doors since the Emotes door went (R-0070): the strip is one door (64 px) wider than the old 270
+		t.check("phone landscape: the top strip is about 334 px", s ~= nil and s.w >= TournamentLayout.DockMinWidth and s.w <= 340)
 		t.check("phone portrait: no strip (the doors wrap to two rows)", TournamentLayout.strip({ w = 401, h = 720 }) == nil)
 		t.check("a 568 px phone landscape has no room, so the banner goes under the doors", TournamentLayout.strip({ w = 568, h = 280 }) == nil)
 		t.equal("no strip: the banner's top is the doors' bottom", TournamentLayout.top({ w = 401, h = 720 }, 156), 156)

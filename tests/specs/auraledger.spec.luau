@@ -741,8 +741,8 @@ return function(t)
 		end
 	end
 
-	-- R-0067 AC3: the passive cap stays 100 aura a rolling day. At the maximum tick (1,100 milli) tick 91 reaches the cap with a
-	-- part tick and tick 92 pays 0.
+	-- R-0067 AC3: the passive cap stays 100 aura a rolling day. At the maximum tick (1,000 milli since gear adds 0, R-0070) tick 100
+	-- reaches the cap and tick 101 pays 0.
 	do
 		t.equal("the passive cap is still 100", A.Passive.DailyCap, 100)
 		local many = {}
@@ -750,16 +750,16 @@ return function(t)
 			many[n] = "Common"
 		end
 		local maxTick = AuraRules.tickMilli("Legendary", "Legendary", "Legendary", many)
-		t.equal("the maximum tick is 1,100 milli", maxTick, 1100)
+		t.equal("the maximum tick is 1,000 milli", maxTick, 1000)
 		local p = profile()
 		local now = 5000
-		for n = 1, 90 do
+		for n = 1, 99 do
 			AuraLedger.passive(p, maxTick, now + n * A.Passive.TickSeconds)
 		end
-		t.equal("90 ticks hold 99,000 milli", p.auraPassive, 99000)
-		t.equal("tick 91 pays the part that is left", AuraLedger.passive(p, maxTick, now + 91 * A.Passive.TickSeconds), 1000)
-		t.equal("tick 91 reaches the cap", p.auraPassive, A.Passive.DailyCap * A.Passive.StoreScale)
-		t.equal("tick 92 pays 0", AuraLedger.passive(p, maxTick, now + 92 * A.Passive.TickSeconds), 0)
+		t.equal("99 ticks hold 99,000 milli", p.auraPassive, 99000)
+		t.equal("tick 100 pays the part that is left", AuraLedger.passive(p, maxTick, now + 100 * A.Passive.TickSeconds), 1000)
+		t.equal("tick 100 reaches the cap", p.auraPassive, A.Passive.DailyCap * A.Passive.StoreScale)
+		t.equal("tick 101 pays 0", AuraLedger.passive(p, maxTick, now + 101 * A.Passive.TickSeconds), 0)
 		t.equal("the shown aura is the start plus 100", AuraLedger.shown(p), A.StartAura + 100)
 	end
 

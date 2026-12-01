@@ -9,7 +9,7 @@ local Config = require(script.Parent.Config)
 
 local StyleMenuLayout = {}
 
-StyleMenuLayout.Categories = 5 -- Pets, Hats, Backs, Moves, Emotes (CustomizeFilter.Kinds)
+StyleMenuLayout.Categories = 1 -- Pets only (R-0070, CustomizeFilter.Kinds); the Pet Book (T4) replaces this window
 StyleMenuLayout.Margin = 12 -- the cabinet panel's margin all round
 StyleMenuLayout.TitleRow = 52 -- the tilted title tab and the Close: the body starts under it on a tall screen
 StyleMenuLayout.TabRow = 44 -- the same row beside the rail on a short screen (tab 38 at y 4, Close 44)
@@ -67,7 +67,7 @@ function StyleMenuLayout.resolve(w: number, h: number)
 	local bodyTop = if compact then 0 else L.TitleRow
 	local bodyH = contentH - bodyTop
 
-	-- the rail: five buttons, evenly spaced, the full height of the body
+	-- the rail: Categories buttons, evenly spaced, the full height of the body (one button sits at the top, with no gap)
 	local gap = if compact then L.Gap else 12 -- the least; the leftover height is shared out between the buttons below
 	local buttonH = math.floor((bodyH - (L.Categories - 1) * gap) / L.Categories)
 	if buttonH < L.ButtonMin and compact then
@@ -75,7 +75,11 @@ function StyleMenuLayout.resolve(w: number, h: number)
 		buttonH = math.max(L.ButtonMin, math.floor((bodyH - (L.Categories - 1) * gap) / L.Categories))
 	end
 	buttonH = math.clamp(buttonH, L.ButtonMin, if compact then L.ButtonMaxCompact else L.ButtonMax)
-	gap = math.max(gap, math.floor((bodyH - L.Categories * buttonH) / (L.Categories - 1))) -- the rail ends where the grid does
+	if L.Categories > 1 then
+		gap = math.max(gap, math.floor((bodyH - L.Categories * buttonH) / (L.Categories - 1))) -- the rail ends where the grid does
+	else
+		gap = 0
+	end
 	local stacked = buttonH >= L.ButtonStackedFrom
 	local railW = if compact then L.CompactRail else math.clamp(math.floor(contentW * 0.16), L.RailMin, L.RailMax)
 	local rail = { x = 0, y = 0, w = railW, h = L.Categories * buttonH + (L.Categories - 1) * gap, buttonH = buttonH, gap = gap, stacked = stacked }

@@ -1,5 +1,5 @@
--- The Style window's category icons drawn in code (client/CategoryIcons): one drawing per Catalog kind the rail offers, in the same
--- order as CustomizeFilter.Kinds, and no emoji, text or raw colour in the file.
+-- The Style window's category icons drawn in code (client/CategoryIcons): a drawing for every Catalog kind the rail offers, and
+-- no emoji, text or raw colour in the file.
 
 local fs = require("@lune/fs")
 
@@ -12,7 +12,10 @@ return function(t)
 			table.insert(kinds, kind)
 		end
 	end
-	t.deepEqual("the icons are the rail's categories, in order", kinds, F.Kinds)
+	-- Pets only (R-0070): the rail offers Pets alone; the drawings for the retired kinds stay, so every rail category has one.
+	for _, kind in F.Kinds do
+		t.check("the rail's " .. kind .. " has an icon", table.find(kinds, kind) ~= nil)
+	end
 	for _, kind in kinds do
 		t.check(kind .. " has a drawing", string.find(source, 'kind == "' .. kind .. '"', 1, true) ~= nil)
 	end

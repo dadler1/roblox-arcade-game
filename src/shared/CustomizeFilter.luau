@@ -3,12 +3,14 @@
 -- category and rarity, how many of each the player owns out of the whole catalog, the state the screen remembers between
 -- openings, and the words for an empty list. With 150 items the screen needs a way to narrow the list and a count to chase
 -- ("Pets 12 of 58"). The tiers are Config.Rarities (Common, Rare, Epic, Legendary); nothing here invents one.
+-- Pets only (R-0070): Pets is the one category. Hats, back items, animations and emotes are retired: they stay in the inventory
+-- but the screen neither lists nor counts them. The labels for the other kinds stay for old text and tests.
 
 local Config = require(script.Parent.Config)
 
 local CustomizeFilter = {}
 
-CustomizeFilter.Kinds = { "Pet", "Hat", "Back", "Animation", "Emote" }
+CustomizeFilter.Kinds = { "Pet" }
 CustomizeFilter.KindLabels = { Pet = "Pets", Hat = "Hats", Back = "Back items", Animation = "Animations", Emote = "Emotes" }
 -- Shorter labels for the filter chips.
 CustomizeFilter.ChipLabels = { Pet = "Pets", Hat = "Hats", Back = "Backs", Animation = "Moves", Emote = "Emotes" }
@@ -18,7 +20,8 @@ local function rarityRank(rarity: string): number
 end
 
 -- Owned and total item counts: overall, by kind and by rarity. `items` is Catalog.Items, `inventory` is { [id]: true }.
--- Items for a season that is not running count too: they are part of the catalog the player can own.
+-- Items for a season that is not running count too: they are part of the catalog the player can own. Only the kinds in Kinds
+-- count (pets only, R-0070), so a retired hat the player still owns is in no count.
 function CustomizeFilter.counts(items: { any }, inventory: { [string]: boolean })
 	local out = {
 		all = { owned = 0, total = 0 },
@@ -34,20 +37,18 @@ function CustomizeFilter.counts(items: { any }, inventory: { [string]: boolean }
 	for _, item in items do
 		local owned = inventory[item.id] == true
 		local k, r = out.kind[item.kind], out.rarity[item.rarity]
-		out.all.total += 1
-		if owned then
-			out.all.owned += 1
-		end
 		if k then
+			out.all.total += 1
 			k.total += 1
 			if owned then
+				out.all.owned += 1
 				k.owned += 1
 			end
-		end
-		if r then
-			r.total += 1
-			if owned then
-				r.owned += 1
+			if r then
+				r.total += 1
+				if owned then
+					r.owned += 1
+				end
 			end
 		end
 	end

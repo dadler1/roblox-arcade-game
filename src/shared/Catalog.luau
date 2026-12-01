@@ -27,6 +27,10 @@
 -- `test = true` marks a placeholder; the shop's release gate stays closed
 -- while any ticket-wheel item is one. Ids never change once released, and
 -- items are never removed (saved inventories reference them).
+--
+-- `retired = true` (R-0070, pets only): every item that is not a Pet. Players keep their own avatar look, so pets are the only
+-- thing to collect. A retired item stays here and in saved inventories, but no wheel drops it (pool), nobody wears it
+-- (EquipRules, ProfileSchema.clearRetiredSlots) and it gives no perk (PerkRules) or aura. It is set below, after the list.
 
 export type Item = {
 	id: string,
@@ -45,6 +49,7 @@ export type Item = {
 	icon: string?,
 	perk: string?,
 	starter: boolean?,
+	retired: boolean?,
 }
 
 local items: { Item } = {}
@@ -298,6 +303,13 @@ add({ id = "BigWave", name = "Big Wave", kind = "Emote", rarity = "Common", anim
 add({ id = "VictorySpin", name = "Victory Spin", kind = "Emote", rarity = "Epic", animationId = "rbxassetid://131184264936896", moveFamily = "Goofy" })
 add({ id = "ArcadeChampion", name = "Arcade Champion", kind = "Emote", rarity = "Legendary", animationId = "rbxassetid://131804340697701", moveFamily = "Aura" })
 
+-- Pets only (R-0070): every hat, back item, animation and emote is retired. Their ids stay (saved inventories refer to them).
+for _, item in items do
+	if item.kind ~= "Pet" then
+		item.retired = true
+	end
+end
+
 local byId: { [string]: Item } = {}
 for _, item in items do
 	assert(not byId[item.id], "Duplicate catalog id " .. item.id)
@@ -320,11 +332,18 @@ function Catalog.get(id: string): Item?
 	return byId[id]
 end
 
--- Items a wheel can drop, grouped by rarity. season = nil for ticket wheels. The starter pet is never in a pool (R-0067).
+-- Is the item retired (R-0070)? An unknown id is not: it is not an item at all, and the callers refuse it on their own.
+function Catalog.isRetired(id: any): boolean
+	local item = if type(id) == "string" then byId[id] else nil
+	return item ~= nil and item.retired == true
+end
+
+-- Items a wheel can drop, grouped by rarity. season = nil for ticket wheels. The starter pet is never in a pool (R-0067), and
+-- neither is a retired item (R-0070), so every wheel draws pets only.
 function Catalog.pool(season: string?): { [string]: { Item } }
 	local pool: { [string]: { Item } } = { Common = {}, Rare = {}, Epic = {}, Legendary = {} }
 	for _, item in items do
-		if item.season == season and pool[item.rarity] and item.starter ~= true then
+		if item.season == season and pool[item.rarity] and item.starter ~= true and item.retired ~= true then
 			table.insert(pool[item.rarity], item)
 		end
 	end

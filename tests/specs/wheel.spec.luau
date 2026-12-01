@@ -321,4 +321,36 @@ return function(t)
 		end
 		t.equal("empty rarity has 0 each", WheelRules.prizeOdds(makePool({}), { Common = 70 })[1].each, 0)
 	end
+
+	-- Pets only (R-0070): every ticket wheel rolls from the real pool, which holds live pets only. Each wheel is open, its rarity
+	-- odds are unchanged, every prize's share is listed and the shares add up to the whole wheel.
+	do
+		local Catalog = t.load("src/shared/Catalog.luau")
+		local pool = Catalog.pool(nil)
+		for _, wheel in Config.Wheels do
+			t.check(wheel.id .. ": open with the pets-only pool", not WheelRules.shut(wheel))
+			local total, listed = 0, 0
+			for _, r in WheelRules.prizeOdds(pool, wheel.odds) do
+				if r.odds > 0 then
+					t.check(wheel.id .. " " .. r.rarity .. ": at least 2 pets", r.count >= 2)
+				end
+				for _, item in pool[r.rarity] do
+					t.check(wheel.id .. ": " .. item.id .. " is a live pet", item.kind == "Pet" and item.retired ~= true)
+					total += r.each
+					listed += 1
+				end
+			end
+			t.check(wheel.id .. ": the prize shares add up to 100% (" .. total .. ")", math.abs(total - 100) < 1e-6)
+			t.check(wheel.id .. ": every prize is listed", listed > 0)
+		end
+		t.equal("Basic odds unchanged", Config.Wheels[1].odds.Legendary, 0.5)
+		local rng = Random.new(7)
+		for _ = 1, 500 do
+			local item = WheelRules.roll(pool, Config.Wheels[1].odds, rng)
+			if not (item and item.kind == "Pet" and item.retired ~= true) then
+				t.check("a Basic spin rolled a non-pet", false)
+				break
+			end
+		end
+	end
 end

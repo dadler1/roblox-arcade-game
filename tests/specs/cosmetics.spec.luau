@@ -53,4 +53,41 @@ return function(t)
 		t.equal("unknown id skipped", bySlot.Hat, nil)
 		t.equal("unowned id skipped", bySlot.Back, nil)
 	end
+
+	-- Pets only (R-0070): a retired item is refused with no change and never put on; a pet still equips.
+	do
+		local retired = {
+			OldCap = { id = "OldCap", kind = "Hat", rarity = "Common", retired = true },
+			OldWave = { id = "OldWave", kind = "Emote", rarity = "Common", retired = true },
+		}
+		local owned = { Pup = true, OldCap = true, OldWave = true }
+		local equipped: { [string]: string } = {}
+		local result, slot = EquipRules.toggle(owned, equipped, retired.OldCap)
+		t.equal("a retired hat is refused", result, "retired")
+		t.equal("...with no slot", slot, nil)
+		t.equal("...and no change", next(equipped), nil)
+		t.equal("a retired emote is refused", (EquipRules.toggle(owned, equipped, retired.OldWave)), "retired")
+		t.equal("an unowned retired item is not owned", (EquipRules.toggle({}, equipped, retired.OldCap)), "notOwned")
+		t.equal("a pet still equips", (EquipRules.toggle(owned, equipped, items.Pup)), "equipped")
+		local apply = EquipRules.toApply({ Pet = "Pup", Hat = "OldCap" }, owned, function(id)
+			return items[id] or retired[id]
+		end)
+		t.equal("only the pet is put on", #apply, 1)
+		t.equal("...the pet", apply[1] and apply[1].slot, "Pet")
+
+		-- The real catalog: every owned non-pet is refused.
+		local Catalog = t.load("src/shared/Catalog.luau")
+		local all = {}
+		for _, entry in Catalog.Items do
+			all[entry.id] = true
+		end
+		for _, entry in Catalog.Items do
+			if entry.kind ~= "Pet" then
+				local r = EquipRules.toggle(all, {}, entry)
+				if r ~= "retired" then
+					t.check(entry.id .. " (" .. entry.kind .. ") is refused", false)
+				end
+			end
+		end
+	end
 end

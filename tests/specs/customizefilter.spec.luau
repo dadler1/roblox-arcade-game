@@ -19,15 +19,15 @@ return function(t)
 			item("D", "Emote", "Epic"),
 		}
 		local c = F.counts(items, { A = true, C = true })
-		t.equal("all total", c.all.total, 4)
-		t.equal("all owned", c.all.owned, 2)
+		t.equal("all total: pets only (R-0070)", c.all.total, 2)
+		t.equal("all owned: an owned hat is not counted", c.all.owned, 1)
 		t.equal("pets owned", c.kind.Pet.owned, 1)
 		t.equal("pets total", c.kind.Pet.total, 2)
-		t.equal("hats owned", c.kind.Hat.owned, 1)
-		t.equal("back items none", c.kind.Back.total, 0)
-		t.equal("common owned", c.rarity.Common.owned, 2)
+		t.equal("no hat category", c.kind.Hat, nil)
+		t.equal("no emote category", c.kind.Emote, nil)
+		t.equal("common owned", c.rarity.Common.owned, 1)
 		t.equal("rare owned", c.rarity.Rare.owned, 0)
-		t.equal("epic total", c.rarity.Epic.total, 1)
+		t.equal("epic total: the emote is not counted", c.rarity.Epic.total, 0)
 		t.equal("count text", F.countText(c.kind.Pet), "1/2")
 		t.equal("an unknown id is not owned", F.counts(items, { Z = true }).all.owned, 0)
 		t.equal("a false entry is not owned", F.counts(items, { A = false }).all.owned, 0)
@@ -36,7 +36,15 @@ return function(t)
 	-- the real catalog: every item is counted once, by kind and by rarity
 	do
 		local c = F.counts(Catalog.Items, {})
-		t.equal("the whole catalog is counted", c.all.total, #Catalog.Items)
+		local pets = 0
+		for _, entry in Catalog.Items do
+			if entry.kind == "Pet" then
+				pets += 1
+			end
+		end
+		t.equal("Pets is the only category (R-0070)", #F.Kinds, 1)
+		t.equal("the category is Pets", F.Kinds[1], "Pet")
+		t.equal("every pet is counted", c.all.total, pets)
 		local byKind, byRarity = 0, 0
 		for _, kind in F.Kinds do
 			byKind += c.kind[kind].total
@@ -44,8 +52,8 @@ return function(t)
 		for _, rarity in Config.Rarities do
 			byRarity += c.rarity[rarity].total
 		end
-		t.equal("kinds add up to the catalog", byKind, #Catalog.Items)
-		t.equal("rarities add up to the catalog", byRarity, #Catalog.Items)
+		t.equal("kinds add up to the pets", byKind, pets)
+		t.equal("rarities add up to the pets", byRarity, pets)
 		t.equal("nothing owned, nothing counted", c.all.owned, 0)
 		local all = {}
 		for _, entry in Catalog.Items do
@@ -53,7 +61,8 @@ return function(t)
 		end
 		local full = F.counts(Catalog.Items, all)
 		t.equal("everything owned", full.all.owned, full.all.total)
-		t.equal("150 items at launch", full.all.total, 150)
+		t.equal("58 pets at launch", full.all.total, 58)
+		t.equal("150 items in the catalog (retired ones stay)", #Catalog.Items, 150)
 	end
 
 	-- owned(): kind, rarity, perk, order
@@ -90,8 +99,9 @@ return function(t)
 		t.equal("a fresh state has no category", fresh.kind, nil)
 		t.equal("a fresh state has no rarity", fresh.rarity, nil)
 		t.equal("a fresh state has the perks switch off", fresh.perkOnly, false)
-		local ok = F.clean({ kind = "Hat", rarity = "Epic", perkOnly = true })
-		t.equal("a good category is kept", ok.kind, "Hat")
+		local ok = F.clean({ kind = "Pet", rarity = "Epic", perkOnly = true })
+		t.equal("a good category is kept", ok.kind, "Pet")
+		t.equal("a retired category (Hats) is dropped", F.clean({ kind = "Hat" }).kind, nil)
 		t.equal("a good rarity is kept", ok.rarity, "Epic")
 		t.equal("the perks switch is kept", ok.perkOnly, true)
 		local bad = F.clean({ kind = "Boots", rarity = "Mythic", perkOnly = "yes" })
@@ -110,8 +120,8 @@ return function(t)
 		local items = { item("A", "Pet", "Common"), item("B", "Hat", "Rare"), item("C", "Emote", "Epic") }
 		t.equal("nothing owned opens on Pets", F.defaultKind(F.counts(items, {})), "Pet")
 		t.equal("a pet owned opens on Pets", F.defaultKind(F.counts(items, { A = true, C = true })), "Pet")
-		t.equal("only a hat owned opens on Hats", F.defaultKind(F.counts(items, { B = true })), "Hat")
-		t.equal("only an emote owned opens on Emotes", F.defaultKind(F.counts(items, { C = true })), "Emote")
+		t.equal("only a hat owned still opens on Pets", F.defaultKind(F.counts(items, { B = true })), "Pet")
+		t.equal("only an emote owned still opens on Pets", F.defaultKind(F.counts(items, { C = true })), "Pet")
 	end
 
 	-- kindCounts and view
@@ -140,7 +150,8 @@ return function(t)
 		t.equal("view: a rarity", #F.view(items, inv, { kind = "Pet", rarity = "Common" }), 1)
 		t.equal("view: a rarity with none owned", #F.view(items, inv, { kind = "Pet", rarity = "Epic" }), 0)
 		t.equal("view: perks only", #F.view(items, inv, { kind = "Pet", perkOnly = true }), 1)
-		t.equal("view: other category, same rarity", #F.view(items, inv, { kind = "Hat", rarity = "Common" }), 1)
+		t.equal("view: a retired category shows Pets", #F.view(items, inv, { kind = "Hat", rarity = "Common" }), 1)
+		t.equal("view: never lists a hat", F.view(items, inv, { kind = "Hat", rarity = "Common" })[1].id, "Zed")
 		t.equal("view: no category shows the first (Pets)", #F.view(items, inv, {}), 3)
 		t.equal("view: a bad category shows the first", #F.view(items, inv, { kind = "Boots" }), 3)
 	end
@@ -151,15 +162,14 @@ return function(t)
 		t.equal("nothing owned: line", none.line, "No pets yet! Spin to win one.")
 		t.equal("nothing owned: no Show all", none.showAll, false)
 		t.equal("nothing owned: Spin", none.spin, true)
-		t.equal("nothing owned in the category beats a rarity filter", F.emptyCopy({ kind = "Hat", rarity = "Epic" }, 0).line, "No hats yet! Spin to win one.")
-		t.equal("back items", F.emptyCopy({ kind = "Back" }, 0).line, "No back items yet! Spin to win one.")
-		t.equal("moves", F.emptyCopy({ kind = "Animation" }, 0).line, "No moves yet! Spin to win one.")
+		t.equal("nothing owned in the category beats a rarity filter", F.emptyCopy({ kind = "Pet", rarity = "Epic" }, 0).line, "No pets yet! Spin to win one.")
+		t.equal("a retired category speaks of pets", F.emptyCopy({ kind = "Hat" }, 0).line, "No pets yet! Spin to win one.")
 		local rare = F.emptyCopy({ kind = "Pet", rarity = "Epic" }, 4)
 		t.equal("nothing in a rarity: line", rare.line, "No Epic pets yet.")
 		t.equal("nothing in a rarity: Show all", rare.showAll, true)
 		t.equal("nothing in a rarity: Spin", rare.spin, true)
 		t.equal("perks only", F.emptyCopy({ kind = "Pet", perkOnly = true }, 4).line, "No perk pets yet.")
-		t.equal("a rarity and perks", F.emptyCopy({ kind = "Emote", rarity = "Legendary", perkOnly = true }, 2).line, "No Legendary perk emotes yet.")
+		t.equal("a rarity and perks", F.emptyCopy({ kind = "Pet", rarity = "Legendary", perkOnly = true }, 2).line, "No Legendary perk pets yet.")
 		for _, kind in F.Kinds do
 			for _, rarity in Config.Rarities do
 				local copy = F.emptyCopy({ kind = kind, rarity = rarity }, 3)

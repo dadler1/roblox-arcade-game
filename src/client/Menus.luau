@@ -1,5 +1,5 @@
 --!nonstrict
--- The HUD menus: prize wheels, Customize, Emotes, Shop and How to Play. Only one is
+-- The HUD menus: prize wheels, Customize (Style), Shop and How to Play. Only one is
 -- open at a time.
 
 local GuiService = game:GetService("GuiService")
@@ -84,59 +84,6 @@ local function window(
 	})
 	open = panel
 	return panel, body, heading
-end
-
--- A window with nothing to show says so in the middle of its body, with the one thing to do about it (card
--- games-ui-overhaul pass on negative space: an empty list is a short block of words and a button, centred, not a corner of text
--- in a tall panel). `action` is a button label and its handler.
-local function emptyState(body: Instance, line: string, action: string?, onAction: (() -> ())?, height: number?)
-	local block = UI.make(
-		"Frame",
-		{ Name = "Empty", Size = if height then UDim2.new(1, 0, 0, height) else UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = body }
-	)
-	UI.make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Vertical,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, 16),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = block,
-	})
-	local words = UI.label({
-		Name = "Line",
-		LayoutOrder = 1,
-		Size = UDim2.new(0.8, 0, 0, 52),
-		Text = line,
-		TextColor3 = UI.Colors.Muted,
-		Font = UI.BodyFont,
-		TextWrapped = true,
-		MaxTextSize = 20,
-		MinTextSize = Config.UIKit.MinText,
-		Parent = block,
-	})
-	words.TextXAlignment = Enum.TextXAlignment.Center
-	if action then
-		UI.chunkyButton(block, { role = "primary", text = action, size = UDim2.fromOffset(160, 52), onClick = onAction }).LayoutOrder = 2
-	end
-	return block
-end
-
-local function scroller(parent: Instance, cellSize: UDim2): ScrollingFrame
-	local s = UI.make("ScrollingFrame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ScrollBarThickness = 6,
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		CanvasSize = UDim2.new(),
-		Parent = parent,
-	})
-	UI.make("UIGridLayout", { CellSize = cellSize, CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = s })
-	return s
-end
-
-local function rarityOrder(r: string): number
-	return table.find(Config.Rarities, r) or 0
 end
 
 -- Wheels ------------------------------------------------------------------------
@@ -406,26 +353,9 @@ function Menus.showSpin(result: any)
 	WheelMenu.showSpin(wheelHost, result)
 end
 
--- The owned items of a kind, rarest first (the Emotes menu).
-local function ownedOfKind(kind: string): { Catalog.Item }
-	local out = {}
-	for _, item in Catalog.Items do
-		if item.kind == kind and State.profile.inventory[item.id] then
-			table.insert(out, item)
-		end
-	end
-	table.sort(out, function(a, b)
-		if a.rarity ~= b.rarity then
-			return rarityOrder(a.rarity) > rarityOrder(b.rarity)
-		end
-		return a.name < b.name
-	end)
-	return out
-end
-
 -- Style (Customize) ------------------------------------------------------------
--- A rail of category buttons down the left (Pets, Hats, Backs, Moves, Emotes, each with how many you own), then in the right column
--- a row of rarity chips (All, Common, Rare, Epic, Legendary, and a Perks switch) over the item grid. Only the grid scrolls, up and down.
+-- A rail of category buttons down the left (Pets only since R-0070, with how many you own), then in the right column a row of
+-- rarity chips (All, Common, Rare, Epic, Legendary, and a Perks switch) over the item grid. Only the grid scrolls, up and down.
 -- The category and the filters are kept while the game runs, so the window opens where you left it. The numbers are in
 -- StyleMenuLayout and the rules in CustomizeFilter, both under test (card style-menu-tabs, docs/ui/style-menu-tabs.md).
 
@@ -445,7 +375,7 @@ function Menus.openCustomize()
 		bodyTop = layout.bodyTop,
 	})
 	if compact then
-		panel.Size = UDim2.fromScale(0.96, 0.96) -- StyleMenuLayout: the rail needs five 44 px buttons and the gaps between them
+		panel.Size = UDim2.fromScale(0.96, 0.96) -- StyleMenuLayout: the compact panel takes the whole safe area
 	end
 	local content = body.Parent
 	local GAP = StyleMenuLayout.Gap
@@ -872,10 +802,10 @@ function Menus.openCustomize()
 				c:Destroy()
 			end
 		end
-		local rack = Perks.rack(s, 0)
+		-- Pets only (R-0070): no perk rack over the grid; a pet's perk shows on its own tile (Perks.markTile).
 		local items = CustomizeFilter.view(Catalog.Items, inventory, state)
 		if #items == 0 then
-			emptyBlock(CustomizeFilter.emptyCopy(state, kindCounts.kind.owned), if rack then 44 else 0)
+			emptyBlock(CustomizeFilter.emptyCopy(state, kindCounts.kind.owned), 0)
 			return
 		end
 		local grid = UI.make(
@@ -891,7 +821,7 @@ function Menus.openCustomize()
 		for i, item in items do
 			local slot = Catalog.slotFor(item)
 			local equipped = slot ~= nil and State.profile.equipped[slot] == item.id
-			local pill = if equipped then "Equipped" elseif not slot then "Use in Emotes" else nil
+			local pill = if equipped then "Equipped" else nil
 			local tile = UI.itemTile(item, Config.RarityColors[item.rarity], pill, equipped)
 			tile.LayoutOrder = i
 			tile.Parent = grid
@@ -942,8 +872,6 @@ function Menus.openCustomize()
 				end
 				if slot then
 					Net.event("Equip"):FireServer(item.id)
-				else
-					toast("Play emotes from the Emotes menu.")
 				end
 			end)
 		end
@@ -963,74 +891,12 @@ function Menus.openCustomize()
 		end
 	end
 	local conn = State.changed:Connect(render)
-	-- A perk pausing or resuming (a mog, a tournament) redraws the rack's dimming.
+	-- A perk pausing or resuming (a mog, a tournament) redraws the tiles' perk dimming.
 	local perkConn = player:GetAttributeChangedSignal("PerkPaused"):Connect(render)
 	panel.Destroying:Connect(function()
 		conn:Disconnect()
 		perkConn:Disconnect()
 	end)
-end
-
--- Emotes ------------------------------------------------------------------------
-
-local currentEmote: AnimationTrack? = nil
-
-local function playEmote(item: Catalog.Item)
-	if player:GetAttribute("InGame") then
-		toast("Emotes are off while you're seated at a game.")
-		return
-	end
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
-	if not animator or not item.animationId then
-		return
-	end
-	if currentEmote then
-		currentEmote:Stop(0.2)
-	end
-	local anim = Instance.new("Animation")
-	anim.AnimationId = item.animationId
-	local track = (animator :: Animator):LoadAnimation(anim)
-	track.Priority = Enum.AnimationPriority.Action
-	track.Looped = false
-	track:Play(0.2)
-	currentEmote = track
-	-- Moving cancels the emote.
-	local conn
-	conn = (humanoid :: Humanoid).Running:Connect(function(speed)
-		if speed > 0.5 then
-			track:Stop(0.2)
-			conn:Disconnect()
-		end
-	end)
-end
-
-function Menus.openEmotes()
-	local panel, body = window("Emotes", Vector2.new(420, 520), UI.Colors.Orange)
-	local items = ownedOfKind("Emote")
-	if #items == 0 then
-		panel.Size = UDim2.new(0.92, 0, 0, 260) -- the panel is as tall as what it holds
-		emptyState(body, "No emotes yet. Win them on the prize wheels.", "Spin", function()
-			Menus.openWheels()
-		end)
-		return
-	end
-	local s = scroller(body, UDim2.new(0.5, -6, 0, 60))
-	for _, item in items do
-		local b = UI.button({
-			Text = item.name,
-			BackgroundColor3 = UI.Colors.Secondary,
-			TextColor3 = UI.Colors.White,
-			Font = UI.BodyFont,
-			MaxTextSize = 18,
-			Parent = s,
-		}, function()
-			playEmote(item)
-			Menus.close()
-		end)
-		UI.stroke(Config.RarityColors[item.rarity], 3).Parent = b
-	end
 end
 
 -- Shop -------------------------------------------------------------------------

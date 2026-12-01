@@ -453,12 +453,12 @@ Config.Hud = {
 	SpinBulbs = 10, -- dashes in the Spin! ring: one per 5 earned tickets toward the Basic Wheel
 }
 
--- The HUD doors (DoorLayout, client/Doors; docs/ui/hud-doors.md): filled sticker art with a word under it. Style, Emotes, Arena
--- and Help sit in a row in the top-right corner; Gift, Goals and Spin! sit big at the bottom, inside the thumb zones. Phone =
+-- The HUD doors (DoorLayout, client/Doors; docs/ui/hud-doors.md): filled sticker art with a word under it. Style, Arena and Help
+-- sit in a row in the top-right corner (no Emotes door: pets only, R-0070); Gift, Goals and Spin! sit big at the bottom, inside the thumb zones. Phone =
 -- landscape and portrait, Tablet = wide screens.
 Config.Doors = {
-	Order = { "style", "emotes", "mog", "help", "gift", "goals", "spin" },
-	Top = { "style", "emotes", "mog", "help" }, -- the top-right row, from the corner inward
+	Order = { "style", "mog", "help", "gift", "goals", "spin" },
+	Top = { "style", "mog", "help" }, -- the top-right row, from the corner inward
 	BottomLeft = { "gift", "goals" }, -- the bottom-left column, from the bottom up: Gift, with Goals stacked above it (Daniel, 2026-11-03), at the thumbstick zone's edge
 	BottomRight = { "spin" }, -- ...and Spin! at the jump zone's edge
 	Kind = { spin = "primary", gift = "big", goals = "big" }, -- the other doors are top-row size
@@ -1832,6 +1832,7 @@ Config.AuraClash = {
 		[3] = { "Sharp" },
 	},
 	SetBonus = 0.25, -- share of a casual battle's base aura added for a worn complete set (passive ledger, after the repeat factor)
+	SetsLive = false, -- pets only (R-0070): hats and back items are retired, so no set completes (CosmeticSets) and the set bonus pays 0
 	-- The perfect-window perk. Presentation only (Daniel, D1 = A, 2026-11-12): it changes what is celebrated as Perfect, never a result.
 	Perk = {
 		PerksLive = false, -- true only after docs/review-policy-aura.md has a signed "Timing Clash perk" section
@@ -1976,7 +1977,7 @@ Config.Aura = {
 		TickSeconds = 30,
 		Base = 0.2,
 		Pet = { Common = 0.4, Rare = 0.5, Epic = 0.6, Legendary = 0.7 },
-		Gear = { Common = 0.05, Rare = 0.05, Epic = 0.05, Legendary = 0.05 }, -- Hat and Back, one each
+		Gear = { Common = 0, Rare = 0, Epic = 0, Legendary = 0 }, -- Hat and Back, one each. 0: pets only (R-0070), gear adds no aura (was 0.05)
 		Collection = { Common = 0.01, Rare = 0.01, Epic = 0.01, Legendary = 0.01 }, -- each owned pet that is not worn
 		CollectionMax = 0.1, -- the collection part of one tick stops here
 		StarterPet = "DicePup", -- every profile that owns no pet gets this one, worn when its Pet slot is empty (ProfileSchema)

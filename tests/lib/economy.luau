@@ -56,11 +56,11 @@ Economy.ASSUMPTIONS = {
 -- Config.DailyGift.Rewards (5 on stamps 1 to 6, 15 on stamp 7); a
 -- claim needs one counted match that day and a missed day never resets it, so a
 -- player who plays every day claims every day.
--- The catalog is the launch set: 150 items, 60/45/30/15 (docs/cosmetics-plan-150.md). Catalog.luau holds the
--- same count by rarity once the 135 wave-2 items are registered.
+-- The catalog is what the ticket wheels can drop: pets only since R-0070, 57 pets, 19/18/13/7 (the starter pet is
+-- never in a pool). The retired hats, back items, animations and emotes are not counted.
 Economy.QUEST_ASSUMPTIONS = {
 	questMinutes = 8,
-	catalog = { Common = 60, Rare = 45, Epic = 30, Legendary = 15 },
+	catalog = { Common = 19, Rare = 18, Epic = 13, Legendary = 7 }, -- pets only (R-0070): the ticket-wheel pool, starter pet left out
 }
 
 -- What the nth daily gift claim (1, 2, ...) pays: the calendar's step for that claim,

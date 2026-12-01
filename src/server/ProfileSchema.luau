@@ -106,6 +106,23 @@ function ProfileSchema.grantStarterPet(p: any): boolean
 	return true
 end
 
+-- Pets only (R-0070): a profile wears nothing but a pet. Clears every key of `equipped` except "Pet" (the Hat, Back, Anim_* and
+-- any Emote slot an older build saved). No field is added, removed or renamed, the inventory keeps every item (retired ones
+-- too) and the Pet slot is left as it is. Returns true when it changed the profile. A second call changes nothing.
+function ProfileSchema.clearRetiredSlots(p: any): boolean
+	if type(p) ~= "table" or type(p.equipped) ~= "table" then
+		return false
+	end
+	local changed = false
+	for slot in table.clone(p.equipped) do
+		if slot ~= "Pet" then
+			p.equipped[slot] = nil
+			changed = true
+		end
+	end
+	return changed
+end
+
 function ProfileSchema.new(): Profile
 	return {
 		tickets = 0,
@@ -279,6 +296,10 @@ function ProfileSchema.reconcile(data: any): Profile
 	sanitizeAura(p)
 	p.quests = QuestRules.sanitize(p.quests)
 	p.gift = GiftRules.sanitize(p.gift)
+	-- Pets only (R-0070): an old save that wears a hat, back item, animation or emote wears only its pet now. `equipped` is a copy
+	-- first (as below), so the stored data passed in is never changed.
+	p.equipped = table.clone(p.equipped)
+	ProfileSchema.clearRetiredSlots(p)
 	-- An old save with no pet gets the starter pet (R-0067). Not for reconcile(nil): that is the defaults, and a new player gets
 	-- the pet through newPlayer. The two tables are copies first, so the stored data passed in is never changed.
 	if not ProfileSchema.ownsPet(p) then

@@ -234,7 +234,7 @@ return function(t)
 			tickets = 412,
 			paidTickets = 40,
 			inventory = { GumballSnail = true, HatTop = true, EmoteWave = true }, -- a real Catalog pet: no starter pet is added (R-0067)
-			equipped = { pet = "GumballSnail", hat = "HatTop" },
+			equipped = { Pet = "GumballSnail" }, -- pets only (R-0070): a pet is the one thing a save wears
 			pairs = { ["12"] = { t = 1700000000, n = 3 } },
 			snake = { t = 1700000000, earned = 30 },
 			snackDrop = { t = 1700000000, earned = 12 },
@@ -368,7 +368,7 @@ return function(t)
 		local loaded = ProfileSchema.reconcile(stored)
 		t.equal("an old save with no pet gets the starter pet", loaded.inventory[STARTER], true)
 		t.equal("and wears it in the empty Pet slot", loaded.equipped.Pet, STARTER)
-		t.equal("the worn hat stays", loaded.equipped.Hat, "HatTop")
+		t.equal("the worn hat is taken off (R-0070)", loaded.equipped.Hat, nil)
 		t.equal("the owned hat stays", loaded.inventory.HatTop, true)
 		t.equal("the tickets stay", loaded.tickets, 30)
 		t.deepEqual("the old save keeps the schema's key set", keys(loaded), schemaKeys)
@@ -433,6 +433,9 @@ return function(t)
 			if rng:NextNumber() < 0.5 then
 				eq.Pet = ids[rng:NextInteger(1, #ids)]
 			end
+			if rng:NextNumber() < 0.5 then
+				eq.Hat = ids[rng:NextInteger(1, #ids)]
+			end
 			local data = { inventory = copy(inv), equipped = copy(eq) }
 			local hadPet = ProfileSchema.ownsPet({ inventory = inv })
 			local p = ProfileSchema.reconcile(data)
@@ -448,10 +451,90 @@ return function(t)
 					t.check("no other inventory entry changes", false)
 				end
 			end
+			for slot in p.equipped do
+				if slot ~= "Pet" then
+					t.check("only the Pet slot survives a load (R-0070)", false)
+				end
+			end
 			local second = ProfileSchema.reconcile(ProfileSchema.serialize(p))
 			if second.equipped.Pet ~= p.equipped.Pet or second.inventory[STARTER] ~= p.inventory[STARTER] then
 				t.check("a second load changes nothing", false)
 			end
 		end)
+	end
+
+	-- R-0070 AC5: pets only. At load the non-pet slots of `equipped` are cleared. No field is added, removed or renamed, the
+	-- inventory keeps every item (retired ones too), the pet stays worn and a second load changes nothing.
+	do
+		local Catalog = t.load("src/shared/Catalog.luau")
+		local function keys(tbl)
+			local out = {}
+			for k in tbl do
+				table.insert(out, k)
+			end
+			table.sort(out)
+			return out
+		end
+		local function copy(v)
+			if type(v) ~= "table" then
+				return v
+			end
+			local out = {}
+			for k, x in v do
+				out[k] = copy(x)
+			end
+			return out
+		end
+		local inventory = {
+			ClawCrab = true,
+			EspressoBeanie = true,
+			PopcornPack = true,
+			FootTapper = true,
+			ArcadeStrut = true,
+			BigWave = true,
+			VictorySpin = true,
+		}
+		for id in inventory do
+			t.check(id .. " is a real Catalog id", Catalog.get(id) ~= nil)
+		end
+		t.check("the fixture's hat is retired", Catalog.isRetired("EspressoBeanie"))
+		local stored = {
+			schemaVersion = 2,
+			tickets = 120,
+			inventory = copy(inventory),
+			equipped = {
+				Pet = "ClawCrab",
+				Hat = "EspressoBeanie",
+				Back = "PopcornPack",
+				Anim_idle = "FootTapper",
+				Anim_walk = "ArcadeStrut",
+				Emote = "BigWave",
+			},
+			mogSlots = { Goofy = "VictorySpin" },
+			flex = 60,
+		}
+		local before = copy(stored)
+		local loaded = ProfileSchema.reconcile(stored)
+		t.deepEqual("the old save wears only its pet", loaded.equipped, { Pet = "ClawCrab" })
+		t.deepEqual("the inventory keeps every item, retired ones too", loaded.inventory, inventory)
+		t.equal("no starter pet is added (a pet is owned)", loaded.inventory[Config.Aura.Passive.StarterPet], nil)
+		t.equal("the tickets stay", loaded.tickets, 120)
+		t.deepEqual("no field is added, removed or renamed", keys(loaded), keys(ProfileSchema.new()))
+		t.deepEqual("the stored data passed in is not changed", stored, before)
+		local saved = ProfileSchema.serialize(loaded)
+		t.deepEqual("the saved key set is the schema's", keys(saved), keys(ProfileSchema.serialize(ProfileSchema.new())))
+		local again = ProfileSchema.reconcile(copy(saved))
+		t.deepEqual("a second load changes nothing", ProfileSchema.serialize(again), saved)
+		t.equal("a second clear changes nothing", ProfileSchema.clearRetiredSlots(again), false)
+
+		-- clearRetiredSlots on its own: it reports a change once, leaves the Pet slot as it is (even a stale one) and refuses junk.
+		local p = { inventory = {}, equipped = { Pet = "NotOwned", Hat = "EspressoBeanie", [1] = "junk" } }
+		t.equal("a clear with retired slots reports a change", ProfileSchema.clearRetiredSlots(p), true)
+		t.deepEqual("only the Pet slot is left, untouched", p.equipped, { Pet = "NotOwned" })
+		t.equal("the second clear reports none", ProfileSchema.clearRetiredSlots(p), false)
+		t.equal("a profile with no equipped table is refused", ProfileSchema.clearRetiredSlots({}), false)
+		t.equal("a non-table is refused", ProfileSchema.clearRetiredSlots(nil), false)
+		local fresh = ProfileSchema.newPlayer(Config.StartingTickets)
+		t.equal("a new player's profile needs no clearing", ProfileSchema.clearRetiredSlots(fresh), false)
 	end
 end

@@ -142,17 +142,18 @@ return function(t)
 		local before = p.auraPassive
 		w:advance(A.Passive.TickSeconds + 1)
 		-- the starter pet is now owned and not worn: it adds the collection 0.01
-		w:expectEqual("a full Legendary set ticks 0.2 + 0.7 + 0.05 + 0.05 + 0.01", p.auraPassive - before, 1010)
+		-- pets only (R-0070): the hat and back add 0 (Config.Aura.Passive.Gear)
+		w:expectEqual("a full Legendary set ticks 0.2 + 0.7 + 0 + 0 + 0.01", p.auraPassive - before, 910)
 		p.inventory[hat.id] = nil
 		before = p.auraPassive
 		w:advance(A.Passive.TickSeconds + 1)
-		w:expectEqual("a hat that is not owned adds nothing", p.auraPassive - before, 960)
+		w:expectEqual("a hat that is not owned adds nothing", p.auraPassive - before, 910)
 		p.equipped.Pet = hat.id -- a Hat offered as the pet
 		p.inventory[hat.id] = true
 		before = p.auraPassive
 		w:advance(A.Passive.TickSeconds + 1)
 		-- the two owned pets now both count for the collection (0.01 each)
-		w:expectEqual("the wrong kind in a slot adds nothing", p.auraPassive - before, 200 + 50 + 50 + 20)
+		w:expectEqual("the wrong kind in a slot adds nothing", p.auraPassive - before, 200 + 0 + 0 + 20)
 		p.equipped.Pet, p.equipped.Hat, p.equipped.Back = nil, nil, nil
 
 		-- A forged attribute is not read and is overwritten by the next publish.
@@ -912,6 +913,7 @@ return function(t)
 
 	scenario(t, "a worn complete set adds the set bonus to the passive ledger, and never on a forfeit or at the cap", { isStudio = true }, function(w)
 		local svc, Config = boot(w)
+		Config.AuraClash.SetsLive = true -- sets ship off (pets only, R-0070); this checks the bonus path with them on
 		local A = Config.Aura
 		local ann = Game.join(w, "Ann", { userId = 1 })
 		local bob = Game.join(w, "Bob", { userId = 2 })

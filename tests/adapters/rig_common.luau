@@ -65,7 +65,7 @@ function Rig.plan(seed: number, games: { string })
 	end
 	table.insert(plan.steps, { kind = "goals" })
 	table.insert(plan.steps, { kind = "gift" })
-	table.insert(plan.steps, { kind = "menus", names = { "wheels", "shop", "customize", "emotes", "help" } })
+	table.insert(plan.steps, { kind = "menus", names = { "wheels", "shop", "customize", "help" } })
 	if seed % 2 == 0 then
 		table.insert(plan.steps, { kind = "mog" })
 	end

@@ -4,8 +4,18 @@
 -- SAME set completes it (Daniel, D3 = A, 2026-11-12): two of three pieces give nothing and sets never stack. A complete set
 -- earns the small battle set bonus (AuraRules.setBonusMilli); nothing here reads a battle state. No item is in two sets.
 -- Pure data and lookups, so Lune tests it.
+--
+-- Pets only (R-0070): hats and back items are retired, so no set can be worn. Config.AuraClash.SetsLive = false switches sets
+-- off: completeFor finds no set and progress counts nothing, so the set bonus pays 0. The list stays for a later return.
+
+local Config = require(script.Parent.Config)
 
 local CosmeticSets = {}
+
+-- Are sets switched on (Config.AuraClash.SetsLive)?
+function CosmeticSets.live(): boolean
+	return Config.AuraClash.SetsLive == true
+end
 
 export type Set = { id: string, name: string, hats: { string }, backs: { string }, pets: { string } }
 
@@ -63,6 +73,9 @@ end
 -- The set that the worn Hat, Back and Pet complete together, or nil. Each id must sit in its own slot's list of the same set
 -- (a Pet id offered as the Hat is not a Hat of any set).
 function CosmeticSets.completeFor(hatId: any, backId: any, petId: any): Set?
+	if not CosmeticSets.live() then
+		return nil
+	end
 	if type(hatId) ~= "string" or type(backId) ~= "string" or type(petId) ~= "string" then
 		return nil
 	end
@@ -76,7 +89,7 @@ end
 -- How many of the three slots wear a piece of `setId` (the Customize card's "2/3"), 0 to 3.
 function CosmeticSets.progress(setId: string, hatId: any, backId: any, petId: any): number
 	local set = byId[setId]
-	if set == nil then
+	if set == nil or not CosmeticSets.live() then
 		return 0
 	end
 	local n = 0

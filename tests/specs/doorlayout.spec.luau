@@ -1,4 +1,4 @@
--- The HUD doors' slots (docs/ui/hud-doors.md): Style, Emotes, Arena and Help top right; Gift and Goals bottom left and
+-- The HUD doors' slots (docs/ui/hud-doors.md): Style, Arena and Help top right (no Emotes door since R-0070); Gift and Goals bottom left and
 -- Spin! bottom right, just inside the thumbstick and jump zones (above them on a phone held upright), Goals stacked on Gift;
 -- hidden doors close up and nothing leaves the screen.
 
@@ -32,9 +32,8 @@ return function(t)
 		local r = DoorLayout.slots(V2.new(750, 323), all)
 		expect("PL", r, {
 			style = { 682, 738, 12, 76 },
-			emotes = { 618, 674, 12, 76 },
-			mog = { 554, 610, 12, 76 },
-			help = { 490, 546, 12, 76 },
+			mog = { 618, 674, 12, 76 },
+			help = { 554, 610, 12, 76 },
 			gift = { 200, 272, 225, 311 },
 			goals = { 200, 272, 131, 217 },
 			spin = { 528, 636, 189, 311 },
@@ -43,13 +42,12 @@ return function(t)
 		t.check("PL: the top row clears the ticket readout and the + (x 12-182)", r.slots.help.pos.X >= Config.Doors.LeftBound)
 	end
 
-	-- Phone portrait 401x720: the top doors in two rows of two; the bottom doors 190 above the bottom, Gift and Goals at the
+	-- Phone portrait 401x720: the top doors in two rows (Arena and Help, then Style); the bottom doors 190 above the bottom, Gift and Goals at the
 	-- left edge, Spin! at the right.
 	do
 		local r = DoorLayout.slots(V2.new(401, 720), all)
 		expect("PP", r, {
 			style = { 333, 389, 84, 148 },
-			emotes = { 269, 325, 84, 148 },
 			mog = { 333, 389, 12, 76 },
 			help = { 269, 325, 12, 76 },
 			gift = { 12, 84, 444, 530 },
@@ -65,9 +63,8 @@ return function(t)
 		local r = DoorLayout.slots(V2.new(1375, 974), all)
 		expect("T", r, {
 			style = { 1283, 1363, 12, 104 },
-			emotes = { 1191, 1271, 12, 104 },
-			mog = { 1099, 1179, 12, 104 },
-			help = { 1007, 1087, 12, 104 },
+			mog = { 1191, 1271, 12, 104 },
+			help = { 1099, 1179, 12, 104 },
 			gift = { 245, 349, 760, 884 },
 			goals = { 245, 349, 624, 748 },
 			spin = { 972, 1122, 720, 884 },
@@ -87,7 +84,7 @@ return function(t)
 		t.equal(label .. ": Gift and Spin! sit on the shared bottom edge", r.slots.gift.pos.Y + r.slots.gift.size.Y, r.slots.spin.pos.Y + r.slots.spin.size.Y)
 		t.equal(label .. ": Goals is in Gift's column", r.slots.goals.pos.X, r.slots.gift.pos.X)
 		t.equal(label .. ": Goals stands one gap above Gift", r.slots.goals.pos.Y + r.slots.goals.size.Y + d.gap, r.slots.gift.pos.Y)
-		for _, id in { "emotes", "mog", "help" } do
+		for _, id in { "mog", "help" } do
 			t.equal(("%s: %s is as tall as Style"):format(label, id), r.slots[id].size.Y, r.slots.style.size.Y)
 		end
 		t.check(label .. ": Spin! is the biggest door", r.slots.spin.size.X > r.slots.gift.size.X and r.slots.spin.size.Y > r.slots.gift.size.Y)
@@ -120,7 +117,7 @@ return function(t)
 		t.check(("+ %d: the outline is wider than the white bar"):format(size), bars[1].w > bars[3].w and bars[1].h > bars[3].h)
 	end
 
-	-- The top doors read Help, Battle, Emotes, Style left to right, then top to bottom, on every screen (R-0060).
+	-- The top doors read Help, Battle, Style left to right, then top to bottom, on every screen (R-0060).
 	for _, size in { V2.new(750, 323), V2.new(401, 720), V2.new(1375, 974), V2.new(360, 640), V2.new(568, 280) } do
 		for _, present in { all, { help = true, mog = true, style = true, spin = true } } do
 			local r = DoorLayout.slots(size, present)
@@ -138,7 +135,7 @@ return function(t)
 				return p.X < q.X
 			end)
 			local want = {}
-			for _, id in { "help", "mog", "emotes", "style" } do
+			for _, id in { "help", "mog", "style" } do
 				if present[id] then
 					table.insert(want, id)
 				end
@@ -151,7 +148,7 @@ return function(t)
 	-- (R-0060). On a touch screen in landscape or on a tablet it is centred under a top door; held upright it shares the
 	-- right edge. 673x800 and 500x320 are not target devices: Spin! moved there when Gift appeared.
 	do
-		local lone = { spin = true, style = true, emotes = true, mog = true, help = true }
+		local lone = { spin = true, style = true, mog = true, help = true }
 		local jump = Config.ArcadeHud.Jump
 		local function jumpClear(size, spin)
 			local big = math.min(size.X, size.Y) >= Config.ArcadeHud.Thumb.BigFrom
@@ -162,13 +159,15 @@ return function(t)
 		local function centre(slot)
 			return slot.pos.X + slot.size.X / 2
 		end
+		-- Spin! sits on the fixed column grid of the top row (third or fourth column from the corner). Since the Emotes door went
+		-- (R-0070) Help is the third door, and the fourth column holds no door: Spin! is one column left of Help there.
 		local sizes = {
-			{ V2.new(750, 323), "mog" },
-			{ V2.new(844, 390), "mog" },
-			{ V2.new(1375, 974), "help" },
-			{ V2.new(1920, 1080), "help" },
-			{ V2.new(1032, 1317), "help" },
-			{ V2.new(673, 800), "mog" },
+			{ V2.new(750, 323), "help" },
+			{ V2.new(844, 390), "help" },
+			{ V2.new(1375, 974), "column4" },
+			{ V2.new(1920, 1080), "column4" },
+			{ V2.new(1032, 1317), "column4" },
+			{ V2.new(673, 800), "help" },
 			{ V2.new(401, 720), false },
 		}
 		for _, case in sizes do
@@ -176,7 +175,10 @@ return function(t)
 			local label = ("%dx%d"):format(size.X, size.Y)
 			local with, without = DoorLayout.slots(size, all).slots, DoorLayout.slots(size, lone).slots
 			t.equal(label .. ": Spin! does not move when Gift and Goals hide", without.spin.pos, with.spin.pos)
-			if column then
+			if column == "column4" then
+				local step = with.help.size.X + DoorLayout.spec(size).gap
+				t.equal(label .. ": Spin! is centred on the fourth column, one left of Help", centre(with.spin), centre(with.help) - step)
+			elseif column then
 				t.equal(label .. ": Spin! is centred under " .. column, centre(with.spin), centre(with[column]))
 			else
 				t.equal(label .. ": Spin! ends on the Style column's right edge", with.spin.pos.X + with.spin.size.X, with.style.pos.X + with.style.size.X)
@@ -247,14 +249,15 @@ return function(t)
 
 	-- A hidden door (Goals before the first game, Gift before its first appearance) is skipped and the rest close up.
 	do
-		local present = { spin = true, style = true, emotes = true, mog = true, help = true }
+		local present = { spin = true, style = true, mog = true, help = true }
 		local r = DoorLayout.slots(V2.new(750, 323), present)
 		t.check("hidden doors get no slot", r.slots.gift == nil and r.slots.goals == nil)
 		t.equal(
-			"the rest close up toward the corner (Arena follows Emotes)",
+			"the rest close up toward the corner (Arena follows Style)",
 			r.slots.mog.pos.X + r.slots.mog.size.X,
-			r.slots.emotes.pos.X - Config.Doors.Phone.gap
+			r.slots.style.pos.X - Config.Doors.Phone.gap
 		)
+		t.equal("an unknown door id (the retired Emotes) gets no slot", DoorLayout.slots(V2.new(750, 323), { emotes = true }).slots.emotes, nil)
 		local goalsOnly = DoorLayout.slots(V2.new(750, 323), { goals = true })
 		t.equal("Goals alone takes Gift's place", goalsOnly.slots.goals.pos.X, Config.Doors.Phone.inset)
 	end
