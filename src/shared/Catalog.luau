@@ -185,6 +185,57 @@ add({
 	icon = "rbxassetid://133793442340841",
 })
 
+-- Launch pets, batch 2: Snack Bar (R-0071, pack pets-90). Models under ServerStorage.Assets.Cosmetics.
+add({ id = "PretzelDoxie", name = "Pretzel Doxie", kind = "Pet", rarity = "Common", model = "PretzelDoxie", icon = "rbxassetid://112507038986228" })
+add({
+	id = "NachoArmadillo",
+	name = "Nacho Armadillo",
+	kind = "Pet",
+	rarity = "Common",
+	model = "NachoArmadillo",
+	icon = "rbxassetid://138391969402545",
+})
+add({ id = "SodaHippo", name = "Soda Hippo", kind = "Pet", rarity = "Common", model = "SodaHippo", icon = "rbxassetid://74148893878525" })
+add({ id = "FryFinch", name = "Fry Finch", kind = "Pet", rarity = "Common", model = "FryFinch", icon = "rbxassetid://125974505600215" })
+add({ id = "CottonLamb", name = "Cotton Lamb", kind = "Pet", rarity = "Common", model = "CottonLamb", icon = "rbxassetid://71407232087484" })
+add({ id = "WaffleWombat", name = "Waffle Wombat", kind = "Pet", rarity = "Rare", model = "WaffleWombat", icon = "rbxassetid://90871735797066" })
+add({
+	id = "ChurroChameleon",
+	name = "Churro Chameleon",
+	kind = "Pet",
+	rarity = "Rare",
+	model = "ChurroChameleon",
+	icon = "rbxassetid://92791496306137",
+})
+add({ id = "SlushieYak", name = "Slushie Yak", kind = "Pet", rarity = "Rare", model = "SlushieYak", icon = "rbxassetid://109098690234233" })
+add({ id = "TacoToucan", name = "Taco Toucan", kind = "Pet", rarity = "Rare", model = "TacoToucan", icon = "rbxassetid://123124173327963" })
+add({ id = "ShakeCow", name = "Shake Cow", kind = "Pet", rarity = "Rare", model = "ShakeCow", icon = "rbxassetid://122114880361735" })
+add({
+	id = "PopcornPeacock",
+	name = "Popcorn Peacock",
+	kind = "Pet",
+	rarity = "Epic",
+	model = "PopcornPeacock",
+	icon = "rbxassetid://74629848917159",
+})
+add({ id = "FizzFennec", name = "Fizz Fennec", kind = "Pet", rarity = "Epic", model = "FizzFennec", icon = "rbxassetid://107459283972530" })
+add({
+	id = "PretzelPangolin",
+	name = "Pretzel Pangolin",
+	kind = "Pet",
+	rarity = "Epic",
+	model = "PretzelPangolin",
+	icon = "rbxassetid://91765784631904",
+})
+add({ id = "SundaeSwan", name = "Sundae Swan", kind = "Pet", rarity = "Legendary", model = "SundaeSwan", icon = "rbxassetid://78722226659719" })
+add({
+	id = "CaramelCamel",
+	name = "Caramel Camel",
+	kind = "Pet",
+	rarity = "Legendary",
+	model = "CaramelCamel",
+	icon = "rbxassetid://111168198852335",
+})
 -- Hats
 add({ id = "BearEarHeadband", name = "Bear Ear Headband", kind = "Hat", rarity = "Common", model = "BearEarHeadband", icon = "rbxassetid://131964884527005" })
 add({ id = "BucketHat", name = "Bucket Hat", kind = "Hat", rarity = "Common", model = "BucketHat", icon = "rbxassetid://124030180129251" })

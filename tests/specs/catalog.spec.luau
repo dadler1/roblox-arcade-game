@@ -6,7 +6,7 @@
 -- they must never be renamed or removed. Add each id here when it launches.
 local RELEASED = {}
 
--- The 90 launch pets of R-0071 added so far: { id, name, rarity }. Batch 1: Arcade Floor.
+-- The 90 launch pets of R-0071 added so far: { id, name, rarity }. Batches 1 (Arcade Floor) and 2 (Snack Bar).
 local LAUNCH_PETS = {
 	{ "JoystickNewt", "Joystick Newt", "Common" },
 	{ "TokenGecko", "Token Gecko", "Common" },
@@ -23,6 +23,22 @@ local LAUNCH_PETS = {
 	{ "CartSalamander", "Cart Salamander", "Epic" },
 	{ "GildedClawMoose", "Gilded Claw Moose", "Legendary" },
 	{ "HighscoreGiraffe", "Highscore Giraffe", "Legendary" },
+	-- Batch 2: Snack Bar.
+	{ "PretzelDoxie", "Pretzel Doxie", "Common" },
+	{ "NachoArmadillo", "Nacho Armadillo", "Common" },
+	{ "SodaHippo", "Soda Hippo", "Common" },
+	{ "FryFinch", "Fry Finch", "Common" },
+	{ "CottonLamb", "Cotton Lamb", "Common" },
+	{ "WaffleWombat", "Waffle Wombat", "Rare" },
+	{ "ChurroChameleon", "Churro Chameleon", "Rare" },
+	{ "SlushieYak", "Slushie Yak", "Rare" },
+	{ "TacoToucan", "Taco Toucan", "Rare" },
+	{ "ShakeCow", "Shake Cow", "Rare" },
+	{ "PopcornPeacock", "Popcorn Peacock", "Epic" },
+	{ "FizzFennec", "Fizz Fennec", "Epic" },
+	{ "PretzelPangolin", "Pretzel Pangolin", "Epic" },
+	{ "SundaeSwan", "Sundae Swan", "Legendary" },
+	{ "CaramelCamel", "Caramel Camel", "Legendary" },
 }
 
 -- Roblox's own R15 animations, allowed only as placeholders on test items.
