@@ -285,6 +285,9 @@ Config.FirstSteps = {
 	-- pointed at; if none is free the arrow points at the arena's challenge pad.
 	TutorialRegulars = { "PixelPete" },
 	ArenaHintSeconds = 120, -- seconds on screen before the arena hint gives up (about a first minute plus a spare)
+	-- The claw stage (R-0076): after the first match the line shows this claw's price and the player's balance; the arrow
+	-- goes to the nearest cabinet of this tier (a Config.Wheels id) once the player can pay, else to a guide cabinet.
+	ClawWheel = "Basic",
 }
 
 Config.GameNames = {
@@ -786,8 +789,9 @@ Config.Scoreboards = {
 }
 
 -- A new player's one-time welcome grant, given when their profile is first
--- created (and by the dev resetProfile).
-Config.StartingTickets = 20
+-- created (and by the dev resetProfile). 40 (R-0076, Daniel 2026-12-02): a new player reaches the
+-- first Basic Claw (50) by minute 8; it stays below the Basic cost, so it is never a free spin.
+Config.StartingTickets = 40
 
 -- Repeat matches against the same opponent within 24 hours.
 Config.DiminishingReturns = {

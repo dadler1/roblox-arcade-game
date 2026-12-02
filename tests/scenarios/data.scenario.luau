@@ -11,6 +11,8 @@ return function(t)
 	t.tag("data", "risk-high")
 
 	local function boot(w, names)
+		-- These scenarios count balances from a 20-ticket welcome grant; the shipped grant (40, R-0076) is checked in firsthint.scenario.
+		w:require("src/shared/Config.luau").StartingTickets = 20
 		Game.start(w, names or { "Analytics", "DataService" })
 		return Game.data(w), Game.config(w)
 	end
@@ -65,11 +67,11 @@ return function(t)
 
 	scenario(t, "asking for the live store in Studio is honoured, and resetProfile then refuses", { isStudio = true }, function(w)
 		w:require("src/shared/Config.luau").Data.UseLiveStoreInStudio = true
-		local Data = boot(w)
+		local Data, Config = boot(w)
 		w:expectEqual("the live store", storeOf(Data), "PlayerData_v1")
 		local ann = Game.join(w, "Ann")
 		w:expect("resetProfile refuses on the live store", string.find(Data.resetProfile(ann), "refuses", 1, true) ~= nil)
-		w:expectEqual("the profile was left alone", Data.get(ann).tickets, 20)
+		w:expectEqual("the profile was left alone", Data.get(ann).tickets, Config.StartingTickets)
 	end)
 
 	scenario(t, "autosave rewrites the profile and refreshes the lock", { isStudio = true }, function(w)

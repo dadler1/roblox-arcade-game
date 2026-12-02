@@ -98,6 +98,7 @@ Economy.TARGETS = {
 	casualDaysPerBasicSpin = 2, -- a casual player earns a Basic spin at least this often
 	casualDaysPerSeasonSpin = 3, -- a casual player with quests earns a Season spin at least this often
 	slowSkill = 0.6, -- a weaker new player (a child, first time at the keyboard) scores this share of average
+	firstClawMinutes = 8, -- R-0076: every new-player profile reaches the first Basic Claw play by this minute
 }
 
 -- Simulated player types. mix is played in order, round and round, until

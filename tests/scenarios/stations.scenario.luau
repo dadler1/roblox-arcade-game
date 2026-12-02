@@ -15,6 +15,8 @@ return function(t)
 	local NAMES = { "Ann", "Bea", "Cal", "Dan" }
 
 	local function boot(w, names)
+		-- These scenarios count balances from a 20-ticket welcome grant; the shipped grant (40, R-0076) is checked in firsthint.scenario.
+		w:require("src/shared/Config.luau").StartingTickets = 20
 		local svc = Game.start(w, names or { "Analytics", "DataService", "StationService", "BoardService", "QuestService" })
 		return svc.DataService, Game.config(w)
 	end

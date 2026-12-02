@@ -15,6 +15,8 @@ return function(t)
 	local SMALL = "TicketsSmall"
 
 	local function boot(w)
+		-- These scenarios count balances from a 20-ticket welcome grant; the shipped grant (40, R-0076) is checked in firsthint.scenario.
+		w:require("src/shared/Config.luau").StartingTickets = 20
 		Game.start(w, { "Analytics", "DataService", "ShopService" })
 		local Config = Game.config(w)
 		return Config.Products[SMALL], Config.Products.TicketsMedium

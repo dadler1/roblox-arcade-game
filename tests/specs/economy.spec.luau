@@ -170,6 +170,25 @@ return function(t)
 	t.check("the welcome grant alone is less than a Basic spin", Config.StartingTickets < basic.cost)
 	t.check("the grant is not counted as play earnings", results.newPlayer.grant == Config.StartingTickets and results.casual.grant == 0)
 
+	-- R-0076 criterion 2: the first Basic Claw play by minute 8 for every new-player profile, and for a 0.5x skill
+	-- player as a margin. The grant is 40 (Daniel, 2026-12-02).
+	t.equal("the welcome grant is 40", Config.StartingTickets, 40)
+	local firstClaw = Economy.TARGETS.firstClawMinutes
+	for _, key in { "newPlayer", "newPlayerSolo", "newPlayerSlow" } do
+		local at = results[key].reachedAt[basic.id] or math.huge
+		t.check(("%s reaches the first Basic Claw by minute %d (%s)"):format(key, firstClaw, tostring(at)), at <= firstClaw)
+	end
+	do
+		local half = Economy.simulate(Config, PayoutRules, {
+			newProfile = true,
+			skill = 0.5,
+			minutesPerDay = Economy.PROFILES.newPlayerSlow.minutesPerDay,
+			mix = Economy.PROFILES.newPlayerSlow.mix,
+		}, 1)
+		local at = half.reachedAt[basic.id] or math.huge
+		t.check(("a 0.5x skill newcomer also reaches it by minute %d (%s)"):format(firstClaw, tostring(at)), at <= firstClaw)
+	end
+
 	-- The versus cap: no account earns more than the solo caps plus the versus
 	-- cap in a day, and a player who wins every match against one friend hits it.
 	local versusCap = Config.Payouts.VersusDailyCap
@@ -393,8 +412,9 @@ return function(t)
 			"the solo-hint newcomer reaches an Epic spin in 15 minutes or sooner",
 			(results.newPlayerSolo.reachedAt[Config.Wheels[2].id] or math.huge) <= 15
 		)
-		t.check("the mixed newcomer's Basic spin is no later than 13 minutes (rounded)", (results.newPlayer.reachedAt[basic.id] or math.huge) < 13.5)
-		t.check("the slow newcomer's Basic spin is no later than 16 minutes (rounded)", (results.newPlayerSlow.reachedAt[basic.id] or math.huge) < 16.5)
+		-- R-0076 (StartingTickets 40): the pins moved from 13 and 16 to 7 (rounded).
+		t.check("the mixed newcomer's Basic spin is no later than 7 minutes (rounded)", (results.newPlayer.reachedAt[basic.id] or math.huge) < 7.5)
+		t.check("the slow newcomer's Basic spin is no later than 7 minutes (rounded)", (results.newPlayerSlow.reachedAt[basic.id] or math.huge) < 7.5)
 		-- Collusion and a hub account are versus matters and stay where they were (the pool is not versus).
 		t.equal("two colluding accounts still hold 120 a day", ceilings.pairCapped, 120)
 		t.equal("one hub account still holds 60 a day", ceilings.hubCapped, 60)

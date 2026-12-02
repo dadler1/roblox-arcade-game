@@ -17,7 +17,7 @@ local Analytics = {}
 
 local IS_STUDIO = RunService:IsStudio()
 local recent: { any } = {}
-local HINT_STEPS = { FirstMatchFinished = true, FirstMogFinished = true }
+local HINT_STEPS = { FirstMatchFinished = true, FirstMogFinished = true, FirstSpin = true } -- FirstSpin ends the claw stage (R-0076)
 
 local function record(kind: string, player: Player, args: any)
 	table.insert(recent, { kind = kind, player = player.UserId, args = args })
@@ -81,7 +81,7 @@ function Analytics.step(player: Player, stepName: string)
 		end)
 		Analytics.custom(player, "OnboardingTime", step.at, step.name)
 	end
-	-- These two change what the first-steps hint shows (the first time only): tell the client now.
+	-- These change what the first-steps hint shows (the first time only): tell the client now.
 	if firstTime and HINT_STEPS[stepName] then
 		pcall(DataService.push, player)
 	end

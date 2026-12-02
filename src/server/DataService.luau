@@ -50,6 +50,7 @@ type Session = {
 	saved: BindableEvent, -- fires when a save finishes
 	since: number, -- os.clock() when playSeconds was last added up
 	arenaOffered: boolean?, -- the first-steps arena hint was sent this session
+	clawOffered: boolean?, -- the first-steps claw hint was sent this session (R-0076)
 }
 
 type TicketObserver = (player: Player, delta: number, balance: number, reason: any) -> ()
@@ -114,18 +115,32 @@ local function key(player: Player): string
 	return "u_" .. player.UserId
 end
 
--- The first-steps stage for this player ("cabinet", "arena" or nil). The arena
--- stage is offered in one session only: the first time it is sent, the profile
--- notes it (onboarding.seen.ArenaOffered), and later sessions skip it.
+-- The first-steps stage for this player ("cabinet", "arena", "claw" or nil). The
+-- arena and claw stages are offered in one session only: the first time one is
+-- sent, the profile notes it (onboarding.seen.ArenaOffered or ClawOffered), and
+-- later sessions skip it. With aura battles hidden there is no arena stage, so
+-- ArenaOffered is never written then (R-0076). Old profiles need no default:
+-- a missing key reads as "not offered yet".
 local function guideStage(s: Session, player: Player): string?
 	local p = s.profile
 	local onboarding = p.onboarding
 	local seen = if type(onboarding) == "table" and type(onboarding.seen) == "table" then onboarding.seen else nil
-	local stage = FirstSteps.stage({ seen = seen, inventory = p.inventory, offeredThisSession = s.arenaOffered })
+	local stage = FirstSteps.stage({
+		seen = seen,
+		inventory = p.inventory,
+		offeredThisSession = s.arenaOffered,
+		battlesLive = Config.AuraBattles.Live == true,
+		clawThisSession = s.clawOffered,
+	})
 	if stage == "arena" and not s.arenaOffered then
 		s.arenaOffered = true
 		if seen then
 			seen[FirstSteps.OFFERED_KEY] = math.floor(DataService.playSeconds(player))
+		end
+	elseif stage == "claw" and not s.clawOffered then
+		s.clawOffered = true
+		if seen and seen[FirstSteps.CLAW_OFFERED_KEY] == nil then
+			seen[FirstSteps.CLAW_OFFERED_KEY] = math.floor(DataService.playSeconds(player))
 		end
 	end
 	return stage
@@ -151,7 +166,7 @@ function DataService.push(player: Player)
 		auraRest = AuraRules.remaining(p.auraPassiveToday, os.time(), Config.Aura.Passive.DailyCap * Config.Aura.Passive.StoreScale) <= 0,
 		mogSlots = p.mogSlots,
 		pool = PayoutRules.poolView(p.arcadePool, os.time()), -- today's shared arcade pool (HUD bar, Earned today card)
-		guide = guideStage(s, player), -- the first-session hint's stage: "cabinet", "arena" or nil
+		guide = guideStage(s, player), -- the first-session hint's stage: "cabinet", "arena", "claw" or nil
 	})
 end
 
@@ -222,7 +237,8 @@ function DataService.resetProfile(player: Player): string
 	ProfileSchema.resetInPlace(s.profile, Config.StartingTickets)
 	s.extras = {}
 	s.since = os.clock()
-	s.arenaOffered = nil -- the first-steps arena hint is new again
+	s.arenaOffered = nil -- the first-steps arena and claw hints are new again
+	s.clawOffered = nil
 	player:SetAttribute("Tickets", s.profile.tickets)
 	DataService.push(player)
 	if DataService.canSave(player) and DataService.save(player) then

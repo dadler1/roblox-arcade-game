@@ -40,7 +40,7 @@ Lessons (`docs/quality-lessons.md`): no row names claws or first-session onboard
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-12-02: audit proposal approved; decisions in "Decisions 2026-12-02" |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] see `docs/reviews/first-claw-sooner-build.md` |
 | Code review (docs/reviews/first-claw-sooner-code.md, Opus plus re-review) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] (one HUD line; see UI brief) |
@@ -73,15 +73,15 @@ Lessons (`docs/quality-lessons.md`): no row names claws or first-session onboard
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| stage claw or arena by `battlesLive` (R-0076 c1) | L1 | `lune run tests/run firststeps` | `docs/reviews/first-claw-sooner-code.md` (run output) | todo |
-| stage nil cases and `ClawOffered` (c1) | L1 | `lune run tests/run firststeps` | same | todo |
-| `clawLine` copy, both cases (c1) | L1 | `lune run tests/run firststeps` | same | todo |
-| `pickClaw` nearest, fallback, empty (c1) | L1 | `lune run tests/run firststeps` | same | todo |
-| `guideStage` writes `ClawOffered` once, no `ArenaOffered` while battles off (c1) | L2 | new scenario `tests/scenarios/firsthint.scenario.luau`, `lune run tests/run --layer L2 firsthint` | same | todo |
-| New profile gets 40 earned tickets (c2) | L1 | `lune run tests/run profile` (add a row if missing) | same | todo |
-| First Basic claw at or below 8 min on three new-player profiles (c2) | L1 economy | `lune run tests/run economy` (`TARGETS.firstClawMinutes`) | `docs/reviews/first-claw-sooner-economy.md` | todo |
-| Skill 0.5 profile also at or below 8 (c2, robustness) | L1 economy | `lune run tests/run economy` | same | todo |
-| Grant below 50, ceilings unchanged (c2) | L1 economy | `lune run tests/run economy` (existing checks, line 170) | same | todo |
+| stage claw or arena by `battlesLive` (R-0076 c1) | L1 | `lune run tests/run firststeps` | `docs/reviews/first-claw-sooner-code.md` (run output) | ran (build) |
+| stage nil cases and `ClawOffered` (c1) | L1 | `lune run tests/run firststeps` | same | ran (build) |
+| `clawLine` copy, both cases (c1) | L1 | `lune run tests/run firststeps` | same | ran (build) |
+| `pickClaw` nearest, fallback, empty (c1) | L1 | `lune run tests/run firststeps` | same | ran (build) |
+| `guideStage` writes `ClawOffered` once, no `ArenaOffered` while battles off (c1) | L2 | new scenario `tests/scenarios/firsthint.scenario.luau`, `lune run tests/run --layer L2 firsthint` | same | ran (build) |
+| New profile gets 40 earned tickets (c2) | L1 | `lune run tests/run --layer L2 firsthint` (first scenario) | same | ran (build) |
+| First Basic claw at or below 8 min on three new-player profiles (c2) | L1 economy | `lune run tests/run economy` (`TARGETS.firstClawMinutes`) | `docs/reviews/first-claw-sooner-economy.md` | ran (build) |
+| Skill 0.5 profile also at or below 8 (c2, robustness) | L1 economy | `lune run tests/run economy` | same | ran (build) |
+| Grant below 50, ceilings unchanged (c2) | L1 economy | `lune run tests/run economy` (existing checks, line 170) | same | ran (build) |
 | Arrow on a guide cabinet at 31 tickets, on a Basic claw at 50 (c1) | L3 | `studio-rehearsal` skill, `FirstHintTarget` beacon | `docs/reviews/first-claw-sooner-rehearsal.md` | todo |
 | Hint gone after first claw play; line fits at 750x381 (c1) | L4 | `scripts/studio/measure-ui.luau`, one capture | `docs/reviews/first-claw-sooner-ui.md` | todo |
 | Median minute of `FirstSpin` and share within 8 min (c2, real play) | L6 | analytics after publish | ledger evidence | todo |

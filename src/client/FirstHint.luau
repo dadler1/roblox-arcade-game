@@ -6,10 +6,15 @@
 --              the pitch on the line
 --   "arena"    after the first match: a tutorial regular (its habit as the
 --              line) or, if none is free, the arena's challenge pad. Offered in
---              one session only and gives up after a while.
+--              one session only and gives up after a while. Only while aura
+--              battles are live.
+--   "claw"     after the first match (R-0076): the Basic Claw's price and the
+--              balance on the line; the arrow on the nearest Basic claw cabinet
+--              once the player can pay, else on a guide cabinet. One session
+--              only; the server ends it at the first claw play (FirstSpin).
 -- It hides while seated, in a menu or under a toast, can be skipped with the x,
 -- and is gone for good once a mog starts. Nothing here forces a mog or pays
--- tickets. FirstSteps holds the rules.
+-- tickets, and it never points at the shop. FirstSteps holds the rules.
 
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
@@ -53,6 +58,7 @@ local targetSeat: BasePart? = nil
 -- What is in the world right now, kept up to date by tag signals so it stays right when parts of
 -- the venue stream in and out (a one-time scan at start would miss anything that arrives later).
 local stations: { [Instance]: boolean } = {} -- every GameStation model that is loaded
+local claws: { [Instance]: boolean } = {} -- every claw cabinet (Config.Venue.ClawTag) that is loaded
 
 local function character(): (Model?, BasePart?)
 	local c = player.Character
@@ -222,8 +228,8 @@ local function setTarget(seat: BasePart?)
 	end
 end
 
--- The nearest free solo cabinet's seat; also writes the line (the pitch first).
-local function cabinetTarget(from): BasePart?
+-- The nearest free solo cabinet (FirstSteps.pickTarget) and its seat.
+local function nearestCabinet(from): (any, BasePart?)
 	local candidates, seats = {}, {}
 	for model in stations do
 		local gameType = model:GetAttribute("GameType")
@@ -236,25 +242,72 @@ local function cabinetTarget(from): BasePart?
 		end
 	end
 	local target = FirstSteps.pickTarget(candidates, from)
+	return target, if target then seats[target.name] else nil
+end
+
+-- The nearest free solo cabinet's seat; also writes the line (the pitch first).
+local function cabinetTarget(from): BasePart?
+	local target, seat = nearestCabinet(from)
 	local pitch = FirstSteps.showPitch("cabinet", pitchShown)
 	textLabel.Text = if pitch then FirstSteps.pitchLine() else FirstSteps.line(target)
 	maxWidth = if pitch then Config.FirstSteps.PitchMaxWidth else Config.FirstSteps.MaxWidth
 	placeLine()
-	return if target then seats[target.name] else nil
+	return seat
 end
 
--- Keeps `stations` current from the tag signal. (The arena's challenge pad is a prop now: casual aura battles are
+-- The claw stage: the line shows the claw's price and the balance. Once the player can pay, the arrow sits on the
+-- nearest claw cabinet's PromptPart (none loaded: no beam, the line still shows); until then on a guide cabinet.
+local function clawTarget(from): BasePart?
+	local p = State.profile
+	local restricted = player:GetAttribute("ShopRestricted") ~= false
+	local text, canPay = FirstSteps.clawLine(p.tickets, p.paidTickets, restricted)
+	textLabel.Text = text
+	maxWidth = Config.FirstSteps.MaxWidth
+	placeLine()
+	if not canPay then
+		local _, seat = nearestCabinet(from)
+		return seat
+	end
+	local candidates, parts = {}, {}
+	for model in claws do
+		local promptPart = model:FindFirstChild("PromptPart")
+		local prompt = promptPart and promptPart:FindFirstChild("ClawPrompt")
+		if promptPart and promptPart:IsA("BasePart") and prompt and prompt:IsA("ProximityPrompt") then
+			local at = promptPart.Position
+			local tier = model:GetAttribute("ClawTier")
+			table.insert(candidates, {
+				name = model:GetFullName(),
+				tier = if type(tier) == "string" then tier else nil,
+				x = at.X,
+				y = at.Y,
+				z = at.Z,
+				enabled = prompt.Enabled,
+			})
+			parts[model:GetFullName()] = promptPart
+		end
+	end
+	local pick = FirstSteps.pickClaw(candidates, from)
+	return if pick then parts[pick.name] else nil
+end
+
+-- Keeps `set` current from the tag's signals, so it stays right while parts of the venue stream in and out.
+local function track(tag: string, set: { [Instance]: boolean })
+	for _, model in CollectionService:GetTagged(tag) do
+		set[model] = true
+	end
+	CollectionService:GetInstanceAddedSignal(tag):Connect(function(model)
+		set[model] = true
+	end)
+	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(model)
+		set[model] = nil
+	end)
+end
+
+-- Keeps `stations` and `claws` current. (The arena's challenge pad is a prop now: casual aura battles are
 -- played in private rings, so the hint never points at the arena.)
 local function watchWorld()
-	for _, model in CollectionService:GetTagged("GameStation") do
-		stations[model] = true
-	end
-	CollectionService:GetInstanceAddedSignal("GameStation"):Connect(function(model)
-		stations[model] = true
-	end)
-	CollectionService:GetInstanceRemovedSignal("GameStation"):Connect(function(model)
-		stations[model] = nil
-	end)
+	track("GameStation", stations)
+	track(Config.Venue.ClawTag, claws)
 end
 
 -- The nearest free tutorial regular's body (else the nearest free regular, else none); also writes the line.
@@ -293,7 +346,13 @@ local function retarget(stage: string)
 	end
 	local at = root.Position
 	local from = { x = at.X, y = at.Y, z = at.Z }
-	setTarget(if stage == "arena" then regularTarget(from) else cabinetTarget(from))
+	if stage == "arena" then
+		setTarget(regularTarget(from))
+	elseif stage == "claw" then
+		setTarget(clawTarget(from))
+	else
+		setTarget(cabinetTarget(from))
+	end
 end
 
 local function hide()
