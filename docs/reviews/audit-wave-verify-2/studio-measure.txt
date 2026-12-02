@@ -1,0 +1,42 @@
+Verifier pass 2 (card 502), 2026-12-02, owner verifier2. Studio place "[RELEASE] Aura Arcade" (placeId 138310403112781).
+Sync: rig/sync-check.luau found 2 differ (client/Menus 261811688:89748 vs 1208103349:89800, shared/Config 178655775:172030 vs 111705499:172184).
+Pushed both from the receiver /src route (Source only). Re-check: 0 differ (323 scripts). Then Daniel connected Rojo (src has no uncommitted changes, so Rojo = HEAD).
+Not saved, not published.
+
+R-0084 Pet Book, iPhone 17 Pro LandscapeLeft, viewport 750x381. Opened with a real tap on Hud.Doors.CustomizeButton (no script require). Settled 3 to 4 s.
+ 10 pets (DevCommands petmilestone own 10):
+  TitleTab 126x38 at 161,19 | HideAura 44x44 at 443,15 | Collection 176x44 at 495,15 ('10 of 148', fits) | Close 44x44 at 679,15. All in screen.
+  Collection vs TitleTab: no overlap, gap 208 | HideAura vs TitleTab: gap 156 | HideAura vs Collection: gap 8 | Collection vs Close: gap 8.
+  Screenshot petbook-750x381-10pets.jpg
+ 30 pets: same rects, '30 of 148' fits, same gaps. Screenshot petbook-750x381-30pets.jpg
+
+Finding on the first attempt: require(PlayerScripts.Client.Menus) from execute_luau makes a SECOND module copy. That copy builds its own
+ ScreenGui named "Menus" and has State.loaded = false, so its Pet Book hides the count pill. With no require, PlayerGui has ONE "Menus" gui.
+ This is the cause of the two Menus guis in pass 1 (pass 1 opened windows with a require). Not a game bug.
+
+R-0083 Settings at 750x381: How to Play door (real tap), then the Settings button (real tap). measure-ui.luau pasted (loadstring is off in a playtest):
+ the head of the file (BUTTON/TEXT/GAP rows) and the SETTINGS block verbatim; the HUD-centring and readable-text blocks left out.
+ SETTINGS groups Ambience=1.00 Music=1.00 Sfx=1.00; CalmMotion=nil AmbienceOff=nil HapticsOff=nil
+ ROW pass SETTINGS three SoundGroups in SoundService.Mix
+ SETTINGS panel 690x284 at 30,19; centre off by 0,0
+ ROW pass SETTINGS panel centred (1 px)
+ SETTINGS card Row_sfx 329x64 at 42,83 | Row_ambience 329x64 at 379,83 | Row_calmMotion 329x64 at 42,155
+ SETTINGS card Row_cameraMode 329x64 at 379,155 | Row_hideAura 329x64 at 42,227 | Row_haptics 329x64 at 379,227
+ ROW pass SETTINGS 6 cards, all inside the panel
+ MENUS gui count 1
+ Other rows: GAP<8 x3 (gap 4) between the camera-mode options 58x52 at x 455, 517, 579, 641 (a segmented control). No button under 44 px.
+ Screenshot settings-750x381.jpg. No Music row (pack decision D3, criterion 1 as reworded).
+
+iPad Pro M5 (13in) LandscapeLeft, viewport 1375x1032. Pet Book by a real tap (instance_path), 10 pets. MENUS gui count 1.
+ TitleTab 126x38 at 291,173 | HideAura 150x44 at 699,169 | Collection 176x44 at 857,169 ('10 of 148', fits) | Close 44x44 at 1041,169. All in screen.
+ Collection vs TitleTab gap 440 | HideAura vs TitleTab gap 282 | HideAura vs Collection gap 8 | Collection vs Close gap 8. No overlap.
+ R-0079 (readable-text block of measure-ui.luau, verbatim):
+ ROW pass pet book: 10 visible owned cards, name and rate fit, name at most 2 lines, no '...'
+ ROW pass all 148 pet names fit 2 lines in 97 px at 16 px
+ Screenshot petbook-1375x1032-10pets.jpg
+
+iPad Pro M5 (13in) Portrait, viewport 1032x1375. Pet Book by a real tap. MENUS gui count 1.
+ 10 pets: TitleTab 126x38 at 120,344 | HideAura 150x44 at 528,340 | Collection 176x44 at 686,340 ('10 of 148', fits) | Close 44x44 at 870,340.
+  Collection vs TitleTab gap 440 | HideAura vs Collection gap 8 | Collection vs Close gap 8. No overlap, all in screen. petbook-1032x1375-10pets.jpg
+ 30 pets: same rects, '30 of 148' fits, same gaps. petbook-1032x1375-30pets.jpg
+RESULT R-0084 criterion 2: PASS at 750x381 and 1032x1375 (10 and 30 pets); also clean at 1375x1032.

@@ -1,0 +1,14 @@
+Rehearsal run 2026-12-02-223120 (stretch 1, card 501 rows), HEAD 0774234, Rojo connected, place not saved or published.
+prepare 5/5 ok (sync: Studio scripts equal the repo; live Venue 8270:1150974131)
+boot 8/8 ok (75 stations, 113 of 113 seats, 132 hall parts, 24 regulars)
+client_attach 1/1 ok
+world 27/27 ok, 53.1 s:
+ ok stations_by_type: 75 stations (contract 75)
+ ok contract: the world matches the contract (pathsRequired 113, pathsMissing 0, tagsChecked 4, tagMismatches 0)
+ ok budgets: 33 budgets within limits (venue_guis 119 max 125; arcade_lights 40 max 40; arcade_parts 2415 max 2540; venue_parts 5240 max 5908)
+ ok arena_removed: skipped (R-0068); ok ball_pit_removed: skipped (R-0075); ok pad: ServerStorage.RemovedVenueParts.MogArena.ChallengePad
+ ok reachability 126/126; ok audit_problems 0; ok seats_registered 113; ok regulars rows (10); ok hint_server Snake_3
+ No arena_parts, arena_lights or crowd_parts rows: card 501 dropped them. Pass 1 failed those 3 rows (root Arcade/MogArena missing).
+restore 3/3 ok (edit_place_unchanged: Venue 8270:1150974131; sync_after: Studio scripts equal the repo)
+Not run in this pass: client_world, stations, consoles, finish (card 501 changed only world budget and contract rows).
+The playtest cannot post parts (HTTP not configured); the phase answers above are the evidence.

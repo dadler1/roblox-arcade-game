@@ -1,0 +1,20 @@
+Card 499 leftovers (R-0080), verifier pass 2, 2026-12-02. Playtest with no device simulator (viewport 1566x753, inset 58), HEAD 0774234.
+Method: a client logger thread (DescendantAdded on SoundService, InputBegan) in a StringValue, the same logic as sound-check.luau
+modes claw/menus/read (loadstring is off in a playtest). Claw reveals from DevCommands ("wheelresult", "Epic", "ClawCrab", false, 0).
+
+1. Epic claw reveal, sound order: ClawMotor 0.00, ClawGrab 1.30, ClawMotor 1.46, CapsuleCrack 2.58, Collect 2.81, RewardBig 2.81 (vol 0.35 to 0.55). Same as pass 1.
+2. Close X at 1.5 s: at t=1.50 the reveal window's Close (Menus."Epic Claw".Content.Close, 44x44) is visible with Active=false.
+   The game disables the Close while the claw turns (WheelMenu: "the wheel turning disables it", onClose ignores a busy host).
+   So a player cannot close the reveal at 1.5 s. This is by design, not a fault.
+   The close code path (panel.Destroying -> stopMotors): the script destroyed the window at t=1.51 with 1 motor playing.
+   +0.15 s: 1 motor still playing (inside its 0.15 s fade, Config.ClawReveal.MotorFadeSeconds); +0.30 s: 0 motors (the sound-check read point).
+   RESULT: pass at the sound-check read point (0.3 s). The fade ends at about 0.15 s; the sample at exactly 0.15 s fell inside the last frame of the fade.
+   (A VirtualInputManager tap was tried first and did not reach the game: no InputBegan. Not used as evidence.)
+3. Menus beat with real taps (user_mouse_input; tap position = GUI position here, checked by InputBegan at 1514,58 for the door centre):
+   1.93 BrickPop (Hud CustomizeButton door, vol 0.12)
+   14.85 tap Card_DicePup (worn before) -> 15.27 UiTap, 15.33 UiBack (take-off)
+   16.78 tap Card_DicePup -> 17.18 UiTap (pitch 0.94), 17.25 Equip (wear)
+   19.01 tap Close X -> 19.44 UiBack; the Pet Book closed.
+   All in SoundGroup Sfx. Pitch varies on repeats (UiTap 1.00, 0.94; UiBack 1.02, 0.99).
+   RESULT: pass. Every expected sound (UiTap, Equip, UiBack) plays at its action. The order differs from {UiTap, Equip, UiBack} only because the pet was worn first.
+   Note: the HUD door tap plays BrickPop, not UiTap. The pack lists UiTap for a section or pet tap; a door is neither. Not a failure.
