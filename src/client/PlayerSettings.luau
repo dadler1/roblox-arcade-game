@@ -23,6 +23,7 @@ local listeners: { (any) -> () } = {}
 local unsent: { [string]: any }? = nil
 local lastSent = -math.huge
 local sendQueued = false
+local loadConn: RBXScriptConnection? = nil
 
 local function apply()
 	for group, volume in SettingsRules.groupVolumes(current) do
@@ -61,8 +62,8 @@ local function queueSend(patch: { [string]: any })
 	for key, v in patch do
 		(unsent :: any)[key] = v
 	end
-	if sendQueued then
-		return
+	if sendQueued or not isReady then
+		return -- before the saved values arrive nothing is sent (the server has no profile yet): fromProfile sends `unsent` then
 	end
 	sendQueued = true
 	local wait = lastSent + Config.Settings.SendGapSeconds - os.clock()
@@ -123,16 +124,23 @@ local function fromProfile()
 	isReady = true
 	-- A change made before the push arrived is kept on top of the saved values.
 	current = SettingsRules.sanitize(profile.settings)
+	if loadConn then
+		loadConn:Disconnect()
+		loadConn = nil
+	end
 	if unsent then
 		current = SettingsRules.applyPatch(current, unsent) or current
 	end
 	apply()
 	fire()
+	if unsent then
+		queueSend({}) -- the changes made before the push go to the server now
+	end
 end
 
 function PlayerSettings.start()
 	apply() -- the defaults until the saved values arrive
-	State.changed:Connect(fromProfile)
+	loadConn = State.changed:Connect(fromProfile)
 	fromProfile()
 end
 

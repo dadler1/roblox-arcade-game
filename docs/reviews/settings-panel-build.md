@@ -62,3 +62,13 @@ Usable area = the safe area (`IgnoreGuiInset = false`). Window = `UI.window` fam
 - A12: the contact sheet and the mockup compare.
 - A14: Modal and the X and B keys.
 - The pip pop, the knob slide, and the contrast of the Mist line on Trim. `scripts/studio/measure-ui.luau` now prints SETTINGS rows (groups, attributes, panel centre, cards inside).
+
+## Fix pass (review findings)
+- Code 1: `Icons.gauge` added. `settingslayout` spec checks that every row, camera picture and stepper icon is a drawn `Icons` entry.
+- Code 2: `SettingsService` writes every pending patch on BindToClose.
+- Code 3 and roblox 1: `onSave` ignores a call from a player who left.
+- Code 4: the `settings` spec checks `MaxPatchKeys >= ` the number of fields.
+- Code 5 and roblox 2: `PlayerSettings` sends nothing before the first push. It keeps `unsent` and sends it after the push.
+- Roblox 3: the load listener disconnects after the first load.
+- Code 7: the pack text of A1, A2 and A8 and the file list match the build (pack section "Amendment 2026-12-01").
+- Code 6: no change (the PO accepts it).

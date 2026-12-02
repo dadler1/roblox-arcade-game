@@ -24,6 +24,7 @@ return function(t)
 	for _ in SettingsRules.Fields do
 		fieldCount += 1
 	end
+	t.check("a merged pending patch always passes the key count (MaxPatchKeys >= fields)", C.MaxPatchKeys >= fieldCount)
 	t.equal("one patch can carry every field, and no more", C.MaxPatchKeys, fieldCount)
 
 	-- A8: sanitize and applyPatch -----------------------------------------------------------------------------------------------------
@@ -175,6 +176,15 @@ return function(t)
 	t.check("apply switches haptics", ps:find("Haptics.setEnabled(current.haptics)", 1, true) ~= nil)
 	t.check("apply sets the camera", ps:find("CameraDirector.setMode(SettingsRules.cameraFor(current.cameraMode))", 1, true) ~= nil)
 	t.check("the saved values come from the first push only", ps:find("if isReady then\n\t\treturn", 1, true) ~= nil)
+	t.check("nothing is sent before the saved values arrive", ps:find("if sendQueued or not isReady then", 1, true) ~= nil)
+	t.check("the changes made before the push are sent after it", ps:find("queueSend({})", 1, true) ~= nil)
+	t.check("the load listener is disconnected after the first load", ps:find("loadConn:Disconnect()", 1, true) ~= nil)
+	local service = fs.readFile("src/server/SettingsService.luau")
+	t.check("the server ignores a save after the player left", service:find("if player.Parent == nil then\n\t\treturn", 1, true) ~= nil)
+	t.check(
+		"the server flushes pending patches on BindToClose",
+		service:find("game:BindToClose(function()\n\t\tfor player in table.clone(state) do\n\t\t\tflush(player)", 1, true) ~= nil
+	)
 	t.check("changes are sent with the gap from Config", ps:find("Config.Settings.SendGapSeconds", 1, true) ~= nil)
 
 	local mog = fs.readFile("src/client/Mog.luau")

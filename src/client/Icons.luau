@@ -57,6 +57,7 @@ return {
 	note = { drawn = "note", color = "Pink" },
 	-- The settings panel (R-0083): drawn in code, tinted by the caller.
 	gear = { drawn = "gear", color = "Text" },
+	gauge = { drawn = "gauge", color = "Text" }, -- Calm motion
 	speaker = { drawn = "speaker", color = "Text" },
 	wave = { drawn = "wave", color = "Text" },
 	camera = { drawn = "camera", color = "Text", accent = "Ink" },

@@ -21,6 +21,27 @@ return function(t)
 		table.insert(withMusic, row.id)
 	end
 	t.deepEqual("Music shown drops Vibration (six rows at most)", withMusic, { "music", "sfx", "ambience", "calmMotion", "cameraMode", "hideAura" })
+	-- every row and camera picture has an Icons entry that is a drawn kind (a missing name falls back to the help glyph)
+	do
+		local fs = require("@lune/fs")
+		local icons = fs.readFile("src/client/Icons.luau")
+		local drawn = fs.readFile("src/client/DrawnIcons.luau")
+		local names = {}
+		for _, row in SettingsLayout.Rows do
+			table.insert(names, row.icon)
+		end
+		for _, choice in SettingsLayout.Camera do
+			table.insert(names, choice.icon)
+		end
+		table.insert(names, "minus")
+		table.insert(names, "add")
+		table.insert(names, "gear")
+		for _, name in names do
+			local kind = icons:match("\n\t" .. name .. ' = { drawn = "(%w+)"')
+			t.check("Icons." .. name .. " is a drawn icon", kind ~= nil)
+			t.check("its kind " .. tostring(kind) .. " is drawn", kind ~= nil and drawn:find('kind == "' .. kind .. '"', 1, true) ~= nil)
+		end
+	end
 	t.equal("pips: 0 lights none", SettingsLayout.pips(0), 0)
 	t.equal("pips: 0.5 lights five", SettingsLayout.pips(0.5), 5)
 	t.equal("pips: 1 lights ten", SettingsLayout.pips(1), 10)

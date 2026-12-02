@@ -43,7 +43,8 @@ Lessons (`docs/quality-lessons.md`):
 ## Files this ticket will touch
 Shared files, claim explicitly: `src/shared/Config.luau` (new `Config.Settings`), `src/shared/Net.luau` (`SaveSettings`), `src/client/Main.client.luau` (start `PlayerSettings`), `src/client/Sfx.luau` (`Sfx.group`; shared with R-0080), `src/client/UI.luau` (`reducedMotion`), `src/client/Menus.luau` (Settings button in How to Play), `src/client/DrawnIcons.luau`, `src/server/Main.server.luau`.
 Phase 1 (data, Risk high): `src/shared/SettingsRules.luau` (new), `src/server/ProfileSchema.luau`, `src/server/DataService.luau` (push), `src/server/SettingsService.luau` (new), `src/client/PlayerSettings.luau` (new), `src/client/AmbientAudio.luau`, `src/client/CameraDirector.luau`, `src/client/FirstHint.luau`, `src/client/ListSettle.luau`, `src/client/Pointer.luau`, `src/client/VenueWheel.luau`, `tests/specs/settings.spec.luau` (new), `tests/specs/profileschema.spec.luau`, `tests/scenarios/settings.scenario.luau` (new).
-Phase 2 (UI): `src/client/SettingsPanel.luau` (new), `scripts/studio/measure-ui.luau`, `docs/ui/settings-panel.md`, `docs/ui/settings-panel.html`.
+Phase 2 (UI): `src/client/SettingsPanel.luau` (new), `src/shared/SettingsLayout.luau` (new), `tests/specs/settingslayout.spec.luau` (new), `src/client/Icons.luau`, `Config.SettingsUI` (in `Config.luau`), `scripts/studio/measure-ui.luau`, `docs/ui/settings-panel.md`, `docs/ui/settings-panel.html`.
+Added in the build: `src/client/Mog.luau` (the camera button saves through PlayerSettings), `tests/specs/windowlayout.spec.luau` (its source check follows Mog).
 Names were checked by Glob (no `git ls-files` shell): none of the new files exist.
 
 ## Shared interface (R-0080 sound pack, R-0081 hit feel, this card)
@@ -54,14 +55,14 @@ Names were checked by Glob (no `git ls-files` shell): none of the new files exis
 - Risk decision: no existing path saves volumes or camera mode (`auraHidden` is the only precedent and is a boolean with its own remote). A client cannot save data by itself in Roblox. So `ProfileSchema`, `DataService` push and a new remote change: Risk high. VERSION stays 2 (new field with a default, per the schema header).
 
 ## Acceptance criteria
-- [ ] A1 [spec] SoundService holds one SoundGroup each named "Music", "Sfx", "Ambience"; each Volume equals the saved value. (R-0083 c1)
-- [ ] A2 [spec] Every Sound from `Sfx.play` has `SoundGroup = Sfx`; "VenueBeds" parent is "Ambience". (c1)
+- [ ] A1 [spec] SoundService.Mix (the R-0080 folder) holds one SoundGroup each named "Music", "Sfx", "Ambience"; each Volume equals the saved value. (R-0083 c1)
+- [ ] A2 [spec] Every Sound from `Sfx.play` has `SoundGroup = Sfx`; every bed Sound in the "VenueBeds" folder has `SoundGroup = Ambience` (a music-kind bed: Music). (c1)
 - [ ] A3 [spec] Effects at 0: effects silent, bed plays. Ambience at 0: effects play, beds stop, "AmbienceOff" true. (c1)
 - [ ] A4 [spec] A volume change applies within one frame, before the server answers. (c1)
 - [ ] A5 [spec] `UI.reducedMotion()` is true when calm motion, Roblox Reduced Motion or both are on. (c2)
 - [ ] A6 [spec] No client file outside the allowed readers reads `GuiService.ReducedMotionEnabled`. (c2)
 - [ ] A7 [spec] Camera choice sets the mode `CameraDirector` resolves; Auto gives Calm when calm motion is on, else `Config.CameraDirector.DefaultMode`. (c2)
-- [ ] A8 [spec] `SettingsRules.applyPatch` clamps to 0..1, rounds to VolumeStep; rejects NaN, inf, wrong types, unknown keys, more than 5 keys, bad camera modes; changes nothing on reject. (c3)
+- [ ] A8 [spec] `SettingsRules.applyPatch` clamps to 0..1, rounds to VolumeStep; rejects NaN, inf, wrong types, unknown keys, more than `MaxPatchKeys` (6, one per field) keys, bad camera modes; changes nothing on reject. (c3)
 - [ ] A9 [spec] `SaveSettings` writes only `profile.settings`, at most one write per `ServerGapSeconds`, saves the latest patch from inside the gap, drops invalid payloads. (c3)
 - [ ] A10 [spec] After leave and rejoin the five values are equal and apply from the first Profile push. (c3)
 - [ ] A11 [spec] A save without `settings` loads defaults; VERSION stays 2; a damaged table is sanitized. (c3)
@@ -138,3 +139,6 @@ Pack: `docs/cards/settings-panel.md`. UI: `docs/ui/settings-panel.md`, `.html`. 
 ## Decisions 2026-12-02
 
 PO: SoundGroups Music, Sfx, Ambience; calm flag = UI.reducedMotion() or attribute CalmMotion; Music row hidden until a sound uses Music; the builder measures the 750x381 body (0 px spare).
+
+## Amendment 2026-12-01 (review fix pass, finding 7)
+The coordinator asked the builder to match the text to the build. A1: the groups are in `SoundService.Mix` (R-0080 made them there). A2: "VenueBeds" is a folder, and each bed Sound routes to the Ambience group. A8: `MaxPatchKeys` is 6 because the build added the Vibration field (`haptics`). The file list now names the files the build touched. Reasons: `docs/reviews/settings-panel-build.md`.

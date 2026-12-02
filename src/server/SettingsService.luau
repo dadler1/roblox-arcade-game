@@ -6,6 +6,7 @@
 --  * A RemoteGuard bucket (Config.Settings.RateLimit) drops a flood before any check.
 --  * At most one write per Config.Settings.ServerGapSeconds. A valid patch inside the gap is merged into a pending patch (the later
 --    value of a key wins), and the pending patch is written when the gap ends: the latest values are always the ones saved.
+--  * A call after PlayerRemoving is ignored. A pending patch is written on PlayerRemoving and on BindToClose.
 --  * No answer is sent (the client already shows its own values). DataService saves the profile as it always does.
 
 local Players = game:GetService("Players")
@@ -48,6 +49,9 @@ local function flush(player: Player)
 end
 
 local function onSave(player: Player, patch: any)
+	if player.Parent == nil then
+		return -- the player left: a late call must not make new state that nothing clears
+	end
 	if not limiter:allow(player, os.clock()) then
 		return
 	end
@@ -93,6 +97,12 @@ function SettingsService.start()
 		flush(player) -- a patch still in the gap reaches the profile before the final save, when that save has not been taken yet
 		state[player] = nil
 		limiter:clear(player)
+	end)
+	-- A shutdown saves at once (DataService's BindToClose): every patch still in its gap goes to the profile first.
+	game:BindToClose(function()
+		for player in table.clone(state) do
+			flush(player)
+		end
 	end)
 end
 
