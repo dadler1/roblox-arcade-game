@@ -2580,7 +2580,9 @@
         }
       ],
       "tickets": [
-        "sound-pack"
+        "sound-pack",
+        "tiny-rehearsal-budgets",
+        "tiny-ambience-soundgroup"
       ],
       "supporting": [
         "docs/reviews/audit-2026-12-02-summary.md",
@@ -2669,7 +2671,9 @@
         }
       ],
       "tickets": [
-        "settings-panel"
+        "settings-panel",
+        "tiny-rehearsal-budgets",
+        "tiny-measure-ui-settings"
       ],
       "supporting": [
         "docs/reviews/audit-2026-12-02-summary.md",
@@ -2703,7 +2707,8 @@
       ],
       "tickets": [
         "tiny-sim-147-pets",
-        "pet-book-milestones"
+        "pet-book-milestones",
+        "tiny-petbook-pill"
       ],
       "supporting": [
         "docs/reviews/audit-2026-12-02-summary.md",
@@ -3334,6 +3339,35 @@
         "R-0084"
       ],
       "notes": "Audit wave (PO 10). Risk high, Opus review."
+    },
+    "tiny-rehearsal-budgets": {
+      "pack": "docs/cards/tiny-fixes-po13.md",
+      "requirements": [
+        "R-0080",
+        "R-0083"
+      ],
+      "notes": "Tiny-fix lane (PO 13). Files: tests/adapters/contract.json, tests/adapters/budgets.json. Update the station contract (75 stations, new groups) and the budgets (arcade_lights, venue_guis, roots) to the audit-wave venue after a check that each rise comes from a committed change. Check: rehearsal world rows stations_by_type, contract, budgets pass (verifier wave)."
+    },
+    "tiny-petbook-pill": {
+      "pack": "docs/cards/tiny-fixes-po13.md",
+      "requirements": [
+        "R-0084"
+      ],
+      "notes": "Tiny-fix lane (PO 13). Files: the Pet Book client screen. The Hide aura pill (150x44 at 241,15) covers the Pet Book title tab at 750x381. Move or shrink it so the tab shows the full title and every gap is 8 px or more. Check: measure-ui at 750x381, no overlap, GAP 8+ (verifier wave)."
+    },
+    "tiny-ambience-soundgroup": {
+      "pack": "docs/cards/tiny-fixes-po13.md",
+      "requirements": [
+        "R-0080"
+      ],
+      "notes": "Tiny-fix lane (PO 13). Files: the ambience bed code or the rehearsal audio_beds budget. MallMurmur and ArcadeHum are in no SoundGroup. Put both beds in SoundService.Mix Ambience; set the volume threshold to the sound-pack levels if 0.1 is stale. Check: rehearsal row living/audio_beds passes (verifier wave)."
+    },
+    "tiny-measure-ui-settings": {
+      "pack": "docs/cards/tiny-fixes-po13.md",
+      "requirements": [
+        "R-0083"
+      ],
+      "notes": "Tiny-fix lane (PO 13). Files: scripts/studio/measure-ui.luau. The SETTINGS rows look for a Frame named Settings and find none. Find the real window name in src/client and fix the lookup. Check: measure-ui at 750x381 prints the SETTINGS panel and card rows (verifier wave)."
     }
   }
 }
