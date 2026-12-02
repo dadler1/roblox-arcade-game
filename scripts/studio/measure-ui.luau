@@ -325,7 +325,15 @@ do
 		row2(#names == 3, "SETTINGS three SoundGroups in SoundService.Mix")
 	end
 	local menus = pg:FindFirstChild("Menus")
-	local win = menus and menus:FindFirstChild("Settings", true)
+	-- The window is the Frame UI.window names "Settings", a direct child of the Menus gui. A recursive search found a same-named
+	-- button in the window behind (card 498), so look at the direct children and take a Frame.
+	local win = nil
+	for _, child in if menus then menus:GetChildren() else {} do
+		if child.Name == "Settings" and child:IsA("Frame") then
+			win = child
+			break
+		end
+	end
 	if win and win:IsA("Frame") and visible(win) then
 		local p, sz = win.AbsolutePosition, win.AbsoluteSize
 		local area = menus.AbsoluteSize

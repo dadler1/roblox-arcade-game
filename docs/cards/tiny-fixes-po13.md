@@ -31,4 +31,14 @@ Source: the audit-wave Studio close-out (`reports/2026-12-02-audit-wave/closeout
 
 ## Hand-off
 
-Builder fills: commits, what was not done, outstanding items.
+Commits: 479 a53c3a7, 496 1f521d7, 497 6642460, 498 in the commit that holds this section.
+
+- 479: The 11 extra stations are the R-0073 cabinets (Mole Mallet 3, Bottle Splash 2, Snack Tray 3, Tower Stack 3). Each cabinet adds 1 light, so `arcade_lights` is 40. `venue_guis` is 119 (measured, 11 cabinet screens added, 3 other changes not traced). The contract (layout 3) now says 75 stations. The `adapters` and `westannex` specs follow.
+- 496: The Hide aura chip is the 44 px icon alone on a short screen (`layout.hideLabel`). The words stay on a tall screen.
+- 497: The beds already play in `SoundService.Mix` (Ambience). The rehearsal row looked for a SoundGroup inside `VenueBeds`, so the row was stale. The volumes (0.026, 0.019) are correct: the "not above 0.1" text is only the limit.
+- 498: The lookup used a recursive search that found a same-named button first. It now takes the direct child Frame named `Settings` of Menus. Not run in Studio.
+
+Not done (findings):
+- The Mog Arena is removed (R-0066, R-0068). The `arena_parts`, `arena_lights` and `crowd_parts` budget rows and the `Arcade/MogArena/*` paths plus the `MogChallengePad` tag in the layout 3 contract still fail. The fix needs `budgets.luau`, `contract.luau` and pinned specs (more than 3 files), so it needs its own card.
+- `venue_guis` 119: 3 of the rise have no traced commit. The verifier must confirm 119 in the rehearsal.
+- 496: the chip words are gone on a phone held sideways. The Settings panel still has the Hide aura switch with words.
