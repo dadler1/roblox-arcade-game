@@ -16,7 +16,7 @@
     "economy",
     "process"
   ],
-  "nextId": 76,
+  "nextId": 84,
   "requirements": [
     {
       "id": "R-0001",
@@ -2429,6 +2429,237 @@
       ],
       "evidence": [],
       "notes": "Ticket T1 remove-stadium-and-ball-pit. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d). Built 2026-11-30 in f25c276 (Studio: no MogArena or BallPit, floor rays hit, roof 0 of 354 rays to sky)."
+    },
+    {
+      "id": "R-0076",
+      "date": "2026-12-02",
+      "words": "now that you have the new opengame skills, could you do a full audit of the game and identify feature/ui/economy improvements that we can implement?",
+      "verbatim": true,
+      "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P1 First claw sooner\"",
+      "lane": "game-design",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "After the first match, a hint points the new player to the claw",
+          "check": "firsthint spec"
+        },
+        {
+          "text": "A new player reaches the first claw play before minute 8 of play",
+          "check": "economy simulator new-player profile"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/reviews/audit-2026-12-02-summary.md",
+        "docs/reviews/audit-2026-12-02-features.md"
+      ],
+      "evidence": [],
+      "notes": "Audit proposal P1, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets."
+    },
+    {
+      "id": "R-0077",
+      "date": "2026-12-02",
+      "words": "now that you have the new opengame skills, could you do a full audit of the game and identify feature/ui/economy improvements that we can implement?",
+      "verbatim": true,
+      "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P2 New games in quests\"",
+      "lane": "game-design",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "Fizz Float, Mole Mallet, Bottle Splash, Snack Tray Tilt and Tower Stack give Mastery XP",
+          "check": "mastery spec"
+        },
+        {
+          "text": "These games count for the daily arcade quest",
+          "check": "quests spec"
+        },
+        {
+          "text": "These games keep a personal best",
+          "check": "bestscores spec"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/reviews/audit-2026-12-02-summary.md",
+        "docs/reviews/audit-2026-12-02-features.md",
+        "docs/reviews/audit-2026-12-02-economy.md"
+      ],
+      "evidence": [],
+      "notes": "Audit proposal P2, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets."
+    },
+    {
+      "id": "R-0078",
+      "date": "2026-12-02",
+      "words": "now that you have the new opengame skills, could you do a full audit of the game and identify feature/ui/economy improvements that we can implement?",
+      "verbatim": true,
+      "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P3 Bot partner at once\"",
+      "lane": "game-design",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "A solo player at a co-op cabinet can start with the bot partner at once, with no 20 s wait",
+          "check": "coop spec; Studio solo start"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/reviews/audit-2026-12-02-summary.md",
+        "docs/reviews/audit-2026-12-02-features.md"
+      ],
+      "evidence": [],
+      "notes": "Audit proposal P3, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets."
+    },
+    {
+      "id": "R-0079",
+      "date": "2026-12-02",
+      "words": "now that you have the new opengame skills, could you do a full audit of the game and identify feature/ui/economy improvements that we can implement?",
+      "verbatim": true,
+      "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P4 Readable text\"",
+      "lane": "ui",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "Pet Book card text and long pet names are not cut at 750x381",
+          "check": "measure-ui.luau at 750x381, 401x778, 1375x1032"
+        },
+        {
+          "text": "Toast text is 16 px or more, and a new toast waits in a queue",
+          "check": "toast spec; measure-ui.luau"
+        },
+        {
+          "text": "UI.label has a minimum text size that a player can read",
+          "check": "ui spec"
+        },
+        {
+          "text": "The claw Skip button is in reach on phones and measured",
+          "check": "measure-ui.luau at 750x381"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/reviews/audit-2026-12-02-summary.md",
+        "docs/reviews/audit-2026-12-02-ui.md"
+      ],
+      "evidence": [],
+      "notes": "Audit proposal P4, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets."
+    },
+    {
+      "id": "R-0080",
+      "date": "2026-12-02",
+      "words": "now that you have the new opengame skills, could you do a full audit of the game and identify feature/ui/economy improvements that we can implement?",
+      "verbatim": true,
+      "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P5 Sound pack\"",
+      "lane": "ui",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "8 to 10 new sounds from Pro Sound Effects or Daily Sounds, ids approved by Daniel",
+          "check": "Sfx spec; Daniel listens"
+        },
+        {
+          "text": "Results play a win sound and a loss sound, and the count-up ticks",
+          "check": "results spec"
+        },
+        {
+          "text": "The claw reveal has its own grab, motor and rarity sounds",
+          "check": "claw Studio check"
+        },
+        {
+          "text": "Repeated sounds change pitch a little",
+          "check": "Sfx spec"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/reviews/audit-2026-12-02-summary.md",
+        "docs/reviews/audit-2026-12-02-feel.md"
+      ],
+      "evidence": [],
+      "notes": "Audit proposal P5, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets."
+    },
+    {
+      "id": "R-0081",
+      "date": "2026-12-02",
+      "words": "now that you have the new opengame skills, could you do a full audit of the game and identify feature/ui/economy improvements that we can implement?",
+      "verbatim": true,
+      "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P6 Hit feel and haptics\"",
+      "lane": "ui",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "The arcade games use one shared hit punch: small shake, squash and a short pause on a big hit",
+          "check": "GameFx spec; Studio motion capture"
+        },
+        {
+          "text": "Phones vibrate on a hit and a win where HapticService is supported",
+          "check": "Studio device check"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/reviews/audit-2026-12-02-summary.md",
+        "docs/reviews/audit-2026-12-02-feel.md"
+      ],
+      "evidence": [],
+      "notes": "Audit proposal P6, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets."
+    },
+    {
+      "id": "R-0082",
+      "date": "2026-12-02",
+      "words": "now that you have the new opengame skills, could you do a full audit of the game and identify feature/ui/economy improvements that we can implement?",
+      "verbatim": true,
+      "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P8 Play with friends\"",
+      "lane": "game-design",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "After results, a player can invite a friend to the game",
+          "check": "Studio check of SocialService:PromptGameInvite"
+        },
+        {
+          "text": "After a two-player match, both players can choose Play again together",
+          "check": "stations spec; L5 two-player check"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/reviews/audit-2026-12-02-summary.md",
+        "docs/reviews/audit-2026-12-02-features.md",
+        "docs/reviews/audit-2026-12-02-ui.md"
+      ],
+      "evidence": [],
+      "notes": "Audit proposal P8, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets."
+    },
+    {
+      "id": "R-0083",
+      "date": "2026-12-02",
+      "words": "now that you have the new opengame skills, could you do a full audit of the game and identify feature/ui/economy improvements that we can implement?",
+      "verbatim": true,
+      "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P9 Settings panel\"",
+      "lane": "ui",
+      "status": "clarified",
+      "criteria": [
+        {
+          "text": "A settings panel sets music, sound and ambience volume through SoundGroups",
+          "check": "settings spec; measure-ui.luau"
+        },
+        {
+          "text": "The panel has a calm-motion switch and the camera mode",
+          "check": "settings spec"
+        },
+        {
+          "text": "Settings stay after a rejoin",
+          "check": "profileschema spec"
+        }
+      ],
+      "tickets": [],
+      "supporting": [
+        "docs/reviews/audit-2026-12-02-summary.md",
+        "docs/reviews/audit-2026-12-02-ui.md",
+        "docs/reviews/audit-2026-12-02-feel.md"
+      ],
+      "evidence": [],
+      "notes": "Audit proposal P9, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets."
     }
   ],
   "tickets": {

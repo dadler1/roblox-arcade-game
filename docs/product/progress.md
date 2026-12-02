@@ -27,6 +27,14 @@ Plan: `C:\Users\danie\.claude\plans\we-re-on-the-right-goofy-pizza-of-e0af458f-3
 
 Closed by PO 9 on 2026-12-01: digest `docs/releases/2026-12-01-launch-plan-digest.md`. Studio checks of the 4 games pass solo at 750x381. Rehearsal 79 of 82 pass, 3 stale budget rows (card 479). Place saved as version 777, not published. Backlog cards 469 to 479. Next: Daniel pushes, publishes version 777 as private (card 452), runs the two-player test (card 453).
 
+## Audit wave (PO 9, Daniel 2026-12-02)
+
+Daniel pushed nothing himself: PO 9 pushed `main` (d10e5dd) on his ask, and Daniel published the place (public). Audit `docs/reviews/audit-2026-12-02-summary.md` (58c6c3b): 46 findings, 10 proposals.
+- Approved, `clarified`, not ticketed: R-0076 P1 first claw sooner, R-0077 P2 new games in quests, R-0078 P3 bot partner at once, R-0079 P4 readable text, R-0080 P5 sound pack, R-0081 P6 hit feel and haptics, R-0082 P8 play with friends, R-0083 P9 settings panel.
+- Open: Daniel ticked P7 fair claws (R-0048 pity), P10 Pet Book goals and also "None now". PO asks which he means.
+- PO decisions: tiny-fix ticket for the simulator (57 to 147 pets) before P7 and P10. Measure Basket Toss and Tower Stack pay first.
+- Next: po-tickets, then po-dispatch (one builder at a time, Opus for P7 and P10).
+
 ## Launch mode (Daniel, 2026-11-30: live within 48 hours)
 
 Plan: `C:\Users\danie\.claude\plans\temporal-tumbling-raven-of-8b48d498-e93b-4f7d-b2de-e068ae8e0f62.md`, approved by Daniel.
