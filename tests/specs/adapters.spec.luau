@@ -230,6 +230,28 @@ return function(t)
 		end
 	end)
 
+	t.test("the rehearsal drops the arena budget rows while the arena is off", function()
+		local budgets = readJson("budgets.json")
+		local function ids(spec: any): { string }
+			local out = {}
+			for _, b in spec.budgets do
+				table.insert(out, b.id)
+			end
+			return out
+		end
+		local all = ids(budgets)
+		local kept = {}
+		for _, id in all do
+			if id ~= "arena_parts" and id ~= "arena_lights" and id ~= "crowd_parts" then
+				table.insert(kept, id)
+			end
+		end
+		t.equal("three rows are rooted in the arena", #all - #kept, 3)
+		t.deepEqual("arena off: only those rows go", ids(Rehearsal.budgetsWithoutArena(budgets, true)), kept)
+		t.deepEqual("...and the file's own list stays whole", ids(budgets), all)
+		t.deepEqual("arena on: every row is measured", ids(Rehearsal.budgetsWithoutArena(budgets, false)), all)
+	end)
+
 	-- console-allowlist.json -------------------------------------------------------------------------------------------------
 	t.test("the console allowlist documents every entry", function()
 		local allow = readJson("console-allowlist.json")

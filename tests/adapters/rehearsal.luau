@@ -389,6 +389,23 @@ local function contractWithoutArena(contract: any, layoutKey: string): any
 	return copy
 end
 
+-- The budgets with the rows rooted in the stadium left out, when the stadium is off (card 501): the root is not in the venue,
+-- so those rows cannot be measured. A copy; the file keeps them for the day the battle switch goes back on.
+function Adapter.budgetsWithoutArena(spec: any, hidden: boolean): any
+	if not hidden then
+		return spec
+	end
+	local copy = table.clone(spec)
+	local rows = {}
+	for _, row in spec.budgets do
+		if not string.find(row.path, "^Arcade/MogArena") then
+			table.insert(rows, row)
+		end
+	end
+	copy.budgets = rows
+	return copy
+end
+
 local function skipBattleRows(ctx, ids: { string }): boolean
 	if not battlesHidden() then
 		return false
@@ -1329,7 +1346,7 @@ P.world = {
 		local Budgets = ctx.use("budgets")
 		local venue = workspace:FindFirstChild("Venue")
 		if venue then
-			ctx.add(Budgets.audit("budgets", venue, ctx.adapterJson("budgets.json")))
+			ctx.add(Budgets.audit("budgets", venue, Adapter.budgetsWithoutArena(ctx.adapterJson("budgets.json"), battlesHidden())))
 		else
 			ctx.check("budgets", false, "no Workspace.Venue")
 		end
