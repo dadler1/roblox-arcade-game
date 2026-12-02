@@ -1,0 +1,12 @@
+sound-check (card 499, R-0080), playtest at 750x381, compact re-implementation of scripts/studio/sound-check.luau modes results/claw/read.
+The log connected 3 times in some runs (old ChildAdded connections), so each Sound shows 3 times: read each name once.
+results (dev "results" win): WinJingle@2.20 pitch 0.958 vol 0.5; UiTap@2.30, 2.40, 2.50 (pitch 1.00, 1.02, 1.04, vol 0.25); Collect@3.25 vol 0.5. All group Sfx. maxVolume 0.5. motorsLeft 0.
+  Order WinJingle, UiTap (3 ticks), Collect = expected. PASS. (script orderOk=false only because the ticks repeat.)
+claw Epic full reveal: ClawMotor@0.27, ClawGrab@1.57, ClawMotor@1.73, CapsuleCrack@2.85, Collect@3.08, RewardBig@3.08. maxVolume 0.55. motorsLeft 0. PASS (order and Epic RewardBig).
+claw Epic with a real Skip tap (user_mouse_input, tap logged at 1.78 s): ClawMotor@0.01, ClawGrab@1.30, ClawMotor@1.47, BrickPop@2.18, Collect@2.19, RewardBig@2.19; no CapsuleCrack; motorsLeft 0 at 0.4 s. PASS for the stop; the 0.15 s limit was not timed.
+  (A tap at 0.97 s came before the Skip button existed at about 1.07 s and did nothing.)
+claw close at 1.5 s: NOT verified. Menus.close() does not close the reveal window; a real tap on Close came too late (event time 42 s, motor ended on its own at 2.63 s).
+menus beat (UiTap, Equip, UiBack): not run (needs real taps on a pet and the X).
+Repeated sounds change pitch: UiTap 1.00, 1.02, 1.04; ClawMotor 0.97, 1.02, 1.06 across runs. PASS.
+maxVolume 0.55 (RewardBig) is under 0.6; volumesOk=false in the original script would be float rounding of 0.6 only.
+rehearsal living/audio_beds (run 2026-12-02-194405): ok, 2 beds in the Mix SoundGroups, MallMurmur 0.026, ArcadeHum 0.019. 6/6 living rows ok.

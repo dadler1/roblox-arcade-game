@@ -1,0 +1,24 @@
+Verifier audit-wave, 2026-12-02. Studio place "Aura Arcade" (placeId 138310403112781).
+Sync: Studio differed from HEAD in 2 scripts (client/Menus, shared/StyleMenuLayout; the card 496 fix was after place save 785).
+Brought to HEAD by a script push (sync-to-head --apply, receiver /src route); re-check: 0 differ (323 scripts). Not saved, not published.
+Hashes before: studio-hashes-before.txt (repo hashes with the 2 Studio values from sync-check).
+
+REHEARSAL run 2026-12-02-193607 (stretch 1: prepare, boot 8/8, client_attach, world 26/27, client_world 8/8, restore 3/3 ok)
+ world: stations_by_type ok (75 stations, contract 75); contract ok; budgets FAIL only on arena_parts, arena_lights, crowd_parts
+ (-1: root Arcade/MogArena missing = known stale adapter, R-0066/R-0068). Measured: venue_guis=119 (max 125), arcade_lights=40 (max 40).
+ client_world: hint_client Snake_3, wheel, assets 312, zone_grade, 3 spins, perf p95 18.1 ms: all ok.
+ Not run here: stations phase, living phase (see below).
+
+CARD 496/498 at 750x381 (iPhone 17 Pro landscape, viewport 750x381)
+ Pet Book (customize menu, 10 and 30 pets owned, settled after 4 s):
+  HeaderRight 696x44 at x -25; HideAura chip 44x44 at x -25 (OFFSCREEN); Collection pill 644x44 at 27,15; TitleTab 126x38 at 161,19.
+  The count pill spans the whole title row and covers the title tab; the chip is off screen. Screenshot petbook-750x381-chip-offscreen.jpg.
+  RESULT 496: FAIL. (gap rows from measure-ui: GAP<8 x5)
+ Pet Book text rows: ROW pass pet book 3/10 visible cards fit; ROW pass all 148 pet names fit 2 lines in 100 px at 16 px.
+ Settings panel (Menus.openSettings, no other window): two ScreenGuis are named "Menus"; pg:FindFirstChild("Menus") returns the empty first one,
+  so measure-ui still prints no SETTINGS panel / SETTINGS card rows. RESULT 498: FAIL (the new lookup still misses the window).
+  Measured by hand on the right gui: panel 690x284 at 30.0,19.5; gui 750x323; centre off by 0.0,0.0; 6 rows Row_sfx, Row_ambience,
+  Row_calmMotion, Row_cameraMode, Row_hideAura, Row_haptics, all inside the panel (outside=0). No Music row (hidden by design D3).
+  Screenshot settings-750x381.jpg.
+ SETTINGS groups Ambience=1.00 Music=1.00 Sfx=1.00; ROW pass SETTINGS three SoundGroups in SoundService.Mix.
+ Claw Skip: CLAW-SKIP rect 318,199 161x44; gap 151 px; 3 ROW pass. Toast: ROW pass text 20 px, fits, box 334x40.
