@@ -75,6 +75,16 @@ DrawnIcons.Kinds = {
 	"heart",
 	"claw",
 	"skip",
+	"gear",
+	"speaker",
+	"wave",
+	"camera",
+	"cameraAuto",
+	"cameraFull",
+	"cameraOff",
+	"minus",
+	"plus",
+	"phone",
 }
 
 -- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing. `style` is for
@@ -483,6 +493,68 @@ function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: C
 		ring("Dial", 10, 11, 16, 2.2)
 		bar("Needle", 11.6, 9, 2.4, 7, 40)
 		bar("Hub", 10, 11, 3.4, 3.4)
+	elseif kind == "gear" then
+		-- a cog (the settings panel, R-0083): eight square teeth round a thick ring with an open centre
+		for i = 0, 7 do
+			local angle = i * 45
+			local r = math.rad(angle)
+			bar("Tooth" .. i, 10 + math.cos(r) * 7.4, 10 + math.sin(r) * 7.4, 4.2, 4.2, angle, false)
+		end
+		ring("Ring", 10, 10, 12.4, 3.6)
+	elseif kind == "speaker" then
+		-- a loudspeaker (the Effects volume): a box, a cone and two sound bars
+		bar("Box", 4.6, 10, 4.6, 7, 0, false)
+		bar("ConeTop", 8.6, 6.6, 6.6, 3.2, -50)
+		bar("ConeBottom", 8.6, 13.4, 6.6, 3.2, 50)
+		bar("Cone", 9.6, 10, 3.2, 10, 0, false)
+		bar("WaveNear", 14.2, 10, 2.6, 7.4)
+		bar("WaveFar", 17.6, 10, 2.6, 12)
+	elseif kind == "wave" then
+		-- three rolling waves, one over the other (the Ambience volume)
+		for i, y in { 5, 10, 15 } do
+			bar("RiseA" .. i, 4.4, y, 6.4, 3, -30)
+			bar("FallA" .. i, 10, y, 6.4, 3, 30)
+			bar("RiseB" .. i, 15.6, y, 6.4, 3, -30)
+		end
+	elseif kind == "camera" or kind == "cameraAuto" or kind == "cameraFull" or kind == "cameraOff" then
+		-- a camera: a solid body with a top bump and a lens in the accent colour. Auto adds a small ring (it chooses by itself), Full adds
+		-- two motion lines (it swoops), Off adds a slash (no camera moves). "camera" alone is the still camera (Calm).
+		local accent = style and style.accent or color
+		local motion = kind == "cameraFull"
+		local cx = if motion then 11.6 else 10
+		bar("Body", cx, 11.6, 15, 11, 0, true)
+		bar("Bump", cx - 2.4, 5.6, 6, 3.4, 0, false)
+		bar("OutlineLens", cx, 11.4, 5.6, 5.6, 0, true, accent) -- "Outline" keeps the accent when UI.tintIcon recolours the icon
+		if motion then
+			bar("LineTop", 1.8, 8.4, 3.4, 2.4)
+			bar("LineBottom", 1.8, 14.4, 3.4, 2.4)
+		elseif kind == "cameraAuto" then
+			ring("Auto", 16.4, 4.2, 6, 2)
+		elseif kind == "cameraOff" then
+			bar("Slash", 10, 10, 22, 3, 45)
+		end
+	elseif kind == "minus" then
+		bar("Bar", 10, 10, 15, 4.4)
+	elseif kind == "plus" then
+		bar("Across", 10, 10, 15, 4.4)
+		bar("Down", 10, 10, 4.4, 15)
+	elseif kind == "phone" then
+		-- a phone that buzzes (Vibration): an outlined body with a screen dot, and a short buzz line each side
+		make("Frame", {
+			Name = "Body",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(10 * u, 10 * u),
+			Size = UDim2.fromOffset(8 * u, 15 * u),
+			BackgroundTransparency = 1,
+			Active = false,
+			Parent = icon,
+		}, {
+			make("UICorner", { CornerRadius = UDim.new(0, math.max(2, 2 * u)) }),
+			make("UIStroke", { Color = color, Thickness = math.max(2, 2.2 * u) }),
+		})
+		bar("Button", 10, 15, 2.4, 2.4, 0, true)
+		bar("BuzzL", 2.6, 10, 2.4, 7)
+		bar("BuzzR", 17.4, 10, 2.4, 7)
 	end
 	return icon
 end

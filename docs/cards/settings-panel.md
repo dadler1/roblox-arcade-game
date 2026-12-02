@@ -32,7 +32,7 @@ Lessons (`docs/quality-lessons.md`):
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-12-02: audit proposal approved; decisions in "Decisions 2026-12-02" |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] a464c64 (data), phase 2 UI commit after it; notes `docs/reviews/settings-panel-build.md` |
 | Code review (docs/reviews/settings-panel-code.md; Opus + roblox-dev:roblox-reviewer) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
@@ -73,27 +73,27 @@ Names were checked by Glob (no `git ls-files` shell): none of the new files exis
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
 | A1 three groups, volumes match | L4 | `scripts/studio/measure-ui.luau` settings case | `reports/<date>-settings-panel/measure-ui.json` | todo |
-| A2 routing | L1 + L3 | `lune run tests/run settings`; Studio read-back of VenueBeds.Parent | `reports/<date>-settings-panel/groups.json` | todo |
-| A3 per-group silence, AmbienceOff | L1 + L4 | `settings` (`ambienceOff`); Studio PlaybackLoudness per group | `reports/<date>-settings-panel/mix.json` | todo |
+| A2 routing | L1 + L3 | `lune run tests/run settings`; Studio read-back of VenueBeds.Parent | `reports/<date>-settings-panel/groups.json` | L1 pass; L3 todo |
+| A3 per-group silence, AmbienceOff | L1 + L4 | `settings` (`ambienceOff`); Studio PlaybackLoudness per group | `reports/<date>-settings-panel/mix.json` | L1 pass; L4 todo |
 | A3 nested volume multiplies | L4 | Studio: Ambience 0.5, bed loudness about half | `reports/<date>-settings-panel/mix.json` | todo |
 | A4 applies at once | L4 | measure-ui settings case | `reports/<date>-settings-panel/measure-ui.json` | todo |
-| A5, A6 calm OR, single reader | L1 | `lune run tests/run settings` (truth table; grep spec over `src/client`) | `scripts/check.sh` output | todo |
-| A7 camera mapping | L1 | `settings`, `mogscript` | `scripts/check.sh` output | todo |
-| A8 sanitizer and patch | L1 | `lune run tests/run settings` | `scripts/check.sh` output | todo |
-| A9 remote gap, coalesce, reject, field scope (Risk high) | L2 | `lune run tests/run --layer L2 settings` | `scripts/check.sh` output | todo |
-| A10 rejoin keeps values | L1 + L2 | `lune run tests/run profileschema`; settings scenario save and reload | `scripts/check.sh` output | todo |
-| A11 old and damaged saves | L1 | `lune run tests/run profileschema` | `scripts/check.sh` output | todo |
-| A12 phone-first layout | L4 | measure-ui at 750x381, 401x778, 1375x1032; contact sheet; compare to mockup | `reports/<date>-settings-panel/` | todo |
+| A5, A6 calm OR, single reader | L1 | `lune run tests/run settings` (truth table; grep spec over `src/client`) | `scripts/check.sh` output | pass |
+| A7 camera mapping | L1 | `settings`, `mogscript` | `scripts/check.sh` output | pass |
+| A8 sanitizer and patch | L1 | `lune run tests/run settings` | `scripts/check.sh` output | pass |
+| A9 remote gap, coalesce, reject, field scope (Risk high) | L2 | `lune run tests/run --layer L2 settings` | `scripts/check.sh` output | pass |
+| A10 rejoin keeps values | L1 + L2 | `lune run tests/run profileschema`; settings scenario save and reload | `scripts/check.sh` output | pass |
+| A11 old and damaged saves | L1 | `lune run tests/run profileschema` | `scripts/check.sh` output | pass |
+| A12 phone-first layout | L1 + L4 | `lune run tests/run settingslayout` (numbers); measure-ui at 750x381, 401x778, 1375x1032; contact sheet; compare to mockup | `reports/<date>-settings-panel/` | L1 pass; L4 todo |
 | A13 Hide aura in step | L2 + L4 | existing MogSetting scenario; panel read-back | `reports/<date>-settings-panel/aura-row.json` | todo |
 | A14 Modal and close key | L4 | measure-ui; key-binding check | `reports/<date>-settings-panel/measure-ui.json` | todo |
 Risk high adds a code review by Opus and `roblox-dev:roblox-reviewer`, then a re-review and a re-run of L1 and L2 after fixes. Daniel listens to the sample sounds on a phone speaker (R-0080 owns the listening pass).
 
 ## Hand-off
-- Done: (builder fills)
-- Unverified: (builder fills)
-- Files held: (builder fills)
+- Done: phase 1 (data, remote, PlayerSettings, calm OR) and phase 2 (panel, layout, icons, entry button). A Vibration row is in (Music hidden, so it fits).
+- Unverified: everything that needs Studio: A1, A4, A3 audio, A12 screenshots and mockup compare, A13 read-back, A14 keys and Modal.
+- Files held: none after the commit (claims released).
 - Next session needs: this pack, `docs/ui/settings-panel.md`, `docs/ui/settings-panel.html`
-- Outstanding items: (builder fills)
+- Outstanding items: Studio measure and contact sheet; hold-to-repeat on minus and plus; the "Not saved" toast; the flash of the locked line; the `docs/design.md` bullet (PO); Opus and roblox-reviewer code review.
 
 ## Verdict
 Ready to approve with two decisions.

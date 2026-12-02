@@ -381,6 +381,14 @@ function UI.reducedMotion(): boolean
 	return SettingsRules.calm(choice == true, GameFxRules.calmMotion(nil, dev, GuiService.ReducedMotionEnabled))
 end
 
+-- The device half of calm motion alone (Roblox Reduced Motion, or the Studio-only DevReducedMotion): the settings panel shows its Calm
+-- motion switch on and locked ("Set by Roblox") while this is true, because the switch cannot turn it off.
+function UI.deviceReducedMotion(): boolean
+	local player = Players.LocalPlayer
+	local dev = RunService:IsStudio() and player ~= nil and player:GetAttribute("DevReducedMotion") == true
+	return GameFxRules.calmMotion(nil, dev, GuiService.ReducedMotionEnabled)
+end
+
 -- An icon from Icons: the drawn kind (DrawnIcons, tinted its colour) if the entry has one, else the uploaded image, else its glyph.
 -- A drawn icon is a Frame; colour and fade it with UI.tintIcon and UI.fadeIcon, which also handle images and glyphs.
 function UI.icon(name: string, size: number?): GuiObject

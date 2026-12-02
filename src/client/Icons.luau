@@ -55,6 +55,17 @@ return {
 	shield = { drawn = "shield", color = "Cyan" },
 	eyeOff = { drawn = "eyeOff", color = "Text" }, -- Hide aura (R-0067: the chip in the Customize header)
 	note = { drawn = "note", color = "Pink" },
+	-- The settings panel (R-0083): drawn in code, tinted by the caller.
+	gear = { drawn = "gear", color = "Text" },
+	speaker = { drawn = "speaker", color = "Text" },
+	wave = { drawn = "wave", color = "Text" },
+	camera = { drawn = "camera", color = "Text", accent = "Ink" },
+	cameraAuto = { drawn = "cameraAuto", color = "Text", accent = "Ink" },
+	cameraFull = { drawn = "cameraFull", color = "Text", accent = "Ink" },
+	cameraOff = { drawn = "cameraOff", color = "Text", accent = "Ink" },
+	minus = { drawn = "minus", color = "Text" },
+	add = { drawn = "plus", color = "Text" }, -- "plus" is the ticket shop's uploaded plus
+	phone = { drawn = "phone", color = "Text" },
 	wheel = { glyph = "🎡", id = nil },
 	-- The prize wheel menu (docs/ui/wheel-engaging.md): a prize's kind when its picture is missing, the Odds
 	-- button and the way back. Art: Lucide / Tabler (MIT) white PNGs, once uploaded to the group.

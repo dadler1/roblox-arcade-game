@@ -14,6 +14,9 @@ local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local CloseLayout = require(Shared.CloseLayout)
+local SettingsLayout = require(Shared.SettingsLayout)
+local SettingsPanel = require(script.Parent.SettingsPanel)
 local GameArt = require(script.Parent.GameArt)
 local GameAssets = require(script.Parent.GameAssets)
 local HowToPlay = require(script.Parent.HowToPlay)
@@ -1850,11 +1853,39 @@ local function howToPlayTile(parent: Instance, guide: any, order: number, L: any
 	return tile
 end
 
+-- The settings panel (R-0083; client/SettingsPanel, shared/SettingsLayout): one window of the family, in this gui, so Modal handles it.
+function Menus.openSettings()
+	local screen = gui.AbsoluteSize
+	local rows = SettingsLayout.rows(Config.Settings.ShowMusic)
+	local L = SettingsLayout.compute(screen.X, screen.Y, #rows)
+	local panel, body = window("Settings", L.cap, UI.Colors.Purple)
+	popIn(panel)
+	SettingsPanel.build(body, L, rows, function()
+		if open == panel then
+			Menus.close()
+		end
+	end)
+end
+
 function Menus.openHowToPlay()
 	local screen = gui.AbsoluteSize
 	local L = ListSnap.howToPlay(screen.X, screen.Y, #HowToPlay)
 	local H = Config.HowToPlayUI
-	local _, body = window("How to Play", L.window, UI.Colors.Purple)
+	local panel, body = window("How to Play", L.window, UI.Colors.Purple, { rightReserve = Config.SettingsUI.EntryW + CloseLayout.Gap })
+	-- Settings (R-0083): a labelled button in the title row, 8 px left of the X; it opens the settings panel (2 taps from the HUD)
+	UI.chunkyButton(panel:FindFirstChild("Content"), {
+		role = "secondary",
+		icon = "gear",
+		text = "Settings",
+		anchorPoint = Vector2.new(1, 0),
+		position = UDim2.new(1, -CloseLayout.reserve(0), 0, 0),
+		size = UDim2.fromOffset(Config.SettingsUI.EntryW, Config.UIKit.MinTap),
+		maxTextSize = 20,
+		onClick = function()
+			Menus.openSettings()
+		end,
+	}).Name =
+		"Settings"
 	local viewport = UI.make("ScrollingFrame", {
 		Name = "Guides",
 		Size = UDim2.new(1, 0, 0, L.viewport),

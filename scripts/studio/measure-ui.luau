@@ -305,6 +305,47 @@ do
 			row2(gap >= Config.UIKit.TouchJumpGap, ("claw Skip is at least %d px clear of the jump zone (gap %d)"):format(Config.UIKit.TouchJumpGap, gap))
 		end
 	end
+	-- The settings panel (R-0083, A1 A4 A12 A14): open it first (How to Play, then Settings). Lines start SETTINGS.
+	local mix = game:GetService("SoundService"):FindFirstChild("Mix")
+	if mix then
+		local names = {}
+		for _, g in mix:GetChildren() do
+			if g:IsA("SoundGroup") then
+				names[#names + 1] = ("%s=%.2f"):format(g.Name, g.Volume)
+			end
+		end
+		table.sort(names)
+		local me = game.Players.LocalPlayer
+		out[#out + 1] = ("SETTINGS groups %s; CalmMotion=%s AmbienceOff=%s HapticsOff=%s"):format(
+			table.concat(names, " "),
+			tostring(me:GetAttribute("CalmMotion")),
+			tostring(me:GetAttribute("AmbienceOff")),
+			tostring(me:GetAttribute("HapticsOff"))
+		)
+		row2(#names == 3, "SETTINGS three SoundGroups in SoundService.Mix")
+	end
+	local menus = pg:FindFirstChild("Menus")
+	local win = menus and menus:FindFirstChild("Settings", true)
+	if win and win:IsA("Frame") and visible(win) then
+		local p, sz = win.AbsolutePosition, win.AbsoluteSize
+		local area = menus.AbsoluteSize
+		local dx = (p.X + sz.X / 2) - (menus.AbsolutePosition.X + area.X / 2)
+		local dy = (p.Y + sz.Y / 2) - (menus.AbsolutePosition.Y + area.Y / 2)
+		out[#out + 1] = ("SETTINGS panel %dx%d at %d,%d; centre off by %d,%d"):format(sz.X, sz.Y, p.X, p.Y, dx, dy)
+		row2(math.abs(dx) <= 1 and math.abs(dy) <= 1, "SETTINGS panel centred (1 px)")
+		local cards, outside = 0, 0
+		for _, d in win:GetDescendants() do
+			if d:IsA("Frame") and d.Name:match("^Row_") then
+				cards += 1
+				local cp, cs = d.AbsolutePosition, d.AbsoluteSize
+				if cp.X < p.X or cp.Y < p.Y or cp.X + cs.X > p.X + sz.X or cp.Y + cs.Y > p.Y + sz.Y then
+					outside += 1
+				end
+				out[#out + 1] = ("SETTINGS card %s %dx%d at %d,%d"):format(d.Name, cs.X, cs.Y, cp.X, cp.Y)
+			end
+		end
+		row2(cards >= 5 and outside == 0, ("SETTINGS %d cards, all inside the panel"):format(cards), outside > 0 and (outside .. " outside") or nil)
+	end
 end
 
 return table.concat(out, "\n")

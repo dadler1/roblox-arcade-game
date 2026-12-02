@@ -31,7 +31,7 @@ The Show Lounge and Jam Rooms music layers (`LoungeMusic`, `JamMusic`, APM Music
 - **Audio instance budget: 3 Sounds playing, at most 4 alive (the fourth is a bed still fading out; the manager drops the quietest unwanted bed before starting a new one when 4 exist), + 1 SoundGroup + 1 Folder, ever.** A bed is created only when the camera is within 30 studs of its zone and destroyed after 1 s of silence. Nothing else is made (the spec scans the manager's source for `Instance.new`).
 - **One loop, 10 Hz** (`Config.VenueAudio.UpdateHz`), in `AmbientAudio`.
 - **Ducking**: the beds dip 6 dB for 1.2 s after any sound effect (`Sfx.sinceLastPlay`) and 12 dB during a mog show (the `MogShow` remote the cutscene already receives), 0.15 s attack and 1.5 s release so they never pump.
-- **Player settings**: the Roblox master volume and the system mute apply on top (every bed is a Sound in `SoundService`). Setting the LocalPlayer attribute `AmbienceOff` to true silences the beds, a hook for a future settings switch (there is no audio settings screen yet).
+- **Player settings**: the Roblox master volume and the system mute apply on top (every bed is a Sound in `SoundService`). The settings panel (R-0083, Help door, then Settings) sets the volume of the `Ambience` SoundGroup that the beds play through. At Ambience 0 it also sets the LocalPlayer attribute `AmbienceOff` to true, and the beds stop.
 - **Inert until the cutover**: the manager does nothing unless `Config.Venue.Layout == "redesign"` (set at VR9; the rehearsal sets it in the playtest copy), so the live venue and the staged copy are silent.
 
 ## Manual listening check (Daniel)

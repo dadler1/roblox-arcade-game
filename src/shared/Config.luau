@@ -2839,7 +2839,33 @@ Config.Settings = {
 	ServerGapSeconds = 0.5, -- the server writes a player's settings at most this often; a patch inside the gap waits for the next write
 	MaxPatchKeys = 6, -- one key per saved field (music, sfx, ambience, calmMotion, cameraMode, haptics)
 	RateLimit = { PerSecond = 4, Burst = 8 }, -- SaveSettings calls a player can make (RemoteGuard); a flood is dropped before any check
-	PreviewSfx = "UiTap", -- played when Effects changes, so the player hears the new level
+	PreviewSfx = "Point", -- played through the Sfx group when Effects changes, so the player hears the new level (Ambience: the beds are the sample)
+	SampleGap = 0.3, -- seconds: at most one sample this often
+}
+
+-- The settings panel's layout (docs/ui/settings-panel.md; shared/SettingsLayout computes every rect, tests/specs/settingslayout.spec holds
+-- the numbers). Mode = ListSnap.mode: short (phone sideways), narrow (phone upright), wide (tablet and desktop).
+Config.SettingsUI = {
+	Window = { short = 690, narrow = 369, wide = 760 }, -- px: widest; the height fits the rows
+	Columns = { short = 2, narrow = 1, wide = 2 },
+	Card = { short = 64, narrow = 72, wide = 88 }, -- px: card height
+	MaxRows = 6, -- 3 rows of 2 fit 750x381 with no scroll; a seventh row (Music shown) drops Vibration
+	Gap = 8, -- px: between cards, and between the parts of a card
+	PadX = 8, -- px: inside a card, left and right
+	PadY = 6, -- px: inside a card, top and bottom (a 64 px card holds the 52 px plate)
+	Plate = 52, -- px: the Mute plate (icon over its word)
+	Step = 44, -- px: the minus and plus buttons
+	Pips = { count = 10, w = 10, h = 16, gap = 4 },
+	Switch = { w = 64, h = 44, knob = 34 },
+	SwitchIcon = 40, -- px: the picture at the left of a switch card
+	CameraPlate = 60, -- px: the camera card's label plate (icon over "Camera")
+	SegmentGap = 4, -- px: between the four camera pictures (one choice)
+	Picture = 24, -- px: a camera picture
+	LabelSize = 20,
+	CaptionSize = 16,
+	EntryW = 120, -- px: the Settings button in the How to Play title row
+	PipPopSeconds = 0.16,
+	KnobSeconds = 0.12,
 }
 
 return Config
