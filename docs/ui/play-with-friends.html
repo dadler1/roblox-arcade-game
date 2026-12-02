@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Play with friends: results card mockup (R-0082)</title>
+<style>
+:root{
+  /* approximations of VenuePalette / UI.Colors; the build reads the real tokens */
+  --ink:#0b0914; --wall:#1d1736; --trim:#2e2552; --violet:#503e82; --hud:#9a7bff;
+  --coral:#ff705c; --gold:#f2c14e; --golddeep:#c98f1c; --good:#5ac878; --ongood:#0a2814;
+  --badge:#c83240; --cream:#fff3dc; --mist:#b9b2d6; --sec:#6b53b3; --wood:#a0693a; --lime:#a8e05a; --pink:#ff5fa8;
+  --font:"Fredoka One","Fredoka","Baloo 2","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+  --body:"Gotham","Avenir Next","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#070610;color:var(--cream);font-family:var(--body);padding:16px}
+h1{font:700 22px var(--font);margin:0 0 4px}
+p.note{margin:0 0 12px;color:var(--mist);font-size:14px;max-width:900px}
+.bar{display:flex;gap:16px;align-items:center;margin-bottom:16px;font-size:14px}
+.bar label{display:flex;gap:6px;align-items:center}
+h2{font:700 16px var(--font);color:var(--mist);margin:24px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.cell{position:relative}
+.cap{font-size:13px;color:var(--mist);margin-bottom:4px}
+.wc{position:absolute;right:6px;bottom:6px;z-index:9;background:#000a;color:var(--cream);font:12px var(--body);padding:2px 6px;border-radius:6px}
+.frame{position:relative;overflow:hidden;background:radial-gradient(circle at 30% 20%,#2a1f55 0,#120d26 60%,#0b0914 100%);border:2px solid #000;zoom:var(--z,1)}
+.frame .roblox{position:absolute;left:0;top:0;right:0;height:58px;background:#000;opacity:.55}
+.frame .hudL{position:absolute;left:12px;top:70px;width:168px;height:44px;border-radius:999px;border:2px solid var(--gold);background:var(--ink);color:var(--gold);font:20px/40px var(--font);padding-left:48px}
+.safe{position:absolute;left:0;right:0;top:58px;bottom:0;display:flex;align-items:center;justify-content:center}
+.safe.short{justify-content:flex-end;padding-right:8px}
+.card{position:relative;background:var(--wall);border:3px solid var(--trim-c,var(--wood));border-radius:16px;padding:12px;display:flex;flex-direction:column;box-shadow:0 0 0 2px var(--ink),0 0 18px #0009;flex:none}
+.bulbs{position:absolute;left:12px;right:12px;top:3px;display:flex;justify-content:space-between;pointer-events:none}
+.bulbs i{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold)}
+.head{height:44px;display:flex;justify-content:space-between;align-items:center}
+.tab{background:var(--lime);color:#1b2a05;font:20px var(--font);padding:6px 20px;border:3px solid var(--ink);border-radius:12px;transform:rotate(-2deg);margin-left:-6px}
+.x{width:44px;height:44px;border-radius:50%;background:var(--badge);border:3px solid var(--ink);display:grid;place-items:center}
+.title{height:32px;margin-top:4px;text-align:center;font:26px/32px var(--font);color:var(--gold);text-shadow:0 2px 0 var(--ink),0 0 2px var(--ink)}
+.detail{height:22px;margin-top:4px;text-align:center;font:16px/22px var(--body);color:var(--cream)}
+.hero{height:72px;margin-top:8px;display:flex;justify-content:center;align-items:flex-start;gap:12px}
+.stub{width:200px;height:72px;border-radius:12px;border:3px solid var(--ink);background:linear-gradient(var(--gold),var(--golddeep));display:flex;align-items:center;justify-content:center;font:48px/1 var(--font);color:var(--cream);text-shadow:0 3px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink);position:relative}
+.stub:before,.stub:after{content:"";position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--wall);border:3px solid var(--ink)}
+.stub:before{left:-9px}.stub:after{right:-9px}
+.meter{width:96px;height:72px;position:relative}
+.meter svg{position:absolute;left:0;top:0}
+.tag{position:absolute;left:0;bottom:0;width:96px;height:24px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);font:16px/20px var(--font);text-align:center;color:var(--cream);display:flex;justify-content:center;align-items:center;gap:4px}
+.nline{height:20px;margin-top:4px;text-align:center;font:16px/20px var(--body);color:var(--mist)}
+.btns{margin-top:16px;height:48px;display:flex;justify-content:center;gap:16px;position:relative}
+.btns.two{margin-top:8px}
+.btn{position:relative;height:48px;border-radius:16px;border:3px solid var(--ink);font:22px/1 var(--font);color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;user-select:none;
+  text-shadow:0 2px 0 var(--ink),1px 0 0 var(--ink),-1px 0 0 var(--ink),0 -1px 0 var(--ink);padding:0 10px;transition:transform .08s,opacity .15s,background .15s;flex:none;white-space:nowrap}
+.btn:before{content:"";position:absolute;inset:3px;border-radius:11px;border:2px solid #fff6;pointer-events:none}
+.btn:after{content:"";position:absolute;left:8px;right:8px;top:4px;height:12px;border-radius:8px;background:linear-gradient(#fff7,#fff0);pointer-events:none}
+.btn.primary{background:linear-gradient(#ff8f7c,var(--coral));box-shadow:0 4px 0 #b2463a}
+.btn.secondary,.btn.waiting{background:linear-gradient(#8670d0,var(--sec));box-shadow:0 4px 0 #3c2d78}
+.btn.rest{opacity:.55;box-shadow:none;cursor:default}
+.btn:active{transform:scale(.94)}
+.btn.twoP{width:240px;padding-right:50px}
+.chip{position:absolute;right:8px;top:50%;margin-top:-16px;width:32px;height:32px}
+.chip.pop{animation:pop .25s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:scale(.7)}to{transform:scale(1)}}
+.spin{animation:rot 1s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.reduced .spin,.reduced .chip.pop,.reduced .btn{animation:none;transition:none}
+@media (prefers-reduced-motion:reduce){.spin,.chip.pop{animation:none}.btn{transition:none}}
+.legend{font-size:13px;color:var(--mist);max-width:860px;margin-top:16px}
+</style>
+</head>
+<body>
+<h1>Play with friends: the results card (R-0082)</h1>
+<p class="note">Mockup of docs/ui/play-with-friends.md. Frames are exact device pixels (the zoom control only changes viewing). The top 58 px of each frame is the Roblox bar, so the usable height is 323 / 720 / 974. Tap Play again together to see waiting, tap Invite to see it rest, tap Leave to see the card fall back to Done. Each frame shows its word count.</p>
+<div class="bar">
+  <label>Zoom <input id="zoom" type="range" min="0.4" max="1" step="0.05" value="1"></label>
+  <label><input id="rm" type="checkbox"> Reduced motion</label>
+</div>
+<div id="out"></div>
+<p class="legend">Art notes: the gold ticket stub and Spin! ring are the unchanged hero. New parts: the partner chip inside the coral button (hollow dashed ring when offered, lit face with a green tick sticker when the partner is ready), the violet waiting face (no coral, no timer), and the drawn Invite sticker (head, shoulders, bold plus). Colours are CSS approximations of the palette tokens.</p>
+
+<script>
+const ICON = {
+  invite: (s)=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20"><g fill="#fff" stroke="#0b0914" stroke-width="1.6" stroke-linejoin="round"><circle cx="8" cy="6.2" r="3.6"/><path d="M1.6 17.4c0-3.8 2.8-6 6.4-6s6.4 2.2 6.4 6z"/></g><path d="M15 4.6h2.2v2.4h2.2v2.2h-2.2v2.4H15V9.2h-2.2V7H15z" fill="#ffd34d" stroke="#0b0914" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
+  tick: (s)=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#5ac878" stroke="#0b0914" stroke-width="2"/><path d="M5.2 10.4l3.2 3.2 6-6.6" fill="none" stroke="#0b0914" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 10.4l3.2 3.2 6-6.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  spinner: (s)=>`<svg class="spin" width="${s}" height="${s}" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="#0b0914" stroke-width="5" opacity=".9"/><path d="M10 3a7 7 0 0 1 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
+  x: (s)=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="#0b0914" stroke-width="5.4" stroke-linecap="round"/><path d="M5 5l10 10M15 5L5 15" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>`,
+  ticket: (s)=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20"><rect x="2" y="5" width="16" height="10" rx="2" fill="#f2c14e" stroke="#0b0914" stroke-width="1.6"/></svg>`,
+  wheel: ()=>{
+    let d='';
+    for(let i=0;i<10;i++){const a=-90+i*36,r=24,x=48+r*Math.cos(a*Math.PI/180),y=26+r*Math.sin(a*Math.PI/180);
+      d+=`<rect x="${x-2}" y="${y-4}" width="4" height="8" rx="2" transform="rotate(${a+90} ${x} ${y})" fill="${i<4?'#ff5fa8':'#2e2552'}"/>`;}
+    return `<svg width="96" height="72" viewBox="0 0 96 72"><circle cx="48" cy="26" r="15" fill="#ff5fa8" stroke="#0b0914" stroke-width="3"/><circle cx="48" cy="26" r="5" fill="#fff3dc" stroke="#0b0914" stroke-width="2"/>${d}</svg>`;
+  }
+};
+function chip(kind){
+  const face = kind==='ready' ? '#ffb27a' : '#6a5c9a';
+  const ring = kind==='ready' ? '#fff3dc' : '#b9b2d6';
+  const dash = kind==='ready' ? '' : 'stroke-dasharray="3 3"';
+  const tick = kind==='ready' ? `<span style="position:absolute;right:-6px;bottom:-5px;transform:rotate(6deg)">${ICON.tick(16)}</span>` : '';
+  const op = kind==='ghost' ? 0.55 : 1;
+  return `<span class="chip ${kind==='ready'?'pop':''}" style="opacity:${op}"><svg width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#0b0914" stroke="${ring}" stroke-width="2.5" ${dash}/><circle cx="16" cy="13" r="5" fill="${face}"/><path d="M6 26c1-5 5-7 10-7s9 2 10 7a14 14 0 0 1-20 0z" fill="${face}"/></svg>${tick}</span>`;
+}
+const DEV = {
+  L:{w:750,h:381,card:550,short:true},
+  P:{w:401,h:778,card:385,short:false},
+  T:{w:1375,h:1032,card:560,short:false}
+};
+function btn(cls,w,inner,act){return `<div class="btn ${cls}" style="width:${w}px" ${act?'data-act="'+act+'"':''}>${inner}</div>`}
+function render(s,dev){
+  const D=DEV[dev], narrow=dev==='P';
+  let row1='',row2='';
+  const inviteBtn = s.invite ? btn('secondary '+(s.rest?'rest':''),120,`${ICON.invite(24)}<span class="w">Invite</span>`,'invite') : '';
+  if(s.mode==='two'){
+    const label = s.waiting ? 'Waiting for Sam' : 'Play again together';
+    const ic = s.waiting ? ICON.spinner(24) : '';
+    const play = `<div class="btn ${s.waiting?'waiting':'primary'} twoP" style="font-size:${s.waiting?'20px':'19px'}" data-act="play">${ic}<span class="w">${label}</span>${chip(s.chip)}</div>`;
+    const leave = btn('secondary',120,`<span class="w">Leave</span>`,'leave');
+    if(narrow){row1=play;row2=leave+inviteBtn}else{row1=play+leave+inviteBtn}
+  } else if(s.mode==='solo'){
+    row1=btn('primary',170,`<span class="w">Again</span>`)+btn('secondary',170,`<span class="w">Leave</span>`);
+    if(s.invite){ if(narrow) row2=inviteBtn; else row1+=inviteBtn }
+  } else {
+    row1=btn('primary',170,`<span class="w">Done</span>`);
+    if(s.invite){ if(narrow) row2=inviteBtn; else row1+=inviteBtn }
+  }
+  const rows = `<div class="btns">${row1}</div>` + (row2?`<div class="btns two">${row2}</div>`:'');
+  const solo = s.mode==='solo';
+  const trim = solo ? '#ff5fa8' : '#a0693a';
+  const bulbs = '<div class="bulbs">'+Array.from({length:10},()=>'<i></i>').join('')+'</div>';
+  return `<div class="cell"><div class="cap">${s.cap}</div>
+  <div class="frame" style="width:${D.w}px;height:${D.h}px"><div class="roblox"></div><div class="hudL">520</div>
+  <div class="safe ${D.short?'short':''}"><div class="card" style="width:${D.card}px;--trim-c:${trim}">${bulbs}
+    <div class="head"><div class="tab w">${solo?'Snake':'Checkers'}</div><div class="x">${ICON.x(22)}</div></div>
+    <div class="title w">${solo?'New best!':'You win!'}</div><div class="detail w">${solo?'Score 120':'Checkers with Sam'}</div>
+    <div class="hero"><div class="stub">+6</div><div class="meter">${ICON.wheel()}<div class="tag">${ICON.ticket(16)}<span class="w">Earn 44</span></div></div></div>
+    <div class="nline w">${solo?'Daily tickets: 30 left':'Great match!'}</div>
+    ${rows}</div></div>
+  <div class="wc"></div></div></div>`;
+}
+const FRAMES = [
+  {h:'Phone landscape 750x381 (binding layout)'},
+  {dev:'L',cap:'1. Solo, Invite allowed (Again + Leave + Invite)',s:{mode:'solo',invite:true}},
+  {dev:'L',cap:'2. Two humans, offered (partner ring empty)',s:{mode:'two',chip:'ghost',invite:true}},
+  {dev:'L',cap:'3. Partner is ready (face lit, tick)',s:{mode:'two',chip:'ready',invite:true}},
+  {dev:'L',cap:'4. I said yes, waiting (violet, no timer)',s:{mode:'two',chip:'wait',waiting:true,invite:true}},
+  {dev:'L',cap:'5. Invite resting (dimmed, no number)',s:{mode:'two',chip:'ghost',invite:true,rest:true}},
+  {dev:'L',cap:'6. Vote ended: back to Done (Invite stays)',s:{mode:'done',invite:true}},
+  {dev:'L',cap:"7. Invite not allowed: today's card, no Invite",s:{mode:'solo',invite:false}},
+  {h:'Phone portrait 401x778 (Invite on its own row)'},
+  {dev:'P',cap:'8. Two humans, offered',s:{mode:'two',chip:'ghost',invite:true}},
+  {dev:'P',cap:'9. Waiting',s:{mode:'two',chip:'wait',waiting:true,invite:true}},
+  {dev:'P',cap:'10. Solo',s:{mode:'solo',invite:true}},
+  {h:'Tablet 1375x1032'},
+  {dev:'T',cap:'11. Two humans, partner ready',s:{mode:'two',chip:'ready',invite:true}}
+];
+const out=document.getElementById('out');
+let cur=null;
+function count(cell){
+  let n=0;cell.querySelectorAll('.w').forEach(e=>{n+=e.textContent.trim().split(/\s+/).filter(Boolean).length});
+  cell.querySelector('.wc').textContent=n+' words on the card (names and numbers included, so an upper bound; limit 20)';
+}
+function mount(f,place){
+  const wrap=document.createElement('div');wrap.innerHTML=render({...f.s,cap:f.cap},f.dev);
+  const cell=wrap.firstElementChild;
+  place(cell);
+  count(cell);
+  cell.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>{
+    const a=b.dataset.act,s=f.s;
+    if(a==='play'&&s.mode==='two'){s.waiting=!s.waiting;s.chip=s.waiting?'wait':'ghost';}
+    if(a==='invite'&&!s.rest){s.rest=true;}
+    if(a==='leave'){s.mode='done';s.waiting=false;}
+    mount(f,n=>cell.replaceWith(n));
+  }));
+}
+FRAMES.forEach(f=>{
+  if(f.h){const h=document.createElement('h2');h.textContent=f.h;out.appendChild(h);cur=document.createElement('div');cur.className='row';out.appendChild(cur);return}
+  mount(f,n=>cur.appendChild(n));
+});
+document.getElementById('zoom').addEventListener('input',e=>document.documentElement.style.setProperty('--z',e.target.value));
+document.getElementById('rm').addEventListener('change',e=>document.body.classList.toggle('reduced',e.target.checked));
+</script>
+</body>
+</html>

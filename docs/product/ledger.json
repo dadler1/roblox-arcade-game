@@ -1499,7 +1499,8 @@
         "fix-earned-card-over-battles",
         "fix-fizz-float-pool-tile",
         "dev-fill-arcade-pool",
-        "tiny-sim-147-pets"
+        "tiny-sim-147-pets",
+        "fair-claws"
       ],
       "supporting": [
         "docs/reviews/economy-funnel-2026-11-13.md"
@@ -2438,7 +2439,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P1 First claw sooner\"",
       "lane": "game-design",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "After the first match, a hint points the new player to the claw",
@@ -2449,7 +2450,9 @@
           "check": "economy simulator new-player profile"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "first-claw-sooner"
+      ],
       "supporting": [
         "docs/reviews/audit-2026-12-02-summary.md",
         "docs/reviews/audit-2026-12-02-features.md"
@@ -2464,7 +2467,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P2 New games in quests\"",
       "lane": "game-design",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "Fizz Float, Mole Mallet, Bottle Splash, Snack Tray Tilt and Tower Stack give Mastery XP",
@@ -2479,7 +2482,9 @@
           "check": "bestscores spec"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "new-games-mastery-quests"
+      ],
       "supporting": [
         "docs/reviews/audit-2026-12-02-summary.md",
         "docs/reviews/audit-2026-12-02-features.md",
@@ -2495,14 +2500,16 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P3 Bot partner at once\"",
       "lane": "game-design",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "A solo player at a co-op cabinet can start with the bot partner at once, with no 20 s wait",
           "check": "coop spec; Studio solo start"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "coop-bot-at-once"
+      ],
       "supporting": [
         "docs/reviews/audit-2026-12-02-summary.md",
         "docs/reviews/audit-2026-12-02-features.md"
@@ -2517,7 +2524,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P4 Readable text\"",
       "lane": "ui",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "Pet Book card text and long pet names are not cut at 750x381",
@@ -2536,7 +2543,9 @@
           "check": "measure-ui.luau at 750x381"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "readable-text"
+      ],
       "supporting": [
         "docs/reviews/audit-2026-12-02-summary.md",
         "docs/reviews/audit-2026-12-02-ui.md"
@@ -2551,7 +2560,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P5 Sound pack\"",
       "lane": "ui",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "8 to 10 new sounds from Pro Sound Effects or Daily Sounds, ids approved by Daniel",
@@ -2570,7 +2579,9 @@
           "check": "Sfx spec"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "sound-pack"
+      ],
       "supporting": [
         "docs/reviews/audit-2026-12-02-summary.md",
         "docs/reviews/audit-2026-12-02-feel.md"
@@ -2585,7 +2596,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P6 Hit feel and haptics\"",
       "lane": "ui",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "The arcade games use one shared hit punch: small shake, squash and a short pause on a big hit",
@@ -2596,7 +2607,9 @@
           "check": "Studio device check"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "hit-feel-haptics"
+      ],
       "supporting": [
         "docs/reviews/audit-2026-12-02-summary.md",
         "docs/reviews/audit-2026-12-02-feel.md"
@@ -2611,7 +2624,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P8 Play with friends\"",
       "lane": "game-design",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "After results, a player can invite a friend to the game",
@@ -2622,7 +2635,9 @@
           "check": "stations spec; L5 two-player check"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "play-with-friends"
+      ],
       "supporting": [
         "docs/reviews/audit-2026-12-02-summary.md",
         "docs/reviews/audit-2026-12-02-features.md",
@@ -2638,7 +2653,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P9 Settings panel\"",
       "lane": "ui",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "A settings panel sets music, sound and ambience volume through SoundGroups",
@@ -2653,7 +2668,9 @@
           "check": "profileschema spec"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "settings-panel"
+      ],
       "supporting": [
         "docs/reviews/audit-2026-12-02-summary.md",
         "docs/reviews/audit-2026-12-02-ui.md",
@@ -2669,7 +2686,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 10 session local_a12db816). Audit proposal P10 in docs/reviews/audit-2026-12-02-summary.md: \"Pet Book goals: set milestones with ticket rewards between pet 5 and the first Epic\"",
       "lane": "economy",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "The Pet Book has set milestones by pets owned (proposal: 10, 25, 50 and 100 pets) with a one-time ticket reward each, claimed in the Pet Book; never at 147 and no 'you are behind' copy",
@@ -2685,7 +2702,8 @@
         }
       ],
       "tickets": [
-        "tiny-sim-147-pets"
+        "tiny-sim-147-pets",
+        "pet-book-milestones"
       ],
       "supporting": [
         "docs/reviews/audit-2026-12-02-summary.md",
@@ -3246,6 +3264,76 @@
         "R-0048"
       ],
       "notes": "Tiny-fix lane (PO 10). Sonnet builder, tests only. Needed before P7 and P10."
+    },
+    "first-claw-sooner": {
+      "pack": "docs/cards/first-claw-sooner.md",
+      "requirements": [
+        "R-0076"
+      ],
+      "notes": "Audit wave (PO 10). Risk high, Opus review."
+    },
+    "readable-text": {
+      "pack": "docs/cards/readable-text.md",
+      "requirements": [
+        "R-0079"
+      ],
+      "notes": "Audit wave (PO 10). Sonnet builder and review."
+    },
+    "new-games-mastery-quests": {
+      "pack": "docs/cards/new-games-mastery-quests.md",
+      "requirements": [
+        "R-0077"
+      ],
+      "notes": "Audit wave (PO 10). Sonnet builder and review."
+    },
+    "coop-bot-at-once": {
+      "pack": "docs/cards/coop-bot-at-once.md",
+      "requirements": [
+        "R-0078"
+      ],
+      "notes": "Audit wave (PO 10). Risk high, Opus review."
+    },
+    "sound-pack": {
+      "pack": "docs/cards/sound-pack.md",
+      "requirements": [
+        "R-0080"
+      ],
+      "notes": "Audit wave (PO 10). Sonnet builder and review."
+    },
+    "hit-feel-haptics": {
+      "pack": "docs/cards/hit-feel-haptics.md",
+      "requirements": [
+        "R-0081"
+      ],
+      "notes": "Audit wave (PO 10). Sonnet builder and review."
+    },
+    "settings-panel": {
+      "pack": "docs/cards/settings-panel.md",
+      "requirements": [
+        "R-0083"
+      ],
+      "notes": "Audit wave (PO 10). Risk high, Opus review."
+    },
+    "play-with-friends": {
+      "pack": "docs/cards/play-with-friends.md",
+      "requirements": [
+        "R-0082"
+      ],
+      "notes": "Audit wave (PO 10). Risk high, Opus review."
+    },
+    "fair-claws": {
+      "pack": "docs/cards/fair-claws.md",
+      "requirements": [
+        "R-0048"
+      ],
+      "notes": "Audit wave (PO 10). Risk high, Opus review."
+    },
+    "pet-book-milestones": {
+      "pack": "docs/cards/pet-book-milestones.md",
+      "requirements": [
+        "R-0084"
+      ],
+      "notes": "Audit wave (PO 10). Risk high, Opus review."
     }
   }
 }

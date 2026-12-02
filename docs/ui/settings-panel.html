@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings panel mockup (R-0083)</title>
+<style>
+:root{--ink:#0b0914;--wall:#1a1430;--trim:#2c2446;--mist:#aaa4c8;--cream:#f6efe0;--coral:#ff705c;--coraldeep:#c8484c;--purple:#a064ff;--purpledeep:#6a3cc4;--good:#5ac878;--bad:#e65050;--gold:#ffc440;--outline:#0b0914;
+--font:"Fredoka One","Fredoka","Baloo 2","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;--body:"Gotham","Segoe UI","Trebuchet MS",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#07060d;color:var(--cream);font-family:var(--body);padding:16px}
+h1{font:20px var(--font);margin:0 0 8px} p.note{color:var(--mist);font-size:14px;margin:0 0 12px;max-width:900px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.bar button{font:16px var(--font);background:var(--trim);color:var(--cream);border:2px solid var(--outline);border-radius:12px;padding:8px 12px;cursor:pointer}
+.bar button.on{background:var(--coral);color:var(--ink)}
+.frames{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.cap{font:14px var(--body);color:var(--mist);margin-top:16px}
+.dev{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 30%,#2a1d52 0,#120d26 60%,#07060d 100%);border:2px solid #3a3160;border-radius:6px}
+.dev:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(160,100,255,.06) 0 2px,transparent 2px 48px),repeating-linear-gradient(0deg,rgba(255,112,92,.05) 0 2px,transparent 2px 48px)}
+.inset{position:absolute;left:0;right:0;top:0;height:58px;background:rgba(0,0,0,.55);color:var(--mist);font:12px var(--body);display:flex;align-items:center;padding-left:8px}
+.area{position:absolute;left:0;right:0;top:58px;bottom:0;display:flex;align-items:center;justify-content:center}
+.wc{position:absolute;right:6px;top:4px;font:12px var(--body);color:var(--gold);z-index:5}
+.panel{position:relative;background:linear-gradient(180deg,#241b44,var(--wall));border:3px solid var(--outline);border-radius:16px;box-shadow:0 0 0 2px var(--purple),0 0 24px rgba(160,100,255,.45);padding:12px;display:flex;flex-direction:column;gap:8px}
+.title{height:44px;display:flex;align-items:center;gap:8px;position:relative}
+.tab{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 8px;background:linear-gradient(180deg,#b784ff,var(--purpledeep));border:3px solid var(--outline);border-radius:12px;font:26px var(--font);color:#fff;text-shadow:-2px 0 var(--outline),2px 0 var(--outline),0 -2px var(--outline),0 2px var(--outline);transform:rotate(-2deg);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.35)}
+.tab svg{width:28px;height:28px}
+.x{margin-left:auto;width:44px;height:44px;border-radius:999px;background:linear-gradient(180deg,#ff7a7a,var(--bad));border:3px solid var(--outline);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.x svg{width:24px;height:24px}
+.grid{display:grid;gap:8px}
+.card{position:relative;background:linear-gradient(180deg,#3a2f60,var(--trim));border:3px solid var(--outline);border-radius:12px;display:flex;align-items:center;padding:0 8px;gap:8px;min-width:0;box-shadow:inset 0 2px 0 rgba(255,255,255,.12)}
+.card.span{grid-column:1/-1;justify-content:center;gap:16px}
+.card.span .lab{flex:none}
+.card.locked{border-color:var(--mist)}
+.lab{display:flex;flex-direction:column;justify-content:center;min-width:0;flex:1;gap:4px}
+.lab b{font:20px/1 var(--font);color:var(--cream);white-space:nowrap}
+.lab i{font:normal 16px/1 var(--body);color:var(--mist);white-space:nowrap}
+.mute{flex:none;width:52px;height:52px;border-radius:12px;border:3px solid var(--outline);background:linear-gradient(180deg,#8a6bd8,var(--purpledeep));color:#fff;font:16px/1 var(--font);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:0;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.3);transition:transform .08s}
+.mute svg{width:24px;height:24px}
+.mute.m{background:linear-gradient(180deg,#5b5470,#3c3650);color:var(--mist)}
+.mute.m svg{opacity:.55}
+.pips{display:flex;gap:4px;height:16px}
+.pip{width:10px;height:16px;border-radius:4px;border:2px solid var(--outline);background:#171230}
+.pip.f{background:linear-gradient(180deg,#c9a6ff,var(--purple));box-shadow:inset 0 2px 0 rgba(255,255,255,.4)}
+.pips.m .pip.f{background:#3c3650;box-shadow:none}
+.step{flex:none;width:44px;height:44px;border-radius:12px;border:3px solid var(--outline);background:linear-gradient(180deg,#5a4c8a,#3a2f60);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.25);transition:transform .08s}
+.step svg{width:22px;height:22px}
+.step[disabled]{opacity:.45;cursor:default}
+.mute:active,.step:active:not([disabled]),.seg:active,.sw:active,.x:active,.open:active{transform:scale(.94)}
+.plate{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:16px/1 var(--font);color:var(--cream);width:60px}
+.plate svg{width:28px;height:28px}
+.segs{display:flex;gap:4px;flex:1;min-width:0}
+.seg{flex:1;height:52px;border-radius:12px;border:3px solid var(--outline);background:linear-gradient(180deg,#4a3d78,#2f2650);color:var(--cream);font:16px/1 var(--font);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:0;min-width:0;transition:transform .08s}
+.seg svg{width:28px;height:24px}
+.seg.sel{background:linear-gradient(180deg,#ff9a86,var(--coral));color:var(--ink);box-shadow:inset 0 -4px 0 var(--coraldeep)}
+.sw{flex:none;width:64px;height:44px;border-radius:999px;border:3px solid var(--outline);background:#171230;position:relative;cursor:pointer;padding:0;transition:background .12s,transform .08s}
+.sw.on{background:linear-gradient(180deg,#8be8a2,var(--good))}
+.knob{position:absolute;top:1px;left:2px;width:34px;height:34px;border-radius:999px;border:3px solid var(--outline);background:linear-gradient(180deg,#fff,#d9d2ec);display:flex;align-items:center;justify-content:center;transition:left .12s}
+.sw.on .knob{left:20px}
+.knob svg{width:18px;height:18px}
+.sw.lk{opacity:.85;cursor:not-allowed}
+.icoplate{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+.icoplate svg{width:36px;height:36px}
+.open{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:16px;border:3px solid var(--outline);background:linear-gradient(180deg,#5a4c8a,#3a2f60);color:var(--cream);font:20px var(--font);cursor:pointer;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.25);transition:transform .08s}
+.open svg{width:24px;height:24px}
+.sample{position:absolute;right:8px;top:-2px;font:12px var(--body);color:var(--gold);opacity:0;pointer-events:none}
+.sample.go{animation:smp .6s}
+@keyframes smp{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-10px)}}
+.pip.pop{animation:pop .16s}
+@keyframes pop{50%{transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.pip.pop,.sample.go{animation:none}.mute,.step,.seg,.sw,.x,.knob,.open{transition:none}.mute:active,.step:active,.seg:active,.sw:active,.x:active,.open:active{transform:none}}
+.calm *{transition:none!important;animation:none!important}
+.entry{margin-top:24px;max-width:700px}
+</style></head><body>
+<h1>Settings panel (R-0083): mockup</h1>
+<p class="note">Three devices, one state switcher. Taps work: + and - change a row and pop a pip, the speaker plate mutes, camera pictures pick a style, switches slide. The Roblox lock state cannot be changed (the reason line stays). The last button stops every transition, like the real calm switch. The word count is in each frame corner (numbers excluded).</p>
+<div class="bar" id="bar"></div>
+<div class="frames" id="frames"></div>
+<div class="entry"><div class="cap">Entry: the How to Play window title row gains one Settings button (44 px high) left of the X (portrait width shown)</div>
+<div class="panel" style="width:369px"><div class="title"><div class="tab" style="font-size:20px;padding-right:12px">How to Play</div><button class="open" style="margin-left:auto" id="entry"><span id="gearHere" style="display:flex"></span>Settings</button><button class="x" id="xe" style="margin-left:0"></button></div>
+<div style="height:48px;border:3px dashed #4a3d78;border-radius:12px;color:var(--mist);font:16px var(--body);display:flex;align-items:center;justify-content:center">game tiles as today</div></div></div>
+
+<script>
+function svg(body){return `<svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`}
+const O='stroke="#0b0914" stroke-width="1.6"';
+const ICON={
+gear:c=>svg(`<g ${O} fill="${c||'#ffc440'}"><path d="M8.4 1.5h3.2l.5 2.2 1.6.8 2-1.1 2.2 2.2-1.1 2 .8 1.6 2.2.5v3.2l-2.2.5-.8 1.6 1.1 2-2.2 2.2-2-1.1-1.6.8-.5 2.2H8.4l-.5-2.2-1.6-.8-2 1.1-2.2-2.2 1.1-2-.8-1.6-2.2-.5V8.4l2.2-.5.8-1.6-1.1-2 2.2-2.2 2 1.1 1.6-.8z" transform="translate(1 1) scale(.9)"/><circle cx="10" cy="10" r="2.8" fill="#2c2446"/></g>`),
+note:c=>svg(`<g ${O} fill="${c||'#ff5cb0'}"><path d="M7 3.5l9-2v11.5a3 3 0 1 1-2-2.8V5.2l-5 1.1V15a3 3 0 1 1-2-2.8z"/></g>`),
+speaker:c=>svg(`<g ${O} fill="${c||'#fff'}"><path d="M2 7.5h3.5L10 3.5v13l-4.5-4H2z"/></g><path d="M13 7a4 4 0 0 1 0 6M15.5 4.5a8 8 0 0 1 0 11" fill="none" stroke="#0b0914" stroke-width="4"/><path d="M13 7a4 4 0 0 1 0 6M15.5 4.5a8 8 0 0 1 0 11" fill="none" stroke="#fff" stroke-width="2"/>`),
+wave:c=>svg(`<path d="M1.5 10c2-6 4-6 6 0s4 6 6 0 3-4 5-1" fill="none" stroke="#0b0914" stroke-width="5.2"/><path d="M1.5 10c2-6 4-6 6 0s4 6 6 0 3-4 5-1" fill="none" stroke="${c||'#fff'}" stroke-width="2.6"/>`),
+eyeOff:c=>svg(`<g ${O} fill="${c||'#fff'}"><path d="M1.5 10C4 5.5 7 4 10 4s6 1.5 8.5 6c-2.5 4.5-5.5 6-8.5 6s-6-1.5-8.5-6z"/><circle cx="10" cy="10" r="2.6" fill="#2c2446"/></g><path d="M3 17L17 3" stroke="#0b0914" stroke-width="4.4"/><path d="M3 17L17 3" stroke="#ff7a7a" stroke-width="2.2"/>`),
+camera:(c,extra)=>svg(`<g ${O} fill="${c||'#fff'}"><path d="M2 6h3.4l1.2-2h6.8l1.2 2H18v10H2z"/><circle cx="10" cy="11" r="3.2" fill="#2c2446"/></g>${extra||''}`),
+cam_auto:()=>ICON.camera('#fff','<path d="M4 2.6a8 8 0 0 1 12 0" fill="none" stroke="#5ac878" stroke-width="2.2"/>'),
+cam_full:()=>ICON.camera('#fff','<path d="M1 8l1.6 1.4L1 10.8l1.6 1.4M19 8l-1.6 1.4 1.6 1.4-1.6 1.4" fill="none" stroke="#ffc440" stroke-width="1.6"/>'),
+cam_calm:()=>ICON.camera('#fff','<path d="M3 18.6h14" stroke="#7fd8ff" stroke-width="2.2"/>'),
+cam_off:()=>ICON.camera('#d9d2ec','<path d="M3 17L17 3" stroke="#0b0914" stroke-width="4.4"/><path d="M3 17L17 3" stroke="#ff7a7a" stroke-width="2.2"/>'),
+minus:()=>svg(`<path d="M4 10h12" stroke="#0b0914" stroke-width="6.4"/><path d="M4 10h12" stroke="#fff" stroke-width="3.4"/>`),
+plus:()=>svg(`<path d="M4 10h12M10 4v12" stroke="#0b0914" stroke-width="6.4"/><path d="M4 10h12M10 4v12" stroke="#fff" stroke-width="3.4"/>`),
+close:()=>svg(`<path d="M4.5 4.5l11 11M15.5 4.5l-11 11" stroke="#0b0914" stroke-width="6"/><path d="M4.5 4.5l11 11M15.5 4.5l-11 11" stroke="#fff" stroke-width="3"/>`),
+tick:()=>svg(`<path d="M3.5 10.5l4.5 4.5 8.5-9.5" fill="none" stroke="#0b0914" stroke-width="5.4"/><path d="M3.5 10.5l4.5 4.5 8.5-9.5" fill="none" stroke="#5ac878" stroke-width="2.8"/>`),
+cross:()=>svg(`<path d="M5 5l10 10M15 5L5 15" stroke="#0b0914" stroke-width="5.4"/><path d="M5 5l10 10M15 5L5 15" stroke="#8a84a8" stroke-width="2.8"/>`),
+lock:()=>svg(`<g ${O} fill="#ffc440"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" fill="none" stroke-width="2.6"/></g>`)
+};
+const DEV={
+ L:{name:"Phone landscape 750x381 (323 usable)",w:750,h:381,cols:2,card:64,pw:690},
+ P:{name:"Phone portrait 401x778 (720 usable)",w:401,h:778,cols:1,card:72,pw:369},
+ T:{name:"Tablet 1375x1032 (974 usable)",w:1375,h:1032,cols:2,card:88,pw:760}};
+const S={};
+const PRESET={
+ default:()=>Object.assign(S,{vol:{music:7,fx:5,amb:6},mute:{music:false,fx:false,amb:false},calm:false,locked:false,cam:"auto",aura:false,showMusic:true}),
+ muted:()=>{PRESET.default();S.mute.fx=true;S.vol.amb=0},
+ locked:()=>{PRESET.default();S.calm=true;S.locked=true;S.cam="calm"},
+ aura:()=>{PRESET.default();S.aura=true},
+ nomusic:()=>{PRESET.default();S.showMusic=false}};
+let calmUI=false;
+function sw(key,icon,label,on,locked){return `<div class="card${locked?' locked':''}"><div class="icoplate">${icon}</div><div class="lab"><b>${label}</b>${locked?'<i>Set by Roblox</i>':''}</div><button class="sw${on?' on':''}${locked?' lk':''}" aria-label="${label}" data-sw="${key}"><span class="knob">${locked?ICON.lock():on?ICON.tick():ICON.cross()}</span></button></div>`}
+function volRow(k,label,icon){const v=S.vol[k],m=S.mute[k];let p='';for(let i=0;i<10;i++)p+=`<span class="pip${i<v?' f':''}"></span>`;
+ return `<div class="card" data-k="${k}"><button class="mute${m?' m':''}" data-mute="${k}">${icon}<span>${m?'Muted':'Mute'}</span></button><div class="lab"><b>${label}</b><div class="pips${m?' m':''}">${p}</div></div><button class="step" data-step="${k}:-1" ${v<=0?'disabled':''} aria-label="Quieter">${ICON.minus()}</button><button class="step" data-step="${k}:1" ${v>=10?'disabled':''} aria-label="Louder">${ICON.plus()}</button><span class="sample"> </span></div>`}
+function camRow(){const o=[["auto","Auto"],["full","Full"],["calm","Calm"],["off","Off"]];
+ return `<div class="card"><div class="plate">${ICON.camera('#fff')}<span>Camera</span></div><div class="segs">${o.map(([id,t])=>`<button class="seg${S.cam===id?' sel':''}" data-cam="${id}">${ICON['cam_'+id]()}<span>${t}</span></button>`).join('')}</div></div>`}
+function build(d){const cfg=DEV[d];let cards=[];
+ if(S.showMusic)cards.push(volRow('music','Music',ICON.note('#fff')));
+ cards.push(volRow('fx','Effects',ICON.speaker()));cards.push(volRow('amb','Ambience',ICON.wave()));
+ cards.push(sw('calm',ICON.wave('#7fd8ff'),'Calm motion',S.calm,S.locked));
+ cards.push(camRow());
+ cards.push(sw('aura',ICON.eyeOff(),'Hide aura',S.aura,false));
+ const wrap=document.createElement('div');wrap.className='grid';wrap.style.cssText=`grid-template-columns:repeat(${cfg.cols},1fr);grid-auto-rows:${cfg.card}px`;wrap.innerHTML=cards.join('');
+ if(cfg.cols===2&&cards.length%2===1)wrap.lastElementChild.classList.add('span');
+ return wrap}
+function render(){const root=document.getElementById('frames');root.innerHTML='';
+ for(const d of ['L','P','T']){const c=DEV[d];
+  const cap=document.createElement('div');cap.className='cap';root.appendChild(cap);
+  const dev=document.createElement('div');dev.className='dev'+(calmUI?' calm':'');dev.style.cssText=`width:${c.w}px;height:${c.h}px`;
+  dev.innerHTML=`<div class="inset">Roblox top bar (safe area inset)</div><div class="wc"></div>`;
+  const area=document.createElement('div');area.className='area';
+  const panel=document.createElement('div');panel.className='panel';panel.style.width=c.pw+'px';
+  panel.innerHTML=`<div class="title"><div class="tab">${ICON.gear()}Settings</div><button class="x" aria-label="Close">${ICON.close()}</button></div>`;
+  panel.appendChild(build(d));area.appendChild(panel);dev.appendChild(area);root.appendChild(dev);
+  const words=panel.innerText.replace(/\d+/g,' ').trim().split(/\s+/).filter(Boolean).length;
+  dev.querySelector('.wc').textContent=words+' words';
+  cap.textContent=c.name+' - panel '+c.pw+'x'+Math.round(panel.getBoundingClientRect().height);
+ }
+ bind()}
+function bind(){
+ document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const [k,dl]=b.dataset.step.split(':');S.vol[k]=Math.max(0,Math.min(10,S.vol[k]+ +dl));if(S.mute[k]&&+dl>0)S.mute[k]=false;render();flash(k)});
+ document.querySelectorAll('[data-mute]').forEach(b=>b.onclick=()=>{S.mute[b.dataset.mute]=!S.mute[b.dataset.mute];render()});
+ document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{S.cam=b.dataset.cam;render()});
+ document.querySelectorAll('button.sw').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;if(k==='calm'){if(S.locked)return;S.calm=!S.calm}else S.aura=!S.aura;render()});
+}
+function flash(k){if(calmUI||matchMedia('(prefers-reduced-motion:reduce)').matches)return;document.querySelectorAll(`[data-k="${k}"]`).forEach(c=>{const f=c.querySelectorAll('.pip.f');if(f.length)f[f.length-1].classList.add('pop');const s=c.querySelector('.sample');s.textContent='sample';s.classList.add('go')})}
+const bar=document.getElementById('bar');
+[["default","Default"],["muted","Muted row and Ambience at 0"],["locked","Roblox reduced motion lock"],["aura","Hide aura on"],["nomusic","Music row hidden"]].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{PRESET[k]();[...bar.children].forEach(x=>x.classList.remove('on'));b.classList.add('on');render()};bar.appendChild(b)});
+const cb=document.createElement('button');cb.textContent="Calm motion (no transitions): off";cb.onclick=()=>{calmUI=!calmUI;cb.textContent="Calm motion (no transitions): "+(calmUI?"on":"off");render()};bar.appendChild(cb);
+bar.children[0].classList.add('on');PRESET.default();
+document.getElementById('gearHere').innerHTML=ICON.gear();document.getElementById('xe').innerHTML=ICON.close();
+render();
+</script></body></html>

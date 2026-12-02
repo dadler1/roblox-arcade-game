@@ -34,5 +34,5 @@ Also read (no change): confirm that `StationService` sends `MatchScore` for Bask
 |---|---|
 | Designed (this pack) | [x] PO 10, tiny-fix lane |
 | Approved by Daniel | [x] 2026-12-02, PO decision in the approved audit (summary "PO decisions") |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] b75973c (catalog 49/46/33/19, profile `newGames`) |
 | Verified by the verifier lane | [ ] |

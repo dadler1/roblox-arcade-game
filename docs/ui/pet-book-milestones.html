@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pet Book milestones mockup (R-0084)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* TOKEN PLAN (docs/ui/pet-book-milestones.md). Colour: Wall panel, Trim card and stub faces, Violet strokes, Ink outlines,
+   Pink = this window's trim, Cyan = progress toward the NEXT goal (pill meter and the next stub rim: one colour, one meaning),
+   Gold = tickets only (ticket icon and the reward number), Coral = the one go action (Claim), Good green = a claimed tick,
+   Badge red = the door "!". Type: one heavy rounded family at 16 / 20 / 26 (the Pet Book's own three sizes).
+   Layout: the four goals are a RACK of ticket stubs in the right column, aligned to the card rows (a stub is half a card row on
+   a phone held sideways and a whole row on a tablet); the header keeps the pill and its meter now points at the next goal. */
+:root{
+  --ink:#0b0914; --carpet:#120e22; --wall:#1a1430; --trim:#2c2446; --violet:#503e82;
+  --text:#f4f0fa; --mist:#aaa4c8; --coral:#ff705c; --pink:#ff78be; --cyan:#3ce6ff;
+  --good:#5ac878; --bad:#e65050; --secondary:#9a7bff; --gold:#ffc83c; --golddim:#c09a4a; --badge:#e8453c;
+  --common:#aab2bd; --rare:#409cff; --epic:#b05cff; --legendary:#ffb830;
+  --font:'Fredoka One','Fredoka','Baloo 2','Nunito','Arial Rounded MT Bold','Trebuchet MS',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#07050f;color:var(--text);font-family:var(--font);padding:24px;-webkit-font-smoothing:antialiased}
+h1{font-size:26px;margin-bottom:4px} h2{font-size:20px;margin:32px 0 8px;color:var(--mist)}
+.note{font-size:16px;color:var(--mist);max-width:980px;margin-bottom:8px;line-height:1.3}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.cap{font-size:16px;color:var(--mist);margin:0 0 6px;max-width:750px}
+body.only{padding:0}
+.frame{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#2a1a50 0%,#120e22 55%,#07050f 100%);flex:none}
+.frame .bar{position:absolute;left:0;top:0;right:0;height:58px;background:#0a0814;border-bottom:1px solid #1d1733}
+.frame .bar svg{position:absolute;left:12px;top:12px;width:34px;height:34px;opacity:.55}
+.frame .wc{position:absolute;right:6px;bottom:4px;font-size:12px;color:#7d77a3;z-index:60;pointer-events:none}
+.safe{position:absolute;left:0;right:0;bottom:0}
+.panel{position:absolute;background:var(--wall);border-radius:16px;
+  box-shadow:0 0 0 3px var(--ink),0 0 0 5px var(--pink),0 0 18px 5px rgba(255,120,190,.45),inset 0 0 0 2px rgba(255,255,255,.06)}
+.content{position:absolute;left:12px;top:12px}
+.abs{position:absolute}
+.tab{position:absolute;height:38px;top:4px;padding:0 14px 0 10px;display:flex;align-items:center;gap:6px;
+  background:var(--pink);border:3px solid var(--ink);border-radius:12px;transform:rotate(-2deg);
+  box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 -4px 0 rgba(0,0,0,.14),inset 0 3px 0 rgba(255,255,255,.35)}
+.tab span{font-size:26px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;line-height:1}
+.tab svg{width:26px;height:26px;flex:none}
+.hr{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:8px;justify-content:flex-end;right:52px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;border:3px solid var(--ink);
+  border-radius:16px;color:#fff;font-size:20px;cursor:pointer;position:relative;font-family:var(--font);
+  background:linear-gradient(#b49cff,var(--secondary));box-shadow:0 4px 0 #5a45b0,0 6px 0 var(--ink);transition:transform .08s}
+.btn:active{transform:scale(.94)}
+.btn span{-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;line-height:1}
+.btn svg{width:22px;height:22px;flex:none}
+.btn.hide{width:150px}.btn.hide.icon{width:44px}
+.xbtn{position:absolute;right:0;top:0;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#ff7a7a,var(--bad));
+  border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+.xbtn svg{width:22px;height:22px}
+/* count pill: star, "N of T", a divider and the ticket of the next goal; the cyan meter fills toward the NEXT goal */
+.pill{position:relative;height:44px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:999px;
+  background:var(--trim);border:2px solid var(--violet);font-size:20px;white-space:nowrap;overflow:hidden;flex:none}
+.pill svg.st{width:20px;height:20px;flex:none}
+.pill .sep{width:2px;height:24px;background:var(--violet);border-radius:1px;margin:0 2px;flex:none}
+.pill .pc{width:22px;height:22px;flex:none;display:flex}
+.pill .pc svg{width:22px;height:22px}
+.pill .pc.lit{filter:drop-shadow(0 0 5px var(--gold))}
+.pill .pc.pop{animation:popf .25s cubic-bezier(.34,1.56,.64,1)}
+.pill .meter{position:absolute;left:14px;bottom:3px;height:4px;border-radius:2px;background:rgba(255,255,255,.12)}
+.pill .meter i{display:block;height:100%;border-radius:2px;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+.pill.fill{width:100%;justify-content:center}
+.rail{position:absolute;left:0;top:0;display:flex;flex-direction:column}
+.rb{display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px;border-radius:12px;background:var(--trim);
+  border:2px solid var(--violet);color:var(--text);position:relative;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.rb .tx{display:flex;flex-direction:column;line-height:1.05;font-size:16px;min-width:0;white-space:nowrap}
+.rb .tx b{font-weight:400;letter-spacing:-.2px} .rb .tx u{text-decoration:none;color:var(--mist)}
+.rb.stack{flex-direction:column;gap:2px}.rb.stack .tx{align-items:center}
+.rb.sel{background:linear-gradient(#ff9ed0,var(--pink));border:3px solid #fff;color:var(--ink);box-shadow:0 0 14px rgba(255,120,190,.6),0 3px 0 rgba(0,0,0,.4)}
+.rb.sel .tx u{color:#3a1030}
+.rb.ld .tx u{display:block;height:12px;width:34px;border-radius:6px;background:rgba(255,255,255,.14);margin-top:3px}
+.grid{position:absolute;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--mist) transparent}
+.grid::-webkit-scrollbar{width:8px}.grid::-webkit-scrollbar-thumb{background:var(--mist);border-radius:4px}
+.cards{display:grid;align-content:start}
+.fade{position:absolute;height:14px;pointer-events:none;z-index:3;background:linear-gradient(transparent,var(--wall))}
+.card{position:relative;border-radius:12px;background:var(--trim);border:2px solid var(--rc,var(--violet));
+  display:flex;flex-direction:column;align-items:center;padding:4px 0;font-family:var(--font);
+  box-shadow:0 3px 0 rgba(0,0,0,.4);color:var(--text);text-align:center}
+.card .art{position:relative;flex:none}
+.card .art svg.pet{width:100%;height:100%;display:block}
+.card .gem{position:absolute;left:-4px;top:-2px;width:22px;height:22px;z-index:2}
+.card .nm{height:32px;width:96px;font-size:16px;line-height:16px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card .au{height:20px;display:flex;align-items:center;gap:3px;font-size:16px;color:var(--mist);line-height:20px}
+.card .au svg{width:16px;height:16px}
+.card.worn{border:3px solid var(--cyan);box-shadow:0 0 12px rgba(60,230,255,.45),0 3px 0 rgba(0,0,0,.4)}
+.card.worn .au{color:var(--cyan)}
+.card.un{background:linear-gradient(#5a4e8c,#463b72);border-color:color-mix(in srgb,var(--rc) 70%,transparent);box-shadow:inset 0 3px 8px rgba(0,0,0,.4)}
+.card .src{height:52px;display:flex;align-items:center;justify-content:center;width:100%}
+.card .src svg{width:28px;height:28px}
+.card.ld{overflow:hidden;background:linear-gradient(100deg,var(--trim) 30%,#3d3460 50%,var(--trim) 70%);background-size:200% 100%;animation:shim 1.4s linear infinite}
+.card.ld .art{display:flex;align-items:center;justify-content:center}
+.card.ld .art i{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.08)}
+@keyframes shim{from{background-position:200% 0}to{background-position:-100% 0}}
+/* THE RACK: four ticket stubs. Notches on the side edges make the ticket silhouette. */
+.rack{position:absolute;display:flex;flex-direction:column;gap:8px}
+.rack.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stub{position:relative;height:52px;border-radius:12px;background:var(--trim);border:2px solid var(--violet);display:flex;align-items:center;gap:4px;
+  padding:0 2px;font-family:var(--font);color:var(--text);box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 3px 8px rgba(0,0,0,.3);transition:transform .08s;min-width:0}
+.stub:before,.stub:after{content:"";position:absolute;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--wall);border:2px solid var(--violet);z-index:2}
+.stub:before{left:-6px;clip-path:inset(0 0 0 50%)}.stub:after{right:-6px;clip-path:inset(0 50% 0 0)}
+.stub .med{width:32px;height:32px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--ink);color:var(--mist);position:relative;margin-left:2px}
+.stub .med svg.paw{position:absolute;left:3px;top:3px;width:26px;height:26px;opacity:.28}
+.stub .med b{position:relative;font-weight:400}
+.stub .tx{display:flex;flex-direction:column;justify-content:center;min-width:0;flex:1;align-items:flex-start}
+.stub .rw{display:flex;align-items:center;gap:3px;font-size:20px;line-height:22px;height:22px;color:var(--golddim);white-space:nowrap}
+.stub .rw svg{width:18px;height:18px;flex:none}
+.stub .l2{height:20px;font-size:16px;line-height:20px;color:var(--text);white-space:nowrap}
+.stub.next{background:linear-gradient(#41366b,#33295a);border:3px solid var(--cyan);box-shadow:0 0 10px rgba(60,230,255,.35),0 3px 0 rgba(0,0,0,.4);padding:0 1px}
+.stub.next .rw{color:var(--gold)}
+.stub.next .med{color:var(--text)}
+.stub.next:before,.stub.next:after{border-color:var(--cyan)}
+.stub .bar2{position:absolute;left:10px;right:10px;bottom:3px;height:3px;border-radius:2px;background:rgba(255,255,255,.14)}
+.stub .bar2 i{display:block;height:100%;border-radius:2px;background:var(--cyan)}
+.stub.ready{cursor:pointer;background:linear-gradient(#ff9a88,var(--coral));border:3px solid var(--ink);padding:0 1px;
+  box-shadow:inset 0 -4px 0 #c24a3a,inset 0 3px 0 rgba(255,255,255,.35),0 0 12px rgba(255,112,92,.45)}
+.stub.ready:active{transform:scale(.94)}
+.stub.ready .med{color:#fff}
+.stub.ready .rw{color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+.stub.ready .l2{font-size:20px;line-height:22px;height:22px;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+.stub.ready:before,.stub.ready:after{border-color:var(--ink)}
+.stub.pend{opacity:.82;cursor:default}
+.stub.done{border-color:var(--good);background:var(--trim)}
+.stub.done .med{background:var(--good);border:2px solid var(--ink)}
+.stub.done .med svg.tick{width:22px;height:22px}
+.stub.done .rw{color:var(--mist)}
+.stub.done:before,.stub.done:after{border-color:var(--good)}
+.stub.stamp .med{animation:popf .25s cubic-bezier(.34,1.56,.64,1)}
+.stub.ld{background:linear-gradient(100deg,var(--trim) 30%,#3d3460 50%,var(--trim) 70%);background-size:200% 100%;animation:shim 1.4s linear infinite}
+.stub.ld:before,.stub.ld:after{display:none}
+.stub.ld .med{background:rgba(255,255,255,.08)}
+/* tall stub (tablet): a whole card row high; the Claim button inside is 92x44 */
+.stub.tall{flex-direction:column;height:136px;gap:0;padding:8px 8px 0;justify-content:flex-start;align-items:center}
+.stub.tall .med{width:44px;height:44px;font-size:20px;margin:0}
+.stub.tall .med svg.paw{left:6px;top:6px;width:32px;height:32px}
+.stub.tall .rw{margin-top:6px;height:24px}
+.stub.tall .zone{margin-top:6px;height:44px;width:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.stub.tall .zone .bar3{width:92px;height:8px;border-radius:4px;background:rgba(255,255,255,.14)}
+.stub.tall .zone .bar3 i{display:block;height:100%;border-radius:4px;background:var(--cyan)}
+.stub.tall .zone .t{font-size:16px;line-height:20px}
+.stub.tall.ready{padding:8px 8px 0;background:var(--trim);border:2px solid var(--coral);box-shadow:0 0 12px rgba(255,112,92,.4),0 3px 0 rgba(0,0,0,.4);cursor:default}
+.stub.tall.ready:active{transform:none}
+.stub.tall.ready .rw{color:var(--gold);-webkit-text-stroke:0}
+.stub.tall.ready .med{color:var(--text)}
+.stub.tall.ready:before,.stub.tall.ready:after{border-color:var(--coral)}
+.stub.tall.ld{padding:8px}
+.cbtn{width:92px;height:44px;border-radius:16px;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;cursor:pointer;
+  background:linear-gradient(#ff9a88,var(--coral));box-shadow:inset 0 -4px 0 #c24a3a,inset 0 3px 0 rgba(255,255,255,.35)}
+.cbtn span{-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;line-height:1}
+.cbtn:active{transform:scale(.94)}
+.cbtn.pend{opacity:.82;cursor:default}
+.rtag{position:absolute;left:50%;top:50%;transform:translate(-50%,-10%) rotate(-4deg);background:var(--text);color:var(--ink);border:2px solid var(--ink);border-radius:8px;
+  padding:2px 8px;font-size:16px;line-height:20px;white-space:nowrap;z-index:6;box-shadow:0 2px 0 rgba(0,0,0,.5)}
+.toast{position:absolute;left:12px;height:44px;display:flex;align-items:center;gap:6px;padding:0 14px 0 10px;border-radius:999px;background:var(--ink);
+  border:2px solid var(--gold);font-size:20px;color:var(--gold);z-index:40;pointer-events:none}
+.toast svg{width:24px;height:24px}
+.toast.pop{animation:popf .25s cubic-bezier(.34,1.56,.64,1)}
+.fly{position:absolute;width:24px;height:24px;z-index:41;pointer-events:none;left:0;top:0}
+.fly svg{width:24px;height:24px}
+.spin{animation:rot .9s linear infinite;transform-origin:50% 50%}@keyframes rot{to{transform:rotate(360deg)}}
+@keyframes popf{0%{transform:scale(.6)}100%{transform:scale(1)}}
+/* HUD frames */
+.hudw{position:absolute;inset:58px 0 0 0}
+.tk{position:absolute;display:flex;align-items:center;gap:8px}
+.tkc{height:44px;display:flex;align-items:center;gap:8px;padding:0 14px 0 8px;border-radius:999px;background:var(--ink);border:2px solid var(--gold);font-size:20px;color:var(--text)}
+.plus{width:44px;height:44px;border-radius:50%;background:var(--good);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center}
+.doors{position:absolute;display:flex;align-items:flex-start}
+.door{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.door .art{position:relative;display:flex;align-items:center;justify-content:center}
+.door .art svg.stk{width:100%;height:100%}
+.door .w{text-align:center;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;line-height:1;display:flex;align-items:center;justify-content:center}
+.door .bdg{position:absolute;border-radius:50%;background:var(--badge);border:2px solid var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;
+  -webkit-text-stroke:3px var(--ink);paint-order:stroke fill;z-index:3}
+.door .bdg.pop{animation:popf .25s cubic-bezier(.34,1.56,.64,1)}
+.door.hop .art{animation:hop .5s ease-out 1}
+@keyframes hop{0%,100%{transform:translateY(0)}35%{transform:translateY(-6px)}65%{transform:translateY(0)}80%{transform:translateY(-2px)}}
+.spec{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}.lab{font-size:16px;color:var(--mist);margin-top:6px;max-width:216px}
+pre.audit{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#8fe6a8;background:#0a0814;padding:8px;margin-top:6px;max-width:750px;white-space:pre-wrap}
+pre.audit .f{color:#ff8a8a}
+@media (prefers-reduced-motion:reduce){.pop,.spin,.card.ld,.stub.ld,.btn,.stub,.cbtn,.stamp .med,.door.hop .art{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="hide-when-only">
+<h1>Pet Book milestones mockup (card pet-book-milestones, R-0084)</h1>
+<p class="note">Frames are the exact device sizes. The top 58 px of every phone and tablet frame is the Roblox top bar, so the usable area is 750x323, 401x720 and 1375x974. The four goals are a rack of ticket stubs in the right column. Click a coral Claim stub: it waits (pending), then the stamp, the ticket flight and the toast play (reduced motion: no flight, no stamp animation). Each frame shows its visible word count in the corner. Open with <b>#only=frame-id</b> for one frame alone. The green or red lines under each frame are a measured layout audit (rects against the brief's numbers).</p>
+<h2>Phone landscape 750x381 (the binding layout, 323 px usable)</h2>
+<div class="row" id="land"></div>
+<h2>Phone portrait 401x778</h2>
+<div class="row" id="port"></div>
+<h2>Tablet 1375x1032</h2>
+<div class="row" id="tab"></div>
+<h2>HUD: the Pets door with its mark, among its real siblings</h2>
+<div class="row" id="hud"></div>
+<h2>Stub states (zoom 2x, landscape stub 108x52)</h2>
+<div class="spec" id="specs"></div>
+</div>
+<div id="onlyhost"></div>
+<script>
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const INK='#0b0914',RC={Common:'#aab2bd',Rare:'#409cff',Epic:'#b05cff',Legendary:'#ffb830'};
+const GOALS=[{id:'m10',n:10,r:30},{id:'m25',n:25,r:60},{id:'m50',n:50,r:100},{id:'m100',n:100,r:200}];
+const TOT={Common:52,Rare:44,Epic:34,Legendary:17},T=147;
+const SPLIT={7:[5,2,0,0],10:[6,3,1,0],52:[24,16,9,3],100:[40,33,20,7],112:[44,35,24,9]};
+function shade(h,a){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=a<0?0:255,t=Math.abs(a);r=Math.round(r+(f-r)*t);g=Math.round(g+(f-g)*t);b=Math.round(b+(f-b)*t);return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
+/* pets: a small cast of drawn stand-ins (the real art is the pet icons) */
+const CAST=[['Dice Pup','pup','#f0ece6'],['Balloon Buddy','blob','#ff7a8a'],['Bath Duck','duck','#ffd23c'],['Boba Frog','frog','#7edc8a'],['Kit Fox','cat','#ff8a3c'],['Cloud Puff','blob','#cfe4ff'],
+ ['Snack Panda','bear','#f4f0fa'],['Tabby Cat','cat','#ffb070'],['Donut Drone','robot','#ffb36b'],['Mini Penguin','blob','#6a7cc0'],['Egg Chick','duck','#fff1b0'],['Rivet Bot','robot','#aab8d0']];
+function petSVG(t,c,sil){
+  const f=sil?INK:c,sw=sil?0:3.5,S=`stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round"`,dark=sil?INK:shade(c,-.28),lite=sil?INK:shade(c,.35);
+  const eye=sil?'':`<circle cx="25" cy="34" r="3.2" fill="${INK}"/><circle cx="39" cy="34" r="3.2" fill="${INK}"/><circle cx="26" cy="33" r="1.1" fill="#fff"/><circle cx="40" cy="33" r="1.1" fill="#fff"/>`;
+  let b;
+  switch(t){
+   case 'pup':b=`<ellipse cx="14" cy="34" rx="7" ry="13" fill="${dark}" ${S}/><ellipse cx="50" cy="34" rx="7" ry="13" fill="${dark}" ${S}/><ellipse cx="32" cy="36" rx="19" ry="19" fill="${f}" ${S}/>${eye}<ellipse cx="32" cy="43" rx="4" ry="3" fill="${sil?INK:'#3a2a3a'}"/>`;break;
+   case 'cat':b=`<path d="M14 30 L13 8 L28 18 Z M50 30 L51 8 L36 18 Z" fill="${f}" ${S}/><ellipse cx="32" cy="38" rx="20" ry="18" fill="${f}" ${S}/>${eye}<path d="M30 42 h4 l-2 3z" fill="${sil?INK:'#3a2a3a'}"/>`;break;
+   case 'bear':b=`<circle cx="15" cy="20" r="8" fill="${f}" ${S}/><circle cx="49" cy="20" r="8" fill="${f}" ${S}/><ellipse cx="32" cy="38" rx="21" ry="19" fill="${f}" ${S}/>${eye}<ellipse cx="32" cy="44" rx="7" ry="5" fill="${lite}"/><circle cx="32" cy="42" r="2" fill="${sil?INK:'#3a2a3a'}"/>`;break;
+   case 'duck':b=`<ellipse cx="32" cy="42" rx="20" ry="16" fill="${f}" ${S}/><circle cx="32" cy="26" r="15" fill="${f}" ${S}/><path d="M22 30 Q32 40 42 30 Q32 27 22 30Z" fill="${sil?INK:'#ff9a3c'}" ${S}/>${sil?'':`<circle cx="26" cy="23" r="3" fill="${INK}"/><circle cx="38" cy="23" r="3" fill="${INK}"/>`}`;break;
+   case 'frog':b=`<circle cx="20" cy="16" r="9" fill="${f}" ${S}/><circle cx="44" cy="16" r="9" fill="${f}" ${S}/><ellipse cx="32" cy="38" rx="22" ry="18" fill="${f}" ${S}/>${sil?'':`<circle cx="20" cy="16" r="4" fill="#fff"/><circle cx="44" cy="16" r="4" fill="#fff"/><circle cx="20" cy="16" r="2" fill="${INK}"/><circle cx="44" cy="16" r="2" fill="${INK}"/><path d="M22 42 Q32 50 42 42" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`}`;break;
+   case 'robot':b=`<path d="M32 4 v8" stroke="${INK}" stroke-width="${sil?3:4}"/><circle cx="32" cy="5" r="3.5" fill="${sil?INK:'#ff5a4a'}"/><rect x="11" y="12" width="42" height="40" rx="10" fill="${f}" ${S}/>${sil?'':`<rect x="17" y="22" width="30" height="16" rx="6" fill="${INK}"/><circle cx="26" cy="30" r="3.5" fill="#3ce6ff"/><circle cx="38" cy="30" r="3.5" fill="#3ce6ff"/><rect x="24" y="43" width="16" height="4" rx="2" fill="${INK}"/>`}`;break;
+   default:b=`<ellipse cx="32" cy="38" rx="21" ry="20" fill="${f}" ${S}/><circle cx="18" cy="14" r="5" fill="${lite}" ${S}/><circle cx="46" cy="14" r="5" fill="${lite}" ${S}/>${eye}`;
+  }
+  return `<svg class="pet" viewBox="0 0 64 64">${b}</svg>`;
+}
+function gemInner(r){const c=RC[r],s=`stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"`;
+  return {Common:`<circle cx="12" cy="12" r="8" fill="${c}" ${s}/>`,Rare:`<path d="M12 2 L22 12 L12 22 L2 12Z" fill="${c}" ${s}/>`,Epic:`<path d="M7 3 H17 L22 12 L17 21 H7 L2 12Z" fill="${c}" ${s}/>`,
+   Legendary:`<path d="M12 1.5 l3 6.5 7 1 -5 5 1.3 7 -6.3 -3.4 -6.3 3.4 1.3 -7 -5 -5 7 -1z" fill="${c}" ${s}/>`}[r];}
+const gem=r=>`<svg class="gem" viewBox="0 0 24 24">${gemInner(r)}</svg>`;
+const RGEM=(r,s)=>`<svg style="width:${s}px;height:${s}px;flex:none" viewBox="0 0 24 24">${gemInner(r)}</svg>`;
+const HEART=(c,s)=>`<svg style="width:${s}px;height:${s}px;flex:none" viewBox="0 0 24 24"><path d="M12 21 C3 14 2 9 5 6 C8 3.5 11 5 12 7.5 C13 5 16 3.5 19 6 C22 9 21 14 12 21Z" fill="${c}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+const FLAME=c=>`<svg viewBox="0 0 20 20"><path d="M10 1.5 C11 6 16 7.5 16 12.5 A6 6 0 0 1 4 12.5 C4 9.5 6 8 7 6 C8 7.5 8.5 8.5 9 8.5 C9.5 6 9 3.5 10 1.5Z" fill="${c}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const WHEEL=`<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="#ff78be" stroke="${INK}" stroke-width="2.6"/><path d="M14 14 L14 2 A12 12 0 0 1 25 10Z M14 14 L22 23 A12 12 0 0 1 6 23Z" fill="#ffd2ea"/><path d="M14 14 L14 2 M14 14 L25 10 M14 14 L22 23 M14 14 L6 23 M14 14 L3 10" stroke="${INK}" stroke-width="2"/><circle cx="14" cy="14" r="3.4" fill="#fff" stroke="${INK}" stroke-width="2"/></svg>`;
+const BOOK=`<svg viewBox="0 0 26 26"><path d="M2 5 Q8 2 13 6 Q18 2 24 5 V21 Q18 18 13 22 Q8 18 2 21Z" fill="#fff" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 6 V22" stroke="${INK}" stroke-width="2"/><circle cx="8" cy="12" r="2.2" fill="#ff78be" stroke="${INK}" stroke-width="1"/><circle cx="18" cy="12" r="2.2" fill="#ff78be" stroke="${INK}" stroke-width="1"/><circle cx="13" cy="15" r="2.6" fill="#ff78be" stroke="${INK}" stroke-width="1"/></svg>`;
+const EYEOFF=c=>`<svg viewBox="0 0 22 22"><path d="M2 11 Q11 2 20 11 Q11 20 2 11Z" fill="${c}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><circle cx="11" cy="11" r="3" fill="${INK}"/><path d="M3 19 L19 3" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`;
+const XICON=`<svg viewBox="0 0 22 22"><path d="M5 5 L17 17 M17 5 L5 17" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M5 5 L17 17 M17 5 L5 17" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg>`;
+const STARIC=`<svg class="st" viewBox="0 0 24 24"><path d="M12 1.5 l3 6.5 7 1 -5 5 1.3 7 -6.3 -3.4 -6.3 3.4 1.3 -7 -5 -5 7 -1z" fill="#f4f0fa" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+/* the ticket: one drawn icon with two side notches and a dashed tear line, gold, Ink outline (new DrawnIcons "ticket") */
+const TICKET=(c='#ffc83c')=>`<svg viewBox="0 0 24 24"><path d="M2.5 6 H21.5 V10 A2.4 2.4 0 0 0 21.5 14 V18 H2.5 V14 A2.4 2.4 0 0 0 2.5 10 Z" fill="${c}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 8 V16" stroke="${INK}" stroke-width="1.8" stroke-dasharray="2 2"/></svg>`;
+const PAW=`<svg class="paw" viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="5.5" ry="4.5" fill="#f4f0fa"/><circle cx="5.5" cy="10" r="2.4" fill="#f4f0fa"/><circle cx="9.5" cy="5.8" r="2.4" fill="#f4f0fa"/><circle cx="14.5" cy="5.8" r="2.4" fill="#f4f0fa"/><circle cx="18.5" cy="10" r="2.4" fill="#f4f0fa"/></svg>`;
+const TICK=`<svg class="tick" viewBox="0 0 24 24"><path d="M4.5 12.5 L10 18 L19.5 6" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 12.5 L10 18 L19.5 6" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const SPIN=s=>`<svg class="spin" style="width:${s}px;height:${s}px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="3.4"/><path d="M12 3 A9 9 0 0 1 21 12" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>`;
+/* ---- layouts: numbers from StyleMenuLayout (safe areas 750x323, 401x720, 1375x974) with the rack added ---- */
+const DEV={
+ land:{w:750,h:381,safe:323,pw:720,ph:316,cw:696,ch:292,rail:{w:124,bh:56,gap:3,stack:false},colX:132,viewW:448,viewY:52,viewH:240,cols:4,cellW:104,cardH:112,art:52,rack:{x:588,y:52,w:108,kind:'row',sh:52}},
+ port:{w:401,h:778,safe:720,pw:369,ph:633,cw:345,ch:609,rail:{w:116,bh:101,gap:13,stack:true},colX:124,viewW:221,viewY:224,viewH:385,cols:2,cellW:102,cardH:136,art:76,rack:{x:124,y:104,w:221,kind:'two',sh:52},countRow:{x:124,y:52,w:221}},
+ tab:{w:1375,h:1032,safe:974,pw:820,ph:660,cw:796,ch:636,rail:{w:127,bh:104,gap:16,stack:true},colX:135,viewW:545,viewY:52,viewH:584,cols:5,cellW:101,cardH:136,art:76,rack:{x:688,y:52,w:108,kind:'col',sh:136}}
+};
+function stateOf(st){
+  const N=st.n,claimed=new Set(st.claimed||[]);let nextSet=false;
+  return GOALS.map(g=>{
+    let s;
+    if(claimed.has(g.id))s='done';
+    else if(N>=g.n)s=(st.pending==g.id)?'pend':'ready';
+    else if(!nextSet){s='next';nextSet=true}else s='later';
+    return Object.assign({},g,{s});
+  });
+}
+function stubHTML(g,st,tall){
+  const N=st.n,ld=st.phase=='loading',cls=['stub',g.s=='pend'?'ready pend':g.s,tall?'tall':'',ld?'ld':'',st.stamp==g.id?'stamp':''].filter(Boolean).join(' ');
+  if(ld)return `<div class="${cls}" data-g="${g.id}"><div class="med"></div></div>`;
+  const med=g.s=='done'?`<div class="med">${TICK}</div>`:`<div class="med">${PAW}<b>${g.n}</b></div>`;
+  const rw=`<div class="rw">${TICKET(g.s=='done'||g.s=='later'?'#c09a4a':'#ffc83c')}<span>${g.r}</span></div>`;
+  const tag=st.refused==g.id?`<div class="rtag">${st.refusedText||'Try again'}</div>`:'';
+  const pct=Math.min(100,Math.round(100*N/g.n));
+  if(tall){
+    let zone='';
+    if(g.s=='ready')zone=`<div class="zone"><div class="cbtn" data-claim="${g.id}"><span>Claim</span></div></div>`;
+    else if(g.s=='pend')zone=`<div class="zone"><div class="cbtn pend">${SPIN(22)}</div></div>`;
+    else if(g.s=='next')zone=`<div class="zone"><div class="t">${N}/${g.n}</div><div class="bar3"><i style="width:${pct}%"></i></div></div>`;
+    return `<div class="${cls}" data-g="${g.id}">${med}${rw}${zone}${tag}</div>`;
+  }
+  let tx;
+  if(g.s=='ready')tx=`<div class="tx">${rw}<div class="l2">Claim</div></div>`;
+  else if(g.s=='pend')tx=`<div class="tx">${rw}<div class="l2">${SPIN(18)}</div></div>`;
+  else if(g.s=='next')tx=`<div class="tx">${rw}<div class="l2">${N}/${g.n}</div></div><div class="bar2"><i style="width:${pct}%"></i></div>`;
+  else tx=`<div class="tx">${rw}</div>`;
+  return `<div class="${cls}" data-g="${g.id}" ${g.s=='ready'?`data-claim="${g.id}"`:''}>${med}${tx}${tag}</div>`;
+}
+function cardHTML(i,D,st){
+  const sec='Common',c=CAST[i%CAST.length],own=((i*7+3)%52)<st.split[0],worn=i==0&&own,rc=`--rc:${RC[sec]}`,px=D.art;
+  if(st.phase=='loading')return `<div class="card ld" style="${rc};height:${D.cardH}px"><div class="art" style="width:${px}px;height:${px}px"><i></i></div></div>`;
+  if(!own)return `<div class="card un" style="${rc};height:${D.cardH}px"><div class="art" style="width:${px}px;height:${px}px">${gem(sec)}${petSVG(c[1],c[2],true)}</div><div class="src">${WHEEL}</div></div>`;
+  return `<div class="card ${worn?'worn':''}" style="${rc};height:${D.cardH}px"><div class="art" style="width:${px}px;height:${px}px">${gem(sec)}${petSVG(c[1],c[2],false)}</div><div class="nm">${c[0]}</div><div class="au">${FLAME(worn?'#3ce6ff':'#6d668f')}<span>0.8/min</span></div></div>`;
+}
+function build(el,dk,st){
+  const D=DEV[dk],ld=st.phase=='loading',goals=stateOf(st),N=st.n;
+  const anyLeft=goals.some(g=>g.s!='done');
+  const split=SPLIT[N]||[N,0,0,0];st.split=split;
+  const ratio=!anyLeft?N/T:Math.min(1,N/(goals.find(g=>g.s!='done').n));
+  const tall=D.rack.kind=='col';
+  const meterW=anyLeft?`calc(100% - 14px - 48px)`:`calc(100% - 28px)`;
+  const lit=goals.some(g=>g.s=='ready'||g.s=='pend');
+  const pillBody=ld?'':`${STARIC}<span>${N} of ${T}</span>${anyLeft?`<i class="sep"></i><span class="pc ${lit?'lit':''} ${st.popPill?'pop':''}">${TICKET()}</span>`:''}<div class="meter" style="width:${meterW};"><i style="width:${Math.round(ratio*100)}%"></i></div>`;
+  const pill=ld?'':`<div class="pill ${dk=='port'?'fill':''}" data-pill>${pillBody}</div>`;
+  const hide=`<div class="btn hide ${dk=='port'?'icon':''}">${EYEOFF('#fff')}${dk=='port'?'':'<span>Hide aura</span>'}</div>`;
+  const hdr=`<div class="tab" style="left:${dk=='land'?D.colX:0}px">${BOOK}<span>Pet Book</span></div><div class="hr">${hide}${dk=='port'?'':pill}</div><div class="xbtn">${XICON}</div>`;
+  const rail=['Mine','Common','Rare','Epic','Legendary'].map((id,k)=>{
+    const sel=id=='Common',cnt=id=='Mine'?`${N}`:`${split[k-1]}/${TOT[id]}`;
+    const ic=id=='Mine'?HEART(sel?'#fff':'#ff78be',D.rail.stack?32:28):RGEM(id,D.rail.stack?32:28);
+    return `<div class="rb ${sel?'sel':''} ${D.rail.stack?'stack':''} ${ld?'ld':''}" style="width:100%;height:${D.rail.bh}px;margin-bottom:${k<4?D.rail.gap:0}px">${ic}<div class="tx"><b>${id}</b><u>${ld?'':cnt}</u></div></div>`}).join('');
+  const nCards=D.cols*4;
+  const cards=Array.from({length:nCards},(_,i)=>cardHTML(i,D,st)).join('');
+  const rows=Math.ceil(nCards/D.cols),canvas=rows*D.cardH+(rows-1)*8;
+  const rk=D.rack;
+  const rackHTML=`<div class="rack ${rk.kind=='two'?'two':''}" id="rack" style="left:${rk.x}px;top:${rk.y}px;width:${rk.w}px">${goals.map(g=>stubHTML(g,st,tall)).join('')}</div>`;
+  const cnt=D.countRow?`<div class="abs" id="countrow" style="left:${D.countRow.x}px;top:${D.countRow.y}px;width:${D.countRow.w}px;height:44px">${pill}</div>`:'';
+  const safeTop=D.h-D.safe;
+  el.innerHTML=`<div class="bar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="2.6" rx="1.3" fill="#fff"/><rect x="3" y="10.7" width="18" height="2.6" rx="1.3" fill="#fff"/><rect x="3" y="16.4" width="18" height="2.6" rx="1.3" fill="#fff"/></svg></div>
+  <div class="safe" style="top:${safeTop}px"><div class="panel" style="left:${(D.w-D.pw)/2|0}px;top:${(D.safe-D.ph)/2|0}px;width:${D.pw}px;height:${D.ph}px"><div class="content" style="width:${D.cw}px;height:${D.ch}px">
+   ${hdr}
+   <div class="rail" style="top:${dk=='land'?0:52}px;width:${D.rail.w}px">${rail}</div>
+   ${cnt}
+   <div class="grid" id="grid" style="left:${D.colX}px;top:${D.viewY}px;width:${D.viewW}px;height:${D.viewH}px"><div class="cards" style="grid-template-columns:repeat(${D.cols},${D.cellW}px);gap:8px;height:${canvas}px">${cards}</div></div>
+   <div class="fade" style="left:${D.colX}px;top:${D.viewY+D.viewH-14}px;width:${D.viewW-8}px"></div>
+   ${rackHTML}
+  </div></div>
+  ${st.toast?`<div class="toast ${st.toastPop?'pop':''}" style="top:12px">${TICKET()}<span>+${st.toast}</span></div>`:''}</div><div class="wc"></div>`;
+  if(st.flight)flightPose(el,st);
+  wire(el,dk,st);words(el);
+  try{audit(el,dk,D)}catch(e){let a=el.parentNode.querySelector('.audit');if(!a){a=document.createElement('pre');a.className='audit';el.parentNode.appendChild(a)}a.textContent='audit error: '+e.message}
+}
+function flightPose(el,st){/* static mid-flight pose for the PNG render */
+  const stub=el.querySelector(`[data-g="${st.flight}"]`),f=el.getBoundingClientRect(),s=stub.getBoundingClientRect();
+  const sx=s.left-f.left+s.width/2,sy=s.top-f.top+s.height/2,tx=36,ty=58+34;
+  [[.32,0],[.55,10],[.78,-8]].forEach(([t,o],i)=>{
+    const d=document.createElement('div');d.className='fly';d.innerHTML=TICKET();
+    d.style.left=(sx+(tx-sx)*t-12)+'px';d.style.top=(sy+(ty-sy)*t-12+o-60*Math.sin(Math.PI*t))+'px';d.style.transform=`rotate(${-20+i*20}deg) scale(${1-.15*i})`;el.appendChild(d)});
+}
+function words(el){
+  let n=0;const wk=document.createTreeWalker(el.querySelector('.panel')||el,NodeFilter.SHOW_TEXT);
+  while(wk.nextNode()){const t=wk.currentNode;if(t.parentElement.closest('.nm'))continue;t.textContent.split(/\s+/).forEach(s=>{if(/[A-Za-z]/.test(s))n++})}
+  el.querySelector('.wc').textContent=`words: ${n}`;el.dataset.words=n;
+}
+function wire(el,dk,st){
+  el.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{
+    if(st.pending||st.phase=='loading')return;const id=b.dataset.claim;
+    st.pending=id;st.refused=null;build(el,dk,st);
+    setTimeout(()=>{
+      if(st.willRefuse){st.pending=null;st.refused=id;st.refusedText='Try again';st.willRefuse=false;build(el,dk,st);setTimeout(()=>{st.refused=null;build(el,dk,st)},2000);return}
+      const stub=el.querySelector(`[data-g="${id}"]`),f=el.getBoundingClientRect(),s=stub.getBoundingClientRect();
+      st.pending=null;st.claimed=(st.claimed||[]).concat(id);st.stamp=id;st.popPill=true;const g=GOALS.find(x=>x.id==id);st.toast=g.r;st.toastPop=true;
+      build(el,dk,st);
+      if(!RM){
+        const sx=s.left-f.left+s.width/2,sy=s.top-f.top+s.height/2,tx=36,ty=58+34;
+        for(let i=0;i<3;i++){const d=document.createElement('div');d.className='fly';d.innerHTML=TICKET();el.appendChild(d);
+          d.animate([{transform:`translate(${sx-12}px,${sy-12}px) scale(1)`,opacity:1},{transform:`translate(${(sx+tx)/2-12}px,${Math.min(sy,ty)-50}px) scale(1.15) rotate(-18deg)`,opacity:1,offset:.5},{transform:`translate(${tx-12}px,${ty-12}px) scale(.6)`,opacity:.9}],{duration:600,delay:i*80,easing:'cubic-bezier(.3,.7,.4,1)',fill:'both'}).onfinish=()=>d.remove()}
+      }
+      setTimeout(()=>{st.toast=null;st.stamp=null;st.popPill=false;build(el,dk,st)},1700);
+    },700);
+  });
+}
+/* the layout audit: measured rects against the numbers in the brief */
+function audit(el,dk,D){
+  const out=[],F=el.getBoundingClientRect();
+  const rect=n=>{const b=n.getBoundingClientRect();return {x:b.left-F.left,y:b.top-F.top,w:b.width,h:b.height}};
+  const r=q=>{const n=el.querySelector(q);return n?rect(n):null};
+  const ok=(name,c,info)=>out.push(`${c?'PASS':'<span class="f">FAIL</span>'} ${name} ${info||''}`);
+  const rk=r('#rack'),gr=r('#grid'),stubs=[...el.querySelectorAll('.stub')].map(rect),cards=[...el.querySelectorAll('.card')].map(rect);
+  if(stubs.length&&el.querySelector('.stub:not(.ld)')){
+    ok('stub size '+(dk=='port'?'106.5':'108')+'x'+D.rack.sh,stubs.every(s=>Math.abs(s.h-D.rack.sh)<=1&&Math.abs(s.w-(dk=='port'?106.5:108))<=1),stubs.map(s=>Math.round(s.w)+'x'+Math.round(s.h)).join(' '));
+    if(dk!='port')ok('stub gap 8',stubs.slice(1).every((s,i)=>Math.abs(s.y-(stubs[i].y+stubs[i].h)-8)<=1));
+    if(dk=='land'){ok('stub1 top = card row1 top',Math.abs(stubs[0].y-cards[0].y)<=1);ok('stub2 bottom = card row1 bottom',Math.abs(stubs[1].y+stubs[1].h-(cards[0].y+cards[0].h))<=1);
+      ok('stub3 top = card row2 top',Math.abs(stubs[2].y-cards[D.cols].y)<=1);ok('stub4 bottom = card row2 bottom',Math.abs(stubs[3].y+stubs[3].h-(cards[D.cols].y+cards[D.cols].h))<=1)}
+    if(dk=='tab')ok('stub rows = card rows',stubs.every((s,i)=>Math.abs(s.y-cards[i*D.cols].y)<=1));
+    ok('two card rows whole in view',gr&&(2*D.cardH+8)<=gr.h,`${2*D.cardH+8} of ${gr&&Math.round(gr.h)}`);
+    ok('card size '+D.cellW+'x'+D.cardH,cards.slice(0,D.cols).every(c=>Math.abs(c.w-D.cellW)<=1&&Math.abs(c.h-D.cardH)<=1),cards.slice(0,1).map(c=>Math.round(c.w)+'x'+Math.round(c.h)).join(''));
+  }
+  if(gr&&rk&&dk!='port')ok('gap grid to rack 8',Math.round(rk.x-(gr.x+gr.w))===8,`${Math.round(rk.x-(gr.x+gr.w))}`);
+  const xb=r('.xbtn'),ch=r('.btn.hide'),pl=r('[data-pill]');
+  if(pl&&ch&&xb){const cy=a=>a.y+a.h/2;ok('X, chip, pill centres equal (tol 1)',Math.abs(cy(xb)-cy(ch))<=1&&(dk=='port'||Math.abs(cy(pl)-cy(xb))<=1));ok('pill 44 high',Math.round(pl.h)==44,Math.round(pl.h));
+    if(dk!='port'){const tb=r('.tab');ok('tab to chip gap >= 8',ch.x-(tb.x+tb.w)>=8,Math.round(ch.x-(tb.x+tb.w))+' px');ok('chip to pill gap 8',Math.round(pl.x-(ch.x+ch.w))==8);ok('pill to X gap 8',Math.round(xb.x-(pl.x+pl.w))==8)}}
+  if(pl&&dk=='port'){const cr=r('#countrow');ok('pill fills the count row (221 wide, centred)',Math.abs(pl.w-cr.w)<=1&&Math.abs(pl.x-cr.x)<=1,Math.round(pl.w)+' px')}
+  const sm=[...el.querySelectorAll('.stub *, .rtag, .pill span')].filter(n=>n.childElementCount==0&&n.textContent.trim()&&parseFloat(getComputedStyle(n).fontSize)<16);
+  ok('no text under 16 px',sm.length==0);
+  const clip=[...el.querySelectorAll('.stub .tx, .stub .rw, .stub .l2, .cbtn')].filter(n=>n.scrollWidth>n.clientWidth+1);
+  ok('no clipped stub text',clip.length==0,clip.length?clip.map(n=>n.textContent.trim()).join(','):'');
+  let a=el.parentNode.querySelector('.audit');
+  if(!a){a=document.createElement('pre');a.className='audit';el.parentNode.appendChild(a)}
+  a.innerHTML=out.join('\n');
+}
+/* ---------- frames ---------- */
+const mk=o=>Object.assign({n:7,claimed:[],phase:'ready'},o);
+function frame(host,id,title,dk,o){
+  const wrap=document.createElement('div');wrap.innerHTML=`<div class="cap hide-when-only">${title} (id <b>${id}</b>)</div>`;
+  const f=document.createElement('div');f.className='frame';f.id=id;f.style.width=DEV[dk].w+'px';f.style.height=DEV[dk].h+'px';wrap.appendChild(f);host.appendChild(wrap);build(f,dk,mk(o||{}));
+}
+const land=document.getElementById('land'),port=document.getElementById('port'),tab=document.getElementById('tab');
+frame(land,'land-none','None ready: 7 pets, the next stub shows 7/10 and the pill meter fills toward it','land',{n:7});
+frame(land,'land-one','One ready: 10 pets, the first stub is a coral Claim, the meter is full','land',{n:10});
+frame(land,'land-several','Several: one claimed (tick), two ready, the next at 52/100 (click a Claim)','land',{n:52,claimed:['m10']});
+frame(land,'land-four','Worst case: 100 pets, all four ready, widest pill "100 of 147"','land',{n:100});
+frame(land,'land-pending','Claim pending: the stub waits (up to 3 s), no second tap','land',{n:52,claimed:['m10'],pending:'m25'});
+frame(land,'land-refused','Refused: the stub returns to Claim, a one-line reason for 2 s','land',{n:52,claimed:['m10'],refused:'m25',refusedText:'Try again'});
+frame(land,'land-celebrate','Claimed: stamp, three tickets flying to the HUD corner, toast "+60" (pose frozen)','land',{n:52,claimed:['m10','m25'],stamp:'m25',toast:60,flight:'m25'});
+frame(land,'land-all','All four claimed: four ticks, no ticket in the pill, the meter is N of T again','land',{n:112,claimed:['m10','m25','m50','m100']});
+frame(land,'land-loading','Loading: no progress, no counts, grey stubs','land',{n:7,phase:'loading'});
+frame(port,'port-several','Portrait: count row, a 2x2 rack, then the cards (click a Claim)','port',{n:52,claimed:['m10']});
+frame(port,'port-none','Portrait: none ready','port',{n:7});
+frame(tab,'tab-several','Tablet: tall stubs aligned to the four card rows (click a Claim)','tab',{n:52,claimed:['m10']});
+frame(tab,'tab-none','Tablet: none ready','tab',{n:7});
+/* ---------- HUD frames: the Pets door with its mark among its real siblings (DoorLayout phone and tablet numbers) ---------- */
+const DOORART={
+ pets:`<svg class="stk" viewBox="0 0 44 44"><ellipse cx="22" cy="26" rx="15" ry="13" fill="#ff8fd0" stroke="${INK}" stroke-width="3"/><circle cx="10" cy="11" r="6" fill="#ffd2ea" stroke="${INK}" stroke-width="3"/><circle cx="34" cy="11" r="6" fill="#ffd2ea" stroke="${INK}" stroke-width="3"/><circle cx="16" cy="25" r="2.8" fill="${INK}"/><circle cx="28" cy="25" r="2.8" fill="${INK}"/><path d="M19 31 Q22 34 25 31" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+ emotes:`<svg class="stk" viewBox="0 0 44 44"><circle cx="22" cy="22" r="17" fill="#ffd23c" stroke="${INK}" stroke-width="3"/><circle cx="16" cy="18" r="2.8" fill="${INK}"/><circle cx="28" cy="18" r="2.8" fill="${INK}"/><path d="M13 26 Q22 35 31 26" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/></svg>`,
+ help:`<svg class="stk" viewBox="0 0 44 44"><circle cx="22" cy="22" r="17" fill="#409cff" stroke="${INK}" stroke-width="3"/><path d="M15.5 18 A6.5 6.5 0 1 1 23 24 Q22 25 22 28" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/><circle cx="22" cy="34" r="2.8" fill="#fff"/></svg>`,
+ gift:`<svg class="stk" viewBox="0 0 44 44"><rect x="6" y="17" width="32" height="22" rx="4" fill="#e8453c" stroke="${INK}" stroke-width="3"/><rect x="4" y="11" width="36" height="9" rx="3" fill="#ff7a7a" stroke="${INK}" stroke-width="3"/><path d="M22 11 V39" stroke="#ffd23c" stroke-width="5"/><path d="M22 11 C16 3 8 6 13 11 M22 11 C28 3 36 6 31 11" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/></svg>`
+};
+function doorHTML(kind,word,d,badge,big){
+  const w=big?d.bw:d.w,h=big?d.bh:d.h,art=big?d.bArt:d.art,wh=big?d.bWordH:d.wordH,fs=big?d.bFont:d.font;
+  const b=badge?`<div class="bdg ${badge=='pop'?'pop':''}" style="width:${d.badge}px;height:${d.badge}px;right:${-d.badge/2+6}px;top:-4px;font-size:${Math.max(16,d.badge-6)}px">!</div>`:'';
+  return `<div class="door ${badge=='pop'?'hop':''}" style="width:${w}px;height:${h}px"><div class="art" style="width:${art}px;height:${art}px">${DOORART[kind]}${b}</div><div class="w" style="height:${wh}px;font-size:${fs}px;width:${w}px">${word}</div></div>`;
+}
+const PH={w:56,h:64,art:44,wordH:18,font:16,bw:72,bh:86,bArt:62,bWordH:20,bFont:20,badge:24,gap:8},TB={w:80,h:92,art:64,wordH:24,font:20,bw:104,bh:124,bArt:88,bWordH:26,bFont:26,badge:28,gap:12};
+function hudFrame(host,id,title,w,h,d,giftX,petsBadge){
+  const wrap=document.createElement('div');wrap.innerHTML=`<div class="cap hide-when-only">${title} (id <b>${id}</b>)</div>`;
+  const f=document.createElement('div');f.className='frame';f.id=id;f.style.width=w+'px';f.style.height=h+'px';
+  const doors=`${doorHTML('pets','Pets',d,petsBadge)}${doorHTML('emotes','Emotes',d)}${doorHTML('help','Help',d)}`;
+  f.innerHTML=`<div class="bar"></div><div class="hudw">
+   <div class="tk" style="left:12px;top:12px"><div class="tkc" style="width:136px;height:44px">${TICKET().replace('<svg','<svg style="width:26px;height:26px"')}<span>520</span></div><div class="plus"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M11 4 V18 M4 11 H18" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M11 4 V18 M4 11 H18" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></div></div>
+   <div class="doors" style="right:12px;top:12px;gap:${d.gap}px">${doors}</div>
+   <div class="abs" style="left:${giftX}px;bottom:${d===TB?16:12}px">${doorHTML('gift','Gift',d,null,true)}</div></div><div class="wc"></div>`;
+  wrap.appendChild(f);host.appendChild(wrap);
+  f.querySelector('.wc').textContent=`words: ${f.querySelectorAll('.w').length} (one per door)`;
+}
+const hud=document.getElementById('hud');
+hudFrame(hud,'hud-land','HUD, phone landscape: a goal is ready, so the Pets door shows the "!" (the same 24 px badge as every door)',750,381,PH,200,'pop');
+hudFrame(hud,'hud-port','HUD, phone portrait',401,778,PH,12,'pop');
+hudFrame(hud,'hud-tab','HUD, tablet (door 80x92, badge 28)',1375,1032,TB,245,'pop');
+/* ---------- stub states at 2x ---------- */
+(function(){
+  const host=document.getElementById('specs');
+  const add=(label,html)=>{const d=document.createElement('div');d.innerHTML=`<div style="zoom:2;width:108px">${html}</div><div class="lab">${label}</div>`;host.appendChild(d)};
+  const base={n:7,claimed:[],phase:'ready'};
+  const one=(g,o)=>{const st=Object.assign({},base,o);const gs=stateOf(st);return stubHTML(gs.find(x=>x.id==g),st,false)};
+  add('Still to come: dark face, dim ticket, no word',one('m50'));
+  add('Next: cyan rim, 7/10 and a cyan underline',one('m10'));
+  add('Ready: coral candy, the whole stub is the button',one('m10',{n:10}));
+  add('Pending: dimmed, spinner, no second tap',one('m10',{n:10,pending:'m10'}));
+  add('Claimed: green rim, tick sticker, dim ticket',one('m10',{n:12,claimed:['m10']}));
+  add('Refused: back to Claim, one-line reason',one('m10',{n:10,refused:'m10',refusedText:'Need more pets'}));
+  add('Three digits: 100 and 200 fit',one('m100',{n:100}));
+})();
+(function(){const m=location.hash.match(/only=([\w-]+)/);if(!m)return;document.body.classList.add('only');
+  const f=document.getElementById(m[1]);if(!f)return;document.getElementById('onlyhost').appendChild(f);document.querySelectorAll('.hide-when-only').forEach(e=>e.remove());})();
+</script>
+</body>
+</html>

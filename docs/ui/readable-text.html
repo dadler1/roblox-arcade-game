@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Readable text mockup</title>
+<style>
+:root{--panel:#1e1a3c;--panel-light:#2e2852;--border:#4a4180;--text:#fff4dc;--muted:#b3a9d6;--coral:#ff6b5a;--gold:#ffc83d;--cyan:#3fd9e8;--bad:#e5484d;--ink:#120f2a;--green:#5be08a;
+--font:"Fredoka One","Baloo 2","Trebuchet MS",ui-rounded,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0920;color:var(--text);font-family:var(--font);padding:16px}
+h1,h2{margin:16px 0 8px;font-weight:600}h1{font-size:26px}h2{font-size:20px;color:var(--gold)}
+p.n{color:var(--muted);font-size:16px;margin:4px 0 8px;max-width:900px;font-family:system-ui,sans-serif}
+.row{display:flex;gap:24px;align-items:flex-start;flex-wrap:nowrap;overflow-x:auto;padding-bottom:16px}
+.frame{position:relative;flex:none;overflow:hidden;background:radial-gradient(circle at 30% 20%,#2b2160,#0f0c26 70%);border:2px solid var(--border);border-radius:8px}
+.wc{position:absolute;right:6px;bottom:4px;background:#000a;color:var(--muted);font:12px system-ui;padding:2px 6px;border-radius:6px;z-index:9}
+.lab{position:absolute;left:6px;bottom:4px;background:#000a;color:var(--muted);font:12px system-ui;padding:2px 6px;border-radius:6px;z-index:9}
+.safe{position:absolute;left:0;right:0;top:0;border-bottom:1px dashed #ffffff33}
+.panel{position:absolute;background:var(--panel);border:2px solid var(--border);border-radius:16px;padding:12px}
+.close{position:absolute;top:4px;right:4px;width:44px;height:44px;border-radius:50%;background:var(--bad);border:3px solid var(--ink);display:grid;place-items:center}
+.close:before,.close:after{content:"";position:absolute;width:20px;height:6px;background:#fff;border-radius:3px;border:1px solid var(--ink);transform:rotate(45deg)}
+.close:after{transform:rotate(-45deg)}
+.title{font-size:26px;height:44px;line-height:44px;padding-left:4px}
+.grid{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.card{width:104px;background:var(--panel-light);border:2px solid var(--ink);border-radius:12px;position:relative;padding:4px 0;text-align:center}
+.art{margin:0 auto;border-radius:50%;position:relative;border:3px solid var(--ink)}
+.gem{position:absolute;left:6px;top:6px;width:14px;height:14px;transform:rotate(45deg);border:2px solid var(--ink);border-radius:3px}
+.name{height:32px;font-size:16px;line-height:16px;display:flex;align-items:center;justify-content:center;padding:0 2px;overflow:hidden}
+.name.old{padding:0 4px;outline:1px dashed #ff6b5a88}
+.rate{height:20px;font-size:16px;line-height:20px;color:var(--cyan)}
+.toast{position:absolute;left:50%;transform:translateX(-50%);background:var(--panel);border:2px solid var(--panel-light);border-radius:12px;font-family:system-ui,"Trebuchet MS",sans-serif;font-weight:600;display:flex;align-items:center;padding:8px;gap:8px;z-index:5;transition:opacity .12s}
+.toast i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--gold);border:3px solid var(--ink)}
+.toast.urgent i{background:var(--bad)}
+.doors{position:absolute;left:0;right:0;top:0;display:flex;justify-content:center;gap:12px}
+.door{width:56px;text-align:center;font-size:16px}.door b{display:block;width:44px;height:44px;margin:0 auto;border-radius:10px;border:3px solid var(--ink);background:var(--coral)}
+.strip{display:flex;gap:8px}.chip{flex:1;height:60px;border-radius:12px;border:2px solid var(--ink)}
+.btn{position:absolute;height:44px;border-radius:16px;background:var(--panel-light);border:3px solid var(--ink);box-shadow:inset 0 3px 0 #ffffff22,0 4px 0 var(--ink);display:grid;place-items:center;font-size:20px}
+.btn:active{transform:scale(.94)}
+.jump{position:absolute;right:0;bottom:0;width:120px;height:120px;border:2px dashed var(--bad);background:#e5484d22;color:#ff9a9e;font:12px system-ui;display:grid;place-items:end center;padding:4px}
+.ctrl button{font:600 14px system-ui;margin:0 4px 8px 0;padding:6px 10px;border-radius:10px;border:2px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer}
+.ctrl button.on{background:var(--coral);color:#1b0f0f}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}.btn:active{transform:none}}
+</style></head><body>
+<h1>Readable text: Pet Book names, toasts, claw Skip</h1>
+<p class="n">Token plan. Colour: Panel #1e1a3c, PanelLight #2e2852, Text #fff4dc, Coral #ff6b5a (primary), Gold #ffc83d (tickets only), Cyan #3fd9e8 (rate). Type: the kit's heavy rounded face for names and buttons, body face for toast text. Layout: centred, every box measured, nothing free-floating. Principle: the one thing this card adds is room, not decoration. Review against the plan: no new chrome added; the only visual change is the toast sticker outline (matches QuestToast). Colours are approximations of the palette tokens; real build uses UI.Colors.</p>
+
+<h2>1. Pet Book name row (old pad 4 dashed, new pad 2)</h2>
+<div class="row" id="pb"></div>
+<h2>2. Toast states at the toast spot (choose a state; the hand-off button plays the fade)</h2>
+<div class="ctrl" id="ctl"></div>
+<div class="row" id="tt"></div>
+<h2>3. Claw reveal Skip against the jump zone (120x120, dashed red)</h2>
+<div class="row" id="sk"></div>
+
+<script>
+const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const COL=['#ff9a3d','#3fd9e8','#c77dff','#ffc83d','#5be08a','#ff6b9a'];
+function frame(w,h,label,words,parent){const f=document.createElement('div');f.className='frame';f.style.width=w+'px';f.style.height=h+'px';
+ f.innerHTML='<div class="lab">'+label+'</div><div class="wc">words: '+words+'</div>';parent.appendChild(f);return f}
+function doors(f,w){const d=document.createElement('div');d.className='doors';d.style.top='4px';d.style.paddingTop='0';
+ ['Games','Spin!','Pets','Goals','Help'].forEach((t,i)=>d.innerHTML+='<div class="door"><b style="background:'+COL[i]+'"></b>'+t+'</div>');f.appendChild(d)}
+const NAMES=['Dice Pup','Gilded Claw Moose','Pinball Hedgehog','Joystick Octopus','Neon Cat','Token Frog','Arcade Bat','Pixel Fox'];
+function pets(f,x,y,pw,ph,art,cols,old){
+ const p=document.createElement('div');p.className='panel';Object.assign(p.style,{left:x+'px',top:y+'px',width:pw+'px',height:ph+'px'});
+ p.innerHTML='<div class="title">Pets 8/147</div><div class="close"></div>';
+ const g=document.createElement('div');g.className='grid';g.style.marginTop='4px';
+ NAMES.slice(0,cols).forEach((n,i)=>{g.innerHTML+='<div class="card"><div class="art" style="width:'+art+'px;height:'+art+'px;background:'+COL[i%6]+'"><span class="gem" style="background:'+COL[(i+2)%6]+'"></span></div><div class="name'+(old?' old':'')+'">'+n+'</div><div class="rate">'+(1+i*0.2).toFixed(1)+'/min</div></div>'});
+ p.appendChild(g);f.appendChild(p)}
+let f=frame(750,381,'750x381 phone landscape (usable 323), compact card 112 tall',16,pb);doors(f);pets(f,30,68,690,300,52,6,false);
+f=frame(401,778,'401x778 phone portrait, card 136 tall',16,pb);doors(f);pets(f,16,80,369,560,76,8,false);
+f=frame(1375,1032,'1375x1032 tablet, card 136 tall',16,pb);doors(f);pets(f,200,90,975,560,76,8,false);
+const pbn=document.getElementById('pb');
+// the old padding shown for compare on the landscape frame
+f=frame(300,200,'compare: old pad 4 (dashed) vs new pad 2 at 104 px cell',6,pbn);
+f.style.background='#0f0c26';
+[['old',4],['new',2]].forEach(([k,p],i)=>{const c=document.createElement('div');c.className='card';c.style.cssText='position:absolute;top:12px;left:'+(12+i*140)+'px;height:140px';
+ c.innerHTML='<div class="name'+(k=='old'?' old':'')+'" style="margin-top:6px">Gilded Claw Moose</div><div class="name'+(k=='old'?' old':'')+'">Pinball Hedgehog</div><div class="rate" style="font-size:14px;font-family:system-ui">'+(k=='old'?'box 96 px':'box 100 px')+'</div>';f.appendChild(c)});
+
+// toasts
+const T={
+ idle:{t:'Daily gift ready',h:40,fs:20,w:3,icon:1},
+ long:{t:'You won a Gilded Claw Moose! Open the Pet Book to wear it and see its rate.',h:72,fs:16,w:16,icon:1},
+ queued:{t:'Daily gift ready',h:40,fs:20,w:3,icon:1,next:'Quest done: play 3 games'},
+ urgent:{t:'Not enough tickets',h:40,fs:20,w:3,icon:1,urgent:1}};
+let cur='idle';const tt=document.getElementById('tt'),ctl=document.getElementById('ctl');
+function mkToast(fr,d,W){const e=document.createElement('div');e.className='toast'+(d.urgent?' urgent':'');
+ Object.assign(e.style,{top:'72px',width:W+'px',height:d.h+'px',fontSize:d.fs+'px'});e.innerHTML='<i></i><span>'+d.t+'</span>';fr.appendChild(e);return e}
+const FR=[[750,381,520,'750x381'],[401,778,320,'401x778'],[1375,1032,520,'1375x1032']];
+let toastEls=[];
+function render(){tt.innerHTML='';toastEls=[];const d=T[cur];
+ FR.forEach(([w,h,W,l])=>{const fr=frame(w,h,l+' state: '+cur+' (toast '+W+' x '+d.h+')',d.w+(d.next?5:0),tt);doors(fr);toastEls.push(mkToast(fr,d,W))})}
+function hand(){const d=T.queued;toastEls.forEach(e=>{const swap=()=>{e.querySelector('span').textContent=d.next;e.style.opacity=1};
+ if(rm){swap();return}e.style.opacity=0;setTimeout(swap,120)})}
+[['idle','Idle, 1 line'],['long','Long text, 3 lines at 16 px'],['queued','Queued'],['urgent','Urgent']].forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{cur=k;render();[...ctl.children].forEach(c=>c.classList.toggle('on',c===b))};if(k==cur)b.className='on';ctl.appendChild(b)});
+const hb=document.createElement('button');hb.textContent='Play hand-off (fade out 0.12 s, fade in 0.12 s)';hb.onclick=()=>{cur='queued';render();[...ctl.children].forEach(c=>c.classList.remove('on'));setTimeout(hand,600)};ctl.appendChild(hb);
+render();
+
+// skip
+function claw(w,h,mode,l){const fr=frame(w,h,l,1,document.getElementById('sk'));doors(fr);
+ const px=w>600?30:16,py=70,pw=w-2*px,ph=h-py-(w>600?8:60);
+ const p=document.createElement('div');p.className='panel';Object.assign(p.style,{left:px+'px',top:py+'px',width:pw+'px',height:ph+'px'});p.innerHTML='<div class="close"></div>';fr.appendChild(p);
+ // side column: right 45% of panel
+ const sw=Math.round(pw*(w>600?0.42:0.9)),sx=px+pw-12-sw,rowW=Math.min(sw,4*56+24),chipH=60,skH=44,block=chipH+12+skH,sy=py+(ph-block)/2+(w>600?20:60);
+ const st=document.createElement('div');st.className='strip';Object.assign(st.style,{position:'absolute',left:(sx+(sw-rowW)/2)+'px',top:sy+'px',width:rowW+'px'});
+ ['#9aa3b5','#3fd9e8','#c77dff','#ffc83d'].forEach(c=>st.innerHTML+='<div class="chip" style="background:'+c+'"></div>');fr.appendChild(st);
+ const skW=(sw-8)/2,skX=mode=='short'?sx:sx+sw-skW,skY=sy+chipH+12;
+ const b=document.createElement('div');b.className='btn';Object.assign(b.style,{left:skX+'px',top:skY+'px',width:skW+'px'});b.textContent='Skip';fr.appendChild(b);
+ const j=document.createElement('div');j.className='jump';j.textContent='jump zone 120x120';fr.appendChild(j);
+ const clear=Math.round(Math.min(j.offsetLeft-(skX+skW),(h-120)-(skY+skH)));
+ const r=document.createElement('div');r.className='lab';r.style.left='auto';r.style.right='130px';r.style.bottom='24px';r.textContent='Skip '+Math.round(skW)+'x44 at ('+Math.round(skX)+','+Math.round(skY)+'), clear of jump by '+Math.max(clear, Math.round((w-120)-(skX+skW)))+' px';fr.appendChild(r)}
+claw(750,381,'short','750x381: Skip stays on the left half of the column (short mode)');
+claw(401,778,'tall','401x778: Skip right-aligned, clear of jump zone vertically');
+claw(1375,1032,'wide','1375x1032: Skip right-aligned, far from the jump zone');
+</script></body></html>

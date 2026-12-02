@@ -27,6 +27,14 @@ Plan: `C:\Users\danie\.claude\plans\we-re-on-the-right-goofy-pizza-of-e0af458f-3
 
 Closed by PO 9 on 2026-12-01: digest `docs/releases/2026-12-01-launch-plan-digest.md`. Studio checks of the 4 games pass solo at 750x381. Rehearsal 79 of 82 pass, 3 stale budget rows (card 479). Place saved as version 777, not published. Backlog cards 469 to 479. Next: Daniel pushes, publishes version 777 as private (card 452), runs the two-player test (card 453).
 
+## Audit wave build (PO 10, from 2026-12-02)
+
+PO 10 session `local_a12db816-8efc-4bb6-b437-4d7bc99749f1` (top level). Daniel confirmed P7 and P10 ("Build both"): P7 = R-0048 (pity, Legendary cost line, rare-only announce), P10 = new R-0084 (Pet Book milestones).
+- Builders and designers run as subagents (this PO turn cannot start sessions). One builder at a time.
+- Order: `tiny-sim-147-pets` (tiny fix), then P1 `first-claw-sooner`, P4 `readable-text`, P2 `new-games-mastery-quests`, P3 `coop-bot-at-once`, then P5 `sound-pack` (Daniel approves ids), P6 `hit-feel-haptics`, P9 `settings-panel`, P8 `play-with-friends`, then P7 `fair-claws` and P10 `pet-book-milestones` (Opus review).
+- Basket Toss and Tower Stack pay: `MatchScore` already logs the score. Daniel reads the live median before any payout change (Needs Human card at close-out).
+- Dev Pulse card 373 (R4 prize counter, low priority) is still open.
+
 ## Audit wave (PO 9, Daniel 2026-12-02)
 
 Daniel pushed nothing himself: PO 9 pushed `main` (d10e5dd) on his ask, and Daniel published the place (public). Audit `docs/reviews/audit-2026-12-02-summary.md` (58c6c3b): 46 findings, 10 proposals.

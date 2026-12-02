@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>fair-claws mockup: pick a Legendary pet, fill the meter</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* Tokens mirror hangout-ui-style / VenuePalette roles (hex approximations for the mockup only; the build reads UI.Colors). */
+:root{
+  --ink:#120d27; --outline:#0c081d; --panel:#241a47; --panel-light:#382b66; --border:#54418a;
+  --text:#fff6e4; --muted:#bdb0e0; --primary:#ff6a55; --primary-dk:#c8402f; --on-primary:#2b1230;
+  --accent:#ffb62e; --accent-dk:#c98310; --violet:#8f70ff; --violet-dk:#5a3fc4; --good:#5de08c; --bad:#ff4b58;
+  --wheel:#ff5fb6; --common:#aab2bd; --rare:#409cff; --epic:#b05cff; --legend:#ffb830; --cyan:#3ce6ff;
+  --font:"Fredoka One","Fredoka","Baloo 2","Nunito","Arial Rounded MT Bold",ui-rounded,system-ui,sans-serif;
+  --body:"Nunito","Gotham","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0716;color:var(--text);font-family:var(--font);padding:16px}
+h1{font-size:22px;margin-bottom:4px}
+.note{font:14px/1.4 var(--body);color:var(--muted);max-width:900px;margin-bottom:12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.ctl b{font-size:14px;color:var(--muted);margin-right:4px}
+.ctl button{font:700 14px var(--body);padding:8px 12px;border-radius:12px;border:2px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer}
+.ctl button.on{background:var(--primary);border-color:var(--outline);color:var(--on-primary)}
+.frames{display:flex;flex-direction:column;gap:24px;overflow-x:auto;padding-bottom:16px}
+.tag{font:13px var(--body);color:var(--muted);margin-bottom:4px}
+.dev{position:relative;background:#07050f;border:2px solid #333;flex:none;overflow:hidden}
+.band{position:absolute;left:0;top:0;right:0;height:58px;background:#0e0b1c;border-bottom:1px solid #2a2347;font:12px var(--body);color:#6f6595;padding:4px 8px}
+.safe{position:absolute;left:0;right:0;top:58px;bottom:0;background:radial-gradient(120% 90% at 50% 0%,#2a1d55 0%,#120d27 70%)}
+.wc{position:absolute;right:8px;bottom:6px;font:12px var(--body);color:#c9bdf0;background:#0008;padding:2px 6px;border-radius:8px;z-index:9}
+/* panel = cabinet window */
+.panel{position:absolute;background:var(--panel);border:3px solid var(--wheel);border-radius:16px;box-shadow:0 0 0 3px var(--outline),0 0 18px #ff5fb655;padding:12px}
+.content{position:relative;width:100%;height:100%}
+.abs{position:absolute}
+.title{position:absolute;left:2px;top:4px;height:38px;padding:0 16px;display:flex;align-items:center;background:linear-gradient(#ff7ac6,#e0409a);border:3px solid var(--outline);border-radius:12px;transform:rotate(-2deg);font-size:26px;color:#fff;-webkit-text-stroke:4px var(--outline);paint-order:stroke fill;white-space:nowrap}
+.x{position:absolute;right:0;top:0;width:44px;height:44px;border-radius:50%;background:linear-gradient(#ff7a82,var(--bad));border:3px solid var(--outline);display:grid;place-items:center;box-shadow:0 3px 0 #8e1f2a}
+.stub{position:absolute;top:4px;width:112px;height:36px;border-radius:999px;background:#150f2e;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;gap:6px;font-size:20px;color:var(--text)}
+.plus{position:absolute;top:0;width:44px;height:44px;border-radius:50%;background:linear-gradient(#ff8a78,var(--primary));border:3px solid var(--outline);display:grid;place-items:center;box-shadow:0 3px 0 var(--primary-dk)}
+.body{position:absolute;left:0;right:0;top:52px;bottom:0}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:3px solid var(--outline);border-radius:16px;font-size:20px;color:#fff;-webkit-text-stroke:3px var(--outline);paint-order:stroke fill;white-space:nowrap;cursor:pointer;position:relative;box-shadow:0 4px 0 var(--bd,#000);background:linear-gradient(var(--hi),var(--bg));transition:transform .08s}
+.btn::after{content:"";position:absolute;left:6px;right:6px;top:3px;height:4px;border-radius:4px;background:#fff6}
+.btn:active{transform:scale(.94)}
+.pri{--hi:#ff8c78;--bg:var(--primary);--bd:var(--primary-dk)}
+.sec{--hi:#a58cff;--bg:var(--violet);--bd:var(--violet-dk)}
+.qui{--hi:#5b4a92;--bg:#44357a;--bd:#2a2050}
+.dis{--hi:#4a4166;--bg:#3a3254;--bd:#262040;opacity:.7}
+.cw{font-family:var(--font)}
+/* cabinets */
+.row{display:flex;gap:8px}
+.card{position:relative;background:var(--panel-light);border-radius:12px;border:3px solid var(--tc,#d9dde5);display:flex;flex-direction:column}
+.card.shut{opacity:.6}
+.ribbon{position:absolute;left:50%;top:-8px;transform:translateX(-50%) rotate(-3deg);height:20px;padding:0 8px;border-radius:6px;background:var(--tc,#d9dde5);border:2px solid var(--outline);color:var(--on-primary);font-size:16px;line-height:16px;display:flex;align-items:center;white-space:nowrap;z-index:2}
+.chip{position:relative;width:32px;height:32px;border-radius:50%;background:#150f2e;border:3px solid var(--rc);display:grid;place-items:center;overflow:hidden}
+.chip.lit{box-shadow:0 0 0 2px var(--accent),0 0 8px var(--accent)}
+.mstub{height:24px;border-radius:999px;background:#150f2e;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;gap:4px;font-size:16px}
+.costtag{font:16px/16px var(--font);color:var(--muted);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden}
+.costtag .l1{color:var(--text);display:flex;gap:4px;align-items:center;white-space:nowrap}
+.costtag.go{background:linear-gradient(#ffd36a,var(--accent));border:2px solid var(--outline);border-radius:8px;color:var(--on-primary)}
+.costtag.go .l1{color:var(--on-primary)}
+.costtag .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* meter */
+.mcap{position:absolute;display:flex;align-items:center;background:#150f2e;border:3px solid var(--violet);border-radius:999px;height:44px;overflow:hidden}
+.disc{position:relative;flex:none;border-radius:50%;background:#1c1440;border:3px solid var(--accent);overflow:hidden;display:grid;place-items:center}
+.disc.empty{border-style:dashed;border-color:var(--muted)}
+.track{position:relative;height:24px;border-radius:999px;background:#0c081d;border:2px solid var(--outline);overflow:hidden;flex:none;box-shadow:inset 0 2px 0 #000a}
+.fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#b7a3ff,var(--violet) 55%,var(--violet-dk));border-radius:999px}
+.fill.gold{background:linear-gradient(#ffe08a,var(--accent) 55%,var(--accent-dk))}
+.fill::after{content:"";position:absolute;left:6px;right:6px;top:2px;height:4px;border-radius:4px;background:#fff7}
+.notch{position:absolute;top:0;bottom:0;width:2px;background:#0c081d99}
+.num{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;color:#fff;-webkit-text-stroke:3px var(--outline);paint-order:stroke fill;line-height:1}
+.mblock{background:var(--panel-light);border:3px solid var(--violet);border-radius:12px;display:flex;align-items:center;gap:8px;padding:8px}
+.state{font:17px/20px var(--font);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+.state.go{color:var(--accent)}
+/* tiles */
+.tile{position:relative;background:var(--panel-light);border:3px solid var(--rc,var(--legend));border-radius:12px;display:flex;flex-direction:column;align-items:center;padding:4px;gap:4px}
+.tile .nm2{font:16px/16px var(--font);text-align:center;min-height:32px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tile.pick{box-shadow:0 0 0 3px var(--accent),0 0 12px var(--accent)}
+.tile.busy{opacity:.55}
+.pk{position:absolute;right:-6px;top:-8px;transform:rotate(5deg);background:var(--accent);border:2px solid var(--outline);border-radius:6px;padding:0 6px;color:var(--on-primary);font-size:16px;line-height:18px;z-index:2}
+.tick{position:absolute;left:-6px;top:-6px;z-index:2}
+.pillc{display:flex;align-items:center;gap:4px;height:36px;padding:0 12px;border-radius:999px;background:#150f2e;border:2px solid var(--border);font-size:20px}
+.sect{font-size:20px;display:flex;align-items:center;gap:8px;margin:8px 0 4px}
+.sub{font:16px/18px var(--body);font-weight:700;color:var(--muted)}
+.rule{display:flex;align-items:center;gap:8px;background:var(--panel-light);border-radius:12px;border:2px solid var(--border);padding:8px;font:700 16px/20px var(--body);color:var(--text)}
+.scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+@media (prefers-reduced-motion:no-preference){
+  .pop{animation:pop .25s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes pop{0%{transform:scale(.8)}100%{transform:scale(1)}}
+  .fill.anim{animation:fillup .5s cubic-bezier(.25,.8,.25,1)}
+  @keyframes fillup{from{width:var(--from)}to{width:var(--to)}}
+}
+body.rm *{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<h1>fair-claws: the pick and the meter</h1>
+<p class="note">Mockup for docs/ui/fair-claws.md. Frames are the exact device sizes (750x381, 401x778, 1375x1032). Pick a screen and a state; the same choice applies to all three frames. The word count in each frame corner counts words that are not numbers or pet names. Pet and claw art are stand-in drawings; the build uses the catalog pet art and ClawArt. The panel sizes follow WindowLayout and WheelLayout (734x291, 385x688, 960x640).</p>
+<div class="ctl" id="c1"></div>
+<div class="ctl" id="c2"></div>
+<div class="ctl" id="c3"><b>Motion</b><button id="replay">Replay fill and pop</button><button id="rm">Reduced motion: off</button></div>
+<div class="frames" id="frames"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const fmt=n=>n.toLocaleString('en-US');
+const MAXP=4000;
+/* ---------- drawn icons (20 grid, dark outline then fill; never emoji) ---------- */
+const O='#0c081d';
+function ic(n,s=20,c){
+  const P={
+    ticket:`<path d="M2 5h16v3.2a2 2 0 0 0 0 3.6V15H2v-3.2a2 2 0 0 0 0-3.6z" fill="${c||'#ffb62e'}" stroke="${O}" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 6v8" stroke="${O}" stroke-width="1.6" stroke-dasharray="1.6 1.6"/>`,
+    pad:`<rect x="1.5" y="5" width="17" height="10" rx="5" fill="#8f70ff" stroke="${O}" stroke-width="1.8"/><path d="M6 8v4M4 10h4" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="13" cy="9" r="1.4" fill="#ffb62e"/><circle cx="15.2" cy="11.2" r="1.4" fill="#ff6a55"/>`,
+    sun:`<circle cx="10" cy="10" r="4" fill="#ffb62e" stroke="${O}" stroke-width="1.8"/><path d="M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4M4.2 4.2l1.7 1.7M14.1 14.1l1.7 1.7M15.8 4.2l-1.7 1.7M5.9 14.1l-1.7 1.7" stroke="#ffb62e" stroke-width="2" stroke-linecap="round"/>`,
+    paw:`<g fill="${c||'#fff6e4'}" stroke="${O}" stroke-width="1.5"><ellipse cx="10" cy="13" rx="4.6" ry="3.8"/><circle cx="4.5" cy="8" r="2.2"/><circle cx="8" cy="4.6" r="2.2"/><circle cx="12" cy="4.6" r="2.2"/><circle cx="15.5" cy="8" r="2.2"/></g>`,
+    tick:`<path d="M4 10.5l4 4 8-9" fill="none" stroke="${O}" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 10.5l4 4 8-9" fill="none" stroke="#5de08c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+    x:`<path d="M5 5l10 10M15 5L5 15" stroke="${O}" stroke-width="5.4" stroke-linecap="round"/><path d="M5 5l10 10M15 5L5 15" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+    plus:`<path d="M10 4v12M4 10h12" stroke="${O}" stroke-width="5.4" stroke-linecap="round"/><path d="M10 4v12M4 10h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+    left:`<path d="M12 4L6 10l6 6" fill="none" stroke="${O}" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 4L6 10l6 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+    lock:`<rect x="4" y="9" width="12" height="9" rx="2.5" fill="#bdb0e0" stroke="${O}" stroke-width="1.8"/><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="${O}" stroke-width="2.4"/>`,
+    star:`<path d="M10 1.8l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L10 14.2 5 17l1.2-5.6L2 7.6l5.6-.6z" fill="#ffb62e" stroke="${O}" stroke-width="1.7" stroke-linejoin="round"/>`,
+    clear:`<path d="M5 5l10 10M15 5L5 15" stroke="#fff6e4" stroke-width="2.6" stroke-linecap="round"/>`
+  };
+  return `<svg width="${s}" height="${s}" viewBox="0 0 20 20" style="flex:none;display:block">${P[n]}</svg>`;
+}
+/* ---------- stand-in pets (Legendary, drawn shapes) ---------- */
+const PETS=[
+ ['Sunny Fox','#ff9a3c','#fff1c9','fox'],['Moon Bunny','#d9d2ff','#ffffff','bun'],['Ember Drake','#ff5b4a','#ffc24a','dra'],
+ ['Star Cat','#6fe0ff','#fff6e4','cat'],['Pixel Bear','#b47a4a','#f1d3a8','bear'],['Glow Owl','#9d7dff','#ffe9a8','owl'],
+ ['Mint Frog','#62e29a','#d6ffe7','fog'],['Cosmic Dragonfly','#3ce6ff','#ff5fb6','dra'],['Berry Fox','#d44b9a','#ffd5ef','fox'],
+ ['Cloud Bunny','#9fd0ff','#ffffff','bun'],['Gold Panda','#ffcf4a','#fff6e4','bear']];
+function pet(i,s){
+  const [n,a,b,k]=PETS[i%PETS.length];
+  const ears={fox:`<path d="M20 36L26 8l16 16zM80 36L74 8 58 24z" fill="${a}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>`,
+   bun:`<ellipse cx="34" cy="20" rx="8" ry="20" fill="${a}" stroke="${O}" stroke-width="4"/><ellipse cx="66" cy="20" rx="8" ry="20" fill="${a}" stroke="${O}" stroke-width="4"/>`,
+   dra:`<path d="M26 34L20 6l18 18zM74 34L80 6 62 24z" fill="${b}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>`,
+   cat:`<path d="M18 38L22 8l20 18zM82 38L78 8 58 26z" fill="${a}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>`,
+   bear:`<circle cx="24" cy="26" r="10" fill="${a}" stroke="${O}" stroke-width="4"/><circle cx="76" cy="26" r="10" fill="${a}" stroke="${O}" stroke-width="4"/>`,
+   owl:`<path d="M22 30L24 10l18 14zM78 30L76 10 58 24z" fill="${a}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>`,
+   fog:`<circle cx="30" cy="30" r="12" fill="${a}" stroke="${O}" stroke-width="4"/><circle cx="70" cy="30" r="12" fill="${a}" stroke="${O}" stroke-width="4"/>`}[k];
+  return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" style="display:block">${ears}
+   <ellipse cx="50" cy="60" rx="34" ry="30" fill="${a}" stroke="${O}" stroke-width="4"/>
+   <ellipse cx="50" cy="70" rx="20" ry="15" fill="${b}"/>
+   <circle cx="38" cy="54" r="5" fill="${O}"/><circle cx="62" cy="54" r="5" fill="${O}"/><circle cx="40" cy="52" r="1.8" fill="#fff"/><circle cx="64" cy="52" r="1.8" fill="#fff"/>
+   <path d="M44 66q6 6 12 0" fill="none" stroke="${O}" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+}
+/* ---------- stand-in claw cabinet art ---------- */
+function cab(s,tc){
+  return `<svg width="${s}" height="${s}" viewBox="0 0 72 72" style="display:block">
+  <rect x="8" y="4" width="56" height="64" rx="8" fill="#2a1d55" stroke="${tc}" stroke-width="3"/>
+  <rect x="13" y="10" width="46" height="34" rx="5" fill="#120d27" stroke="${O}" stroke-width="2"/>
+  <path d="M36 10v12" stroke="#bdb0e0" stroke-width="2"/><path d="M30 24q6 8 12 0" fill="none" stroke="#bdb0e0" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="24" cy="38" r="4" fill="#ff5fb6"/><circle cx="36" cy="38" r="4" fill="#ffb62e"/><circle cx="48" cy="38" r="4" fill="#3ce6ff"/>
+  <rect x="13" y="50" width="46" height="12" rx="4" fill="${tc}" stroke="${O}" stroke-width="2"/>
+  <circle cx="22" cy="56" r="3" fill="#fff6e4"/><rect x="34" y="53" width="18" height="6" rx="3" fill="#120d27"/></svg>`;
+}
+const RC={Common:'var(--common)',Rare:'var(--rare)',Epic:'var(--epic)',Legendary:'var(--legend)'};
+function gem(r,s){
+  const c={Common:'#aab2bd',Rare:'#409cff',Epic:'#b05cff',Legendary:'#ffb830'}[r];
+  return `<svg width="${s}" height="${s}" viewBox="0 0 20 20"><path d="M10 2l7 5-2 10H5L3 7z" fill="${c}" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 8h8" stroke="#fff8" stroke-width="1.5"/></svg>`;
+}
+/* ---------- state ---------- */
+const CLAWS=[
+ {id:'basic',name:'Basic Claw',cost:50,luck:10000,tc:'#d9dde5',odds:{Common:'70%',Rare:'24%',Epic:'5.5%',Legendary:'0.5%'}},
+ {id:'epic',name:'Epic Claw',cost:100,luck:3300,tc:'#ff5fb6',odds:{Common:'50%',Rare:'35%',Epic:'12%',Legendary:'3%'}},
+ {id:'super',name:'Super Epic Claw',cost:250,luck:2100,tc:'#ffb830',odds:{Common:'30%',Rare:'38%',Epic:'20%',Legendary:'12%'}},
+ {id:'season',name:'Season 1 Claw',cost:100,luck:0,tc:'#3ce6ff',shut:true,odds:{Common:'-',Rare:'-',Epic:'-',Legendary:'5%'}}];
+const STATES={
+ nopick:{label:'No pick',pick:null,points:1240},
+ filling:{label:'Filling',pick:0,points:1240},
+ next:{label:'Next play gives the pick',pick:0,points:3920},
+ full:{label:'Full, no pick',pick:null,points:4000},
+ owned:{label:'All Legendaries owned',pick:null,points:0,owned:true},
+ paused:{label:'Loading or temporary',pick:0,points:1240,paused:true}};
+let screen='list',state='filling';
+const SCREENS={list:'Claw list',picker:'Picker',picking:'Picker, saving a tap',odds:'Prizes & odds (top)',rule:'Prizes & odds (rule)'};
+const DEV={
+ L:{w:750,h:381,safeH:323,pw:734,ph:291,mode:'short',label:'Phone landscape 750x381 (323 usable)'},
+ P:{w:401,h:778,safeH:720,pw:385,ph:688,mode:'narrow',label:'Phone portrait 401x778 (720 usable)'},
+ T:{w:1375,h:1032,safeH:974,pw:960,ph:640,mode:'wide',label:'Tablet 1375x1032 (974 usable)'}};
+/* ---------- parts ---------- */
+const btn=(cls,txt,w,h,extra='')=>`<div class="btn ${cls}" style="width:${w}px;height:${h}px;${extra}"><span class="cw">${txt}</span></div>`;
+function bar(points,w,s,anim){
+  const pct=Math.min(points/MAXP,1)*100, gold=points>=MAXP||(s.pick!=null&&CLAWS.some(c=>giveLabel(c,s)));
+  if(s.paused) return `<div class="track" style="width:${w}px"></div>`;
+  return `<div class="track" style="width:${w}px"><div class="fill ${gold?'gold':''} ${anim?'anim':''}" style="width:${pct}%;--from:${Math.max(pct-12,2)}%;--to:${pct}%"></div>
+  <div class="notch" style="left:25%"></div><div class="notch" style="left:50%"></div><div class="notch" style="left:75%"></div>
+  <div class="num">${fmt(points)} / ${fmt(MAXP)}</div></div>`;
+}
+function disc(s,size,st){
+  if(st.owned) return `<div class="disc" style="width:${size}px;height:${size}px;background:#2a1d55">${ic('star',size*0.62)}</div>`;
+  if(st.pick==null) return `<div class="disc empty" style="width:${size}px;height:${size}px">${ic('paw',size*0.55,'#bdb0e0')}</div>`;
+  return `<div class="disc pop" style="width:${size}px;height:${size}px">${pet(st.pick,size-6)}</div>`;
+}
+function giveLabel(c,st){return st.pick!=null&&!st.owned&&!st.paused&&st.points+c.cost>=MAXP&&!c.shut;}
+function ctaWord(st){return st.pick==null?'Pick':'Change';}
+function header(dv,title,o={}){
+  let h='';
+  if(o.back) h+=`<div class="abs" style="left:0;top:0">${btn('qui','<span style="display:flex;gap:8px;align-items:center">'+ic('left',16)+'Back</span>',96,44)}</div>`;
+  h+=`<div class="title" style="left:${o.back?104:2}px"><span class="cw">${title}</span></div>`;
+  h+=`<div class="x">${ic('x',22)}</div>`;
+  if(o.stub){h+=`<div class="stub" style="right:52px">${ic('ticket',20)}<span>520</span></div>`;
+    if(o.plus) h+=`<div class="plus" style="right:172px">${ic('plus',22)}</div>`;}
+  return h;
+}
+function clawCard(dv,c,st){
+  const d=DEV[dv], M=d.mode, give=giveLabel(c,st);
+  const pk=st.pick!=null&&!st.owned?PETS[st.pick]:null;
+  const chips=['Common','Rare','Epic','Legendary'].map(r=>{
+    const legPick=(r==='Legendary'&&pk&&!c.shut);
+    return {r,html:legPick?pet(st.pick,26):gem(r,r==='Legendary'?24:22),lit:legPick&&give};});
+  const tag=(h)=>{
+    if(c.shut) return '';
+    if(give) return `<div class="costtag go" style="height:${h}px;padding:0 4px"><div class="l1"><span class="cw">This play:</span></div><div class="nm"><span class="nm">${pk[0]}</span> <span class="cw">100%.</span></div></div>`;
+    return M==='short'?`<div class="costtag" style="height:${h}px"><div class="l1">${ic('ticket',16)}<span><span class="cw">About</span> ${fmt(c.luck)}</span></div><div><span class="cw">by luck alone</span></div></div>`
+      :`<div class="costtag" style="height:${h}px;font-size:${M==='wide'?18:17}px;line-height:${h/2}px"><span class="cw">About ${fmt(c.luck)} tickets for a Legendary by luck alone</span></div>`;
+  };
+  const ribbon=`<div class="ribbon"><span class="cw">${c.name}</span></div>`;
+  const playBtn=c.shut?`<div class="cw" style="flex:1;text-align:center;font-size:16px;line-height:18px;color:var(--muted)">Coming soon</div>`:btn('pri','Play','100%',M==='wide'?52:44,'flex:1;width:auto');
+  const odds=btn('sec','Odds',M==='short'?64:90,M==='wide'?52:44,'flex:none');
+  const buttons=`<div class="row" style="align-items:center">${playBtn}${odds}</div>`;
+  const chipRow=(sz,fs)=>`<div style="display:flex;justify-content:space-between">${chips.map(x=>`<div style="text-align:center"><div class="chip ${x.lit?'lit':''}" style="--rc:${RC[x.r]};width:${sz}px;height:${sz}px;margin:0 auto">${x.html}</div><div style="font-size:${fs}px;line-height:${fs}px;margin-top:4px">${c.odds[x.r]}</div></div>`).join('')}</div>`;
+  if(M==='short'){
+    return `<div class="card ${c.shut?'shut':''}" style="--tc:${c.tc};width:171.5px;height:202px;margin-top:10px;padding:11px 3px 3px;gap:4px;flex:none">${ribbon}
+      <div style="display:flex;gap:8px;height:96px;padding:0 3px">
+        <div style="width:72px;align-self:center;position:relative">${cab(72,c.tc)}${c.shut?`<div class="abs" style="left:24px;top:24px">${ic('lock',24)}</div>`:''}</div>
+        <div style="width:68px;display:flex;flex-direction:column;gap:4px"><div class="mstub">${ic('ticket',16)}<span>${c.cost}</span></div>
+          <div style="display:grid;grid-template-columns:32px 32px;gap:4px">${chips.map(x=>`<div class="chip ${x.lit?'lit':''}" style="--rc:${RC[x.r]}">${x.html}</div>`).join('')}</div></div></div>
+      <div style="height:32px">${tag(32)}</div><div style="height:44px;padding:0 3px;margin-top:2px">${buttons}</div></div>`;
+  }
+  if(M==='narrow'){
+    return `<div class="card ${c.shut?'shut':''}" style="--tc:${c.tc};width:100%;padding:16px 8px 8px;gap:8px;flex:none">${ribbon}
+      <div style="display:flex;gap:8px"><div style="width:92px">${cab(92,c.tc)}</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px"><div class="mstub" style="width:88px;height:30px;font-size:20px">${ic('ticket',18)}<span>${c.cost}</span></div>${chipRow(42,16)}</div></div>
+      ${tag(36)?`<div>${tag(36)}</div>`:''}${buttons}</div>`;
+  }
+  return `<div class="card ${c.shut?'shut':''}" style="--tc:${c.tc};width:225px;padding:20px 8px 8px;gap:8px;flex:none">${ribbon}
+    <div style="display:flex;justify-content:center">${cab(160,c.tc)}</div>
+    <div style="display:flex;justify-content:center"><div class="mstub" style="width:88px;height:30px;font-size:20px">${ic('ticket',18)}<span>${c.cost}</span></div></div>
+    ${chipRow(46,18)}
+    ${tag(40)?`<div>${tag(40)}</div>`:''}${buttons}</div>`;
+}
+function meterCap(st,anim){
+  const word=ctaWord(st);
+  return `<div class="mcap" style="left:198px;top:0;width:280px;padding-left:4px;gap:8px">
+    ${disc(0,36,st)}
+    ${st.owned?`<div class="cw" style="flex:1;font-size:16px;line-height:18px">All Legendary pets found</div>`:bar(st.points,144,st,anim)}
+    ${st.owned?'':`<div class="btn ${st.paused?'dis':'sec'}" style="width:80px;height:44px;margin-left:auto;border-radius:0 999px 999px 0;border-width:0 0 0 3px;box-shadow:none"><span class="cw">${word}</span></div>`}</div>`;
+}
+function stateLine(st){
+  if(st.owned) return `<span class="cw">All Legendary pets found.</span>`;
+  if(st.paused) return `<span class="cw">Meter paused.</span>`;
+  if(st.pick==null&&st.points>=MAXP) return `<span class="cw">Meter full. Pick a Legendary pet.</span>`;
+  if(st.pick==null) return `<span class="cw">Pick a Legendary pet.</span>`;
+  const go=CLAWS.some(c=>giveLabel(c,st));
+  return `<span class="${go?'state go':''}" style="display:flex;gap:4px;align-items:center">${go?ic('star',16):''}<span class="nm">${PETS[st.pick][0]}</span></span>`;
+}
+function meterBlock(dv,st,anim){
+  const wide=dv==='T', w=wide?936:361, ds=wide?60:52, bh=wide?52:44;
+  return `<div class="mblock" style="width:${w}px;height:${bh+24}px">
+    ${disc(0,ds,st)}
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:center">
+      ${st.owned?'':bar(st.points,wide?560:189,st,anim)}<div class="state">${stateLine(st)}</div></div>
+    ${st.owned?'':`<div class="btn ${st.paused?'dis':'sec'}" style="width:${wide?112:88}px;height:${wide?52:44}px;flex:none"><span class="cw">${ctaWord(st)}</span></div>`}</div>`;
+}
+function listScreen(dv,st,anim){
+  const d=DEV[dv], M=d.mode;
+  let hdr=header(dv,M==='narrow'?'Claws':'Prize Claws',{stub:true,plus:true});
+  let body='';
+  if(M==='short'){
+    hdr+=meterCap(st,anim);
+    body=`<div class="row" style="position:absolute;inset:0;gap:8px">${CLAWS.map(c=>clawCard(dv,c,st)).join('')}</div>`;
+  }else{
+    body=`<div class="scroll"><div style="display:flex;flex-direction:column;gap:12px;padding:0 0 12px">${meterBlock(dv,st,anim)}
+      ${M==='wide'?`<div class="row" style="gap:12px;margin-top:8px">${CLAWS.map(c=>clawCard(dv,c,st)).join('')}</div>`:CLAWS.map(c=>`<div style="padding-top:8px">${clawCard(dv,c,st)}</div>`).join('')}</div></div>`;
+  }
+  return hdr+`<div class="body">${body}</div>`;
+}
+function pickerScreen(dv,st,busy){
+  const M=DEV[dv].mode;
+  const cols=M==='short'?7:M==='narrow'?3:8, bodyW=M==='short'?710:M==='narrow'?361:936;
+  const tw=Math.floor((bodyW-(cols-1)*8)/cols), art=M==='short'?52:72;
+  const tiles=PETS.map((p,i)=>{const on=st.pick===i;const bz=busy&&i===4;return `<div class="tile ${on?'pick':''} ${bz?'busy':''}" style="width:${tw}px;height:${art+44}px;--rc:var(--legend)">
+    ${on?`<div class="tick">${ic('tick',24)}</div><div class="pk"><span class="cw">Your pick</span></div>`:''}${pet(i,art)}<div class="nm2"><span class="nm">${p[0]}</span></div></div>`;}).join('');
+  const chip=st.pick!=null?`<div class="pillc" style="height:44px;flex:1;min-width:0;border-color:var(--accent)">${pet(st.pick,34)}<span class="nm" style="font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${PETS[st.pick][0]}</span></div>`
+    :`<div class="pillc" style="height:44px;flex:1;border-style:dashed;color:var(--muted)">${ic('paw',24,'#bdb0e0')}<span class="cw" style="font-size:18px">No pick yet</span></div>`;
+  return header(dv,'Pick a pet',{back:true})+`<div class="body"><div style="display:flex;gap:8px;align-items:center;height:44px">${chip}
+     <div class="pillc" style="height:36px">${ic('paw',20)}<span>8/19</span></div>
+     ${st.pick!=null?btn('qui','<span style="display:flex;gap:8px;align-items:center">'+ic('clear',16)+'Clear</span>',M==='short'?104:112,44,'flex:none'):''}</div>
+     <div style="position:absolute;left:0;right:0;top:52px;bottom:0;overflow:hidden"><div class="scroll" style="display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;padding:8px 0 0 0">${tiles}</div></div></div>`;
+}
+function oddsScreen(dv,st,anim){
+  const M=DEV[dv].mode, c=CLAWS[1];
+  const w=M==='short'?710:M==='narrow'?361:936;
+  const pk=st.pick!=null?PETS[st.pick]:null;
+  const cols=M==='narrow'?3:M==='short'?7:8, tw=Math.floor((w-16-(cols-1)*8)/cols);
+  const sect=(r,odds,n,items)=>`<div class="sect" style="color:${RC[r]}"><span class="cw">${r}</span> <span>${odds}</span> <span class="sub">${n} <span class="cw">prizes</span></span></div><div style="display:flex;flex-wrap:wrap;gap:8px">${items}</div>`;
+  const small=(r,i)=>`<div class="tile" style="width:${tw}px;--rc:${RC[r]}">${gem(r,40)}<div class="nm2" style="min-height:16px"><span class="nm">Prize ${i}</span></div></div>`;
+  const three=r=>small(r,1)+small(r,2)+(M!=='narrow'?small(r,3):'');
+  const legs=PETS.slice(0,Math.min(PETS.length,cols*2)).map((p,i)=>`<div class="tile ${st.pick===i?'pick':''}" style="width:${tw}px;--rc:var(--legend)">${st.pick===i?`<div class="tick">${ic('tick',24)}</div>`:''}${pet(i,48)}<div class="nm2"><span class="nm">${p[0]}</span></div></div>`).join('');
+  const thisPlay=giveLabel(c,st)?`<div class="state go"><span class="cw">This play:</span> <span class="nm">${pk[0]}</span> <span class="cw">100%.</span></div>`:(pk&&!st.paused?`<div class="state"><span class="nm">${pk[0]}</span></div>`:(st.paused?`<div class="state"><span class="cw">Meter paused.</span></div>`:''));
+  const meter=`<div class="mblock" style="min-height:68px">${disc(0,52,st)}<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">${st.owned?'<span class="cw state">All Legendary pets found.</span>':bar(st.points,M==='narrow'?180:300,st,anim)}${thisPlay}</div>
+    ${st.owned?'':`<div class="btn ${st.paused?'dis':'sec'}" style="width:96px;height:44px;flex:none"><span class="cw">${ctaWord(st)}</span></div>`}</div>`;
+  const luck=`<div class="rule" style="justify-content:center;margin-top:8px;background:#150f2e">${ic('ticket',20)}<span class="cw">About ${fmt(c.luck)} tickets for a Legendary by luck alone</span></div>`;
+  const rules=[['paw','Pick a Legendary pet.'],['ticket','Each ticket you spend on a claw adds 1 point.'],['pad','Each finished game adds 10 points, up to 60 a day.'],['star','The play that reaches 4,000 points gives your pick. Before that, the odds above apply.']];
+  const ruleCard=`<div style="display:grid;grid-template-columns:${M==='narrow'?'1fr':'1fr 1fr'};gap:8px;margin-top:12px">${rules.map(r=>`<div class="rule">${ic(r[0],28)}<span class="cw">${r[1]}</span></div>`).join('')}</div>`;
+  const body=`<div class="scroll" id="oddsScroll" style="padding-right:4px">${meter}${luck}${sect('Common','50%',31,three('Common'))}${sect('Rare','35%',28,three('Rare'))}${sect('Epic','12%',21,three('Epic'))}${sect('Legendary','3%',19,legs)}${ruleCard}<div style="height:8px"></div></div>`;
+  return header(dv,c.name,{back:true})+`<div class="body">${body}</div>`;
+}
+function frame(dv,anim){
+  const d=DEV[dv], st=STATES[state];
+  let inner;
+  if(screen==='list') inner=listScreen(dv,st,anim);
+  else if(screen==='picker') inner=pickerScreen(dv,st,false);
+  else if(screen==='picking') inner=pickerScreen(dv,st,true);
+  else inner=oddsScreen(dv,st,anim);
+  const pl=dv==='T'?(d.w-d.pw)/2:8, pt=dv==='T'?(d.safeH-d.ph)/2:16;
+  return `<div><div class="tag">${d.label}</div><div class="dev" style="width:${d.w}px;height:${d.h}px" data-dv="${dv}">
+   <div class="band">Roblox top bar (58 px, not ours)</div>
+   <div class="safe"><div class="panel" style="left:${pl}px;top:${pt}px;width:${d.pw}px;height:${d.ph}px"><div class="content">${inner}</div></div></div>
+   <div class="wc"></div></div></div>`;
+}
+function countWords(el){
+  const c=el.cloneNode(true); c.querySelectorAll('.nm,.wc').forEach(n=>n.remove());
+  let n=0; c.querySelectorAll('.cw').forEach(e=>{e.textContent.split(/\s+/).forEach(t=>{if(t&&!/[0-9%]/.test(t))n++;});});
+  return n;
+}
+function render(anim){
+  $('#frames').innerHTML=['L','P','T'].map(dv=>frame(dv,anim)).join('');
+  document.querySelectorAll('.dev').forEach(el=>{el.querySelector('.wc').textContent='words: '+countWords(el);});
+  if(screen==='rule') document.querySelectorAll('#oddsScroll').forEach(s=>s.scrollTop=s.scrollHeight);
+}
+function build(){
+  $('#c1').innerHTML='<b>Screen</b>'+Object.entries(SCREENS).map(([k,v])=>`<button data-s="${k}" class="${k===screen?'on':''}">${v}</button>`).join('');
+  $('#c2').innerHTML='<b>State</b>'+Object.entries(STATES).map(([k,v])=>`<button data-t="${k}" class="${k===state?'on':''}">${v.label}</button>`).join('');
+  $('#c1').onclick=e=>{if(e.target.dataset.s){screen=e.target.dataset.s;build();render()}};
+  $('#c2').onclick=e=>{if(e.target.dataset.t){state=e.target.dataset.t;build();render()}};
+}
+$('#replay').onclick=()=>{render(false);requestAnimationFrame(()=>render(true))};
+$('#rm').onclick=e=>{document.body.classList.toggle('rm');e.target.textContent='Reduced motion: '+(document.body.classList.contains('rm')?'on':'off')};
+build();render();
+</script>
+</body>
+</html>
