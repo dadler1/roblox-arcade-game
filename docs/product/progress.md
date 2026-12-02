@@ -6,7 +6,7 @@ The hand-over between PO sessions. The PO updates it at every dispatch, close-ou
 
 - Ledger: 84 requirements. 16 `verified`, 56 `built`, 11 `ticketed`, 1 `clarified` (R-0025, parked behind R-0043 by Daniel). Run `python scripts/ledger.py summary`.
 - A PO session is always top level (Daniel, 2026-11-25).
-- Publishing and pushing stay Daniel's. `origin/main` has PO 12's push (98b528c). PO 13 added 10 commits, not pushed. Place version 785 is saved, not published. Studio holds 2 scripts pushed to HEAD by the verifier (not saved).
+- Publishing and pushing stay Daniel's. `origin/main` has PO 12's push (98b528c). PO 13 added 12 commits, not pushed. Place version 785 is saved, not published. Studio holds 2 scripts pushed to HEAD by the verifier (not saved).
 
 ## PO 13 work (2026-12-02), digest `docs/releases/2026-12-02-po13-digest.md`
 
@@ -19,7 +19,7 @@ The hand-over between PO sessions. The PO updates it at every dispatch, close-ou
 ## Next (in order)
 
 1. Daniel: listen to the sounds (card 481), push `main`, publish (card 452).
-2. Second tiny-fix pass for cards 496 and 498. 496: the count pill fills the Pet Book title row at 750x381 and 1032x1375. 498: two ScreenGuis have the name `Menus`, and measure-ui finds the empty one.
+2. Done: second tiny-fix pass. 496 03f8f88 (pill width 176 px), 498 30492f4 (measure-ui picks the Menus gui with the panel). Not measured in Studio. The cause of the second `Menus` gui is not known: card 502 lists the PlayerGui children.
 3. Card 501: drop the removed Mog Arena rows from the rehearsal budgets and contract.
 4. Card 502: verifier pass 2. It checks R-0083 and R-0084 after step 2, R-0048 in Studio and R-0079 at 1375x1032. It checks R-0080 to R-0082 after cards 481, 482 and 484. It also runs card 499 (close X, menus beat).
 5. Build `claw-reveal-flash` (R-0053, card 500): UI lane, Sonnet builder, code-reviewer, ui-reviewer. Touches `Config.luau`, `Sfx.luau`, `clawreveal` spec.
