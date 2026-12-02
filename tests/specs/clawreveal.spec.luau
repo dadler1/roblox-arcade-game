@@ -293,6 +293,57 @@ return function(t)
 		end
 	end
 
+	-- R-0080 criterion 3: each rarity logs motor, grab, motor, crack, then the pop, with the stinger only for Epic and Legendary
+	do
+		local function names(rarity: string): { string }
+			local out = {}
+			for _, cue in ClawReveal.cues(ClawReveal.plan(rarity, 1)) do
+				table.insert(out, cue.sound)
+			end
+			return out
+		end
+		t.deepEqual("Common: motor, grab, motor, crack, Collect", names("Common"), { "ClawMotor", "ClawGrab", "ClawMotor", "CapsuleCrack", "Collect" })
+		t.deepEqual("Rare: motor, grab, motor, crack, Collect", names("Rare"), { "ClawMotor", "ClawGrab", "ClawMotor", "CapsuleCrack", "Collect" })
+		t.deepEqual("Epic: the same, then RewardBig", names("Epic"), { "ClawMotor", "ClawGrab", "ClawMotor", "CapsuleCrack", "Collect", "RewardBig" })
+		t.deepEqual(
+			"Legendary: the stinger at the extra, then Collect",
+			names("Legendary"),
+			{ "ClawMotor", "ClawGrab", "ClawMotor", "CapsuleCrack", "LegendaryStinger", "Collect" }
+		)
+		for _, rarity in RARITIES do
+			local plan = ClawReveal.plan(rarity, 1)
+			local cues = ClawReveal.cues(plan)
+			local seen = {}
+			local last = -1
+			for _, cue in cues do
+				t.check(rarity .. ": cue " .. cue.sound .. " is in time order", cue.t >= last)
+				last = cue.t
+				t.check(rarity .. ": cue " .. cue.sound .. " is at or under 0.6", cue.volume <= 0.6)
+				if cue.sound ~= C.Sounds.Motor then
+					t.check(rarity .. ": cue " .. cue.sound .. " is not repeated", not seen[cue.sound])
+					seen[cue.sound] = true
+				else
+					t.check(rarity .. ": a motor run ends after it starts", cue.stopAt ~= nil and cue.stopAt > cue.t)
+				end
+			end
+			t.check(rarity .. ": the last cue is before the card", cues[#cues].t <= plan.cardAt)
+		end
+		t.equal("Common and Rare have no stinger and no miss sound", #ClawReveal.cues(ClawReveal.plan("Rare", 1)), 5)
+		local plan = ClawReveal.plan("Common", 1)
+		local cues = ClawReveal.cues(plan)
+		t.check("the first motor run stops at the grab", near(cues[1].stopAt, ClawReveal.step(plan, "grab").from))
+		t.check("the second motor run stops at the end of the carry", near(cues[3].stopAt, ClawReveal.step(plan, "carry").to))
+		t.check("Skip and calm motion play the pop and the stinger", #ClawReveal.finalCues("Epic") == 2 and #ClawReveal.finalCues("Rare") == 1)
+		t.equal("Legendary's final cues end on the stinger", ClawReveal.finalCues("Legendary")[2].sound, "LegendaryStinger")
+		t.check("the fade is 0.15 s or less", C.MotorFadeSeconds <= 0.15)
+		-- criterion 8: Skip and close stop the motor, and the window keeps no motor Sound
+		local wheel = fs.readFile("src/client/WheelMenu.luau")
+		t.check("WheelMenu stops the motors on Skip and at the end", wheel:find("stopMotors()\n\t\tif alive and skipped", 1, true) ~= nil)
+		t.check("WheelMenu stops the motors when the panel closes", wheel:find("alive = false\n\t\tstopMotors()", 1, true) ~= nil)
+		t.check("WheelMenu plays calm motion's pop and stinger", wheel:find("ClawReveal.finalCues(rarity)", 1, true) ~= nil)
+		t.check("WheelMenu has no hard-coded 0.6", not wheel:find("Sfx.play(cues[nextCue].sound, 0.6)", 1, true))
+	end
+
 	-- U2, U3: the pile, the confetti and the storyboard --------------------------------------------------------------------------------------------
 	do
 		local pile = ClawReveal.pile()

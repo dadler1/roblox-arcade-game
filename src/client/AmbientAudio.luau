@@ -4,8 +4,8 @@
 -- plays and how loud it is (in decibels) is Shared/AudioBeds (pure, tested by Lune); the sound ids are Sfx.Beds (Pro Sound
 -- Effects only). Local to this client; nothing is sent to the server.
 --
---  * At most Config.VenueAudio.MaxBeds Sounds exist (3), all routed through ONE SoundGroup, "VenueBeds", in one folder in
---    SoundService; a bed that has been silent for ReleaseSeconds is stopped and destroyed, and a bed is made only when the camera
+--  * At most Config.VenueAudio.MaxBeds Sounds exist (3), routed through the Ambience SoundGroup of client/Sfx (a bed with
+--    kind = "music" goes to Music; this module makes no group), in one folder in SoundService; a bed that has been silent for ReleaseSeconds is stopped and destroyed, and a bed is made only when the camera
 --    is within FadeDistance of its zone. Nothing else is created.
 --  * One shared loop at Config.VenueAudio.UpdateHz (10) or less.
 --  * At graphics quality 3 or below only the bed of the zone you stand in plays (no crossfade partner).
@@ -35,7 +35,6 @@ type Bed = { sound: Sound, level: number, silentFor: number }
 
 local beds: { [string]: Bed } = {}
 local folder: Folder? = nil
-local group: SoundGroup? = nil
 local duckDb = 0
 local showUntil = 0
 local started = false
@@ -48,7 +47,8 @@ local function qualityLevel(): number
 	return if ok then level else 0
 end
 
-local function ensureHome(): (Folder, SoundGroup)
+-- The beds sit in the Ambience SoundGroup that client/Sfx makes (R-0080); this module makes no group of its own.
+local function ensureHome(): Folder
 	local home = folder
 	if not home or not home.Parent then
 		home = Instance.new("Folder")
@@ -56,15 +56,7 @@ local function ensureHome(): (Folder, SoundGroup)
 		home.Parent = SoundService
 		folder = home
 	end
-	local sg = group
-	if not sg or not sg.Parent then
-		sg = Instance.new("SoundGroup")
-		sg.Name = "VenueBeds"
-		sg.Volume = AudioBeds.linear(cfg.GroupDb)
-		sg.Parent = home
-		group = sg
-	end
-	return home :: Folder, sg :: SoundGroup
+	return home :: Folder
 end
 
 local function startBed(id: string): Bed?
@@ -72,13 +64,13 @@ local function startBed(id: string): Bed?
 	if not assetId then
 		return nil
 	end
-	local home, sg = ensureHome()
+	local home = ensureHome()
 	local sound = Instance.new("Sound")
 	sound.Name = id
 	sound.SoundId = "rbxassetid://" .. assetId
 	sound.Looped = true
 	sound.Volume = 0
-	sound.SoundGroup = sg
+	sound.SoundGroup = Sfx.group(if AudioBeds.Beds[id].kind == "music" then "Music" else "Ambience")
 	if AudioBeds.Beds[id].muffled then
 		-- heard through a door: the highs and mids cut (one effect on the Sound, the only other instance the manager makes)
 		local eq = Instance.new("EqualizerSoundEffect")
@@ -147,7 +139,7 @@ function AmbientAudio.step(dt: number, position: Vector3, low: boolean, silent: 
 		local w = want[id] or 0
 		bed.level = AudioBeds.approach(bed.level, w, dt / cfg.FadeInSeconds, dt / cfg.FadeOutSeconds)
 		bed.silentFor = if bed.level <= 0.001 and w == 0 then bed.silentFor + dt else 0
-		bed.sound.Volume = AudioBeds.linear(AudioBeds.Beds[id].gainDb) * bed.level * duck
+		bed.sound.Volume = AudioBeds.linear(AudioBeds.Beds[id].gainDb + cfg.GroupDb) * bed.level * duck
 		if bed.silentFor >= cfg.ReleaseSeconds then
 			stopBed(id)
 		else

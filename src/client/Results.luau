@@ -18,6 +18,7 @@ local GameCopy = require(Shared.GameCopy)
 local GameLayout = require(Shared.GameLayout)
 local Net = require(Shared.Net)
 local PoolLayout = require(Shared.PoolLayout)
+local ResultSounds = require(Shared.ResultSounds)
 local GameStage = require(script.Parent.GameStage)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
@@ -252,6 +253,21 @@ function Results.show(opts: { [string]: any }): Frame
 		})
 	end
 
+	-- The sounds (R-0080): WinJingle or a soft LoseSting as the card opens (a spent pool plays none), a tick every few steps of the count,
+	-- one catch when the tickets land. Calm motion keeps the open sound and the catch.
+	local countSteps = if UI.reducedMotion() then 1 else math.min(msg.tickets, 20)
+	local sounds = ResultSounds.plan({ tickets = msg.tickets, done = msg.done == true, steps = countSteps, reduced = UI.reducedMotion() })
+	if sounds.open then
+		Sfx.play(sounds.open.name, sounds.open.volume)
+	end
+	local caught = false
+	local function playCatch()
+		if sounds.catch and not caught then
+			caught = true
+			Sfx.play(sounds.catch.name, sounds.catch.volume)
+		end
+	end
+
 	-- The count rolls up on the stub, the meter lights a dash at a time, then the tickets fly.
 	task.spawn(function()
 		if spentToday then
@@ -264,7 +280,11 @@ function Results.show(opts: { [string]: any }): Frame
 			end
 			return
 		end
-		local steps = if UI.reducedMotion() then 1 else math.min(msg.tickets, 20)
+		local steps = countSteps
+		local tickAt = table.create(steps + 1, false)
+		for _, k in sounds.ticks do
+			tickAt[k] = true
+		end
 		for k = 1, steps do
 			if steps > 1 then
 				task.wait(0.03)
@@ -273,11 +293,11 @@ function Results.show(opts: { [string]: any }): Frame
 				return
 			end
 			stub.set(math.floor(msg.tickets * k / steps))
+			if tickAt[k] then
+				Sfx.play(sounds.tick.name, sounds.tick.volume, nil, { rise = true })
+			end
 		end
 		stub.set(msg.tickets)
-		if won then
-			Sfx.play("Point", 0.6, 1.2)
-		end
 	end)
 	task.spawn(function()
 		if UI.reducedMotion() then
@@ -299,16 +319,19 @@ function Results.show(opts: { [string]: any }): Frame
 			end
 			local n = UI.flyTickets(stub.frame, opts.stub, msg.tickets, function(i, total)
 				if i >= total then
+					playCatch()
 					settle()
 				elseif not settled and opts.onLand then
 					opts.onLand(i, total)
 				end
 			end)
 			if n == 0 then
+				playCatch()
 				settle()
 			end
 		end)
 	else
+		playCatch() -- reduced motion has no flight: the catch plays with the counter's new value
 		settle() -- no flight (a loss, or reduced motion): the counter shows the new value in the same frame
 	end
 

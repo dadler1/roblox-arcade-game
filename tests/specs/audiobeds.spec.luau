@@ -200,9 +200,9 @@ return function(t)
 		made[class] = true
 	end
 	t.deepEqual(
-		"it makes only a Folder, a SoundGroup, Sounds and one low-pass effect",
+		"it makes only a Folder, Sounds and one low-pass effect (no SoundGroup of its own: the beds use client/Sfx's Ambience group)",
 		made,
-		{ Folder = true, SoundGroup = true, Sound = true, EqualizerSoundEffect = true }
+		{ Folder = true, Sound = true, EqualizerSoundEffect = true }
 	)
 	t.check("every bed starts silent", string.find(source, "sound.Volume = 0", 1, true) ~= nil)
 	local main = fs.readFile("src/client/Main.client.luau")

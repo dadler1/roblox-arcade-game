@@ -378,19 +378,42 @@ function ClawReveal.reducedPlan(rarity: string): any
 	}
 end
 
--- Sound cues of a plan: { { t, name } } for Sfx.play, from Config.ClawReveal.Sounds (stand-ins from Sfx).
-function ClawReveal.cues(plan: any): { { t: number, sound: string } }
+-- The sounds of the card's moment: the pop (Collect) and, for Epic and Legendary, the rarity stinger. Skip and calm motion play exactly these
+-- (R-0080): the sounds stay when the motion goes. Returns { { sound, volume } }.
+function ClawReveal.finalCues(rarity: string): { { sound: string, volume: number } }
+	local out = { { sound = C.Sounds.Pop, volume = C.Volumes.Pop } }
+	if rarity == "Epic" then
+		table.insert(out, { sound = C.Sounds.Epic, volume = C.Volumes.Epic })
+	elseif rarity == "Legendary" then
+		table.insert(out, { sound = C.Sounds.Legendary, volume = C.Volumes.Legendary })
+	end
+	return out
+end
+
+-- Sound cues of a plan, in time order: { { t, sound, volume, stopAt? } } for Sfx.play (names from Config.ClawReveal.Sounds). The motor runs
+-- from the move to the grab and again from the lift to the end of the carry (`stopAt`: the window fades it out, and Skip or close stops it
+-- sooner). Grab when the prongs meet, Crack after the capsule's squash, the Legendary stinger at the extra, Pop at the pop (with the Epic
+-- stinger on Epic). Common and Rare get no stinger and no "miss" sound. No cue repeats a name except the two motor runs.
+function ClawReveal.cues(plan: any): { { t: number, sound: string, volume: number, stopAt: number? } }
 	local grab = ClawReveal.step(plan, "grab")
+	local lift = ClawReveal.step(plan, "lift")
+	local carry = ClawReveal.step(plan, "carry")
 	local crack = ClawReveal.step(plan, "crack")
 	local pop = ClawReveal.step(plan, "pop")
 	local out = {
-		{ t = grab.from + 0.13 * plan.factor, sound = C.Sounds.Grab },
-		{ t = crack.from + C.AnticipationSeconds * plan.factor, sound = C.Sounds.Crack },
+		{ t = 0, sound = C.Sounds.Motor, volume = C.Volumes.Motor, stopAt = grab.from },
+		{ t = grab.from + C.GrabSoundDelay * plan.factor, sound = C.Sounds.Grab, volume = C.Volumes.Grab },
+		{ t = lift.from, sound = C.Sounds.Motor, volume = C.Volumes.Motor, stopAt = carry.to },
+		{ t = crack.from + C.AnticipationSeconds * plan.factor, sound = C.Sounds.Crack, volume = C.Volumes.Crack },
 	}
 	if plan.extra then
-		table.insert(out, { t = plan.extra.from, sound = C.Sounds.Legendary })
+		table.insert(out, { t = plan.extra.from, sound = C.Sounds.Legendary, volume = C.Volumes.Legendary })
 	end
-	table.insert(out, { t = pop.from, sound = C.Sounds.Pop })
+	for _, cue in ClawReveal.finalCues(plan.rarity) do
+		if cue.sound ~= C.Sounds.Legendary then -- the Legendary stinger already played at the extra
+			table.insert(out, { t = pop.from, sound = cue.sound, volume = cue.volume })
+		end
+	end
 	return out
 end
 

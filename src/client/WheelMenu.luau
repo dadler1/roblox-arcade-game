@@ -1044,13 +1044,25 @@ local function runSpin(host: any, result: any)
 
 	local reduced = UI.reducedMotion()
 	local alive = true
+	-- The motor sounds that are playing: Skip, close or the end of a motor run stops them within MotorFadeSeconds (R-0080).
+	local motors: { { sound: Sound?, stopAt: number } } = {}
+	local function stopMotors()
+		for _, motor in motors do
+			Sfx.stop(motor.sound)
+		end
+		table.clear(motors)
+	end
 	panel.Destroying:Once(function()
 		alive = false
+		stopMotors()
 	end)
 	if reduced then
 		-- one still frame (the claw holding the lit capsule), then the card: no travel, crack, flash or confetti
 		local still = ClawReveal.reducedPlan(rarity)
 		claw.apply(ClawReveal.stateAt(still.plan, ClawReveal.step(still.plan, "lift").to, pickX))
+		for _, cue in ClawReveal.finalCues(rarity) do
+			Sfx.play(cue.sound, cue.volume) -- calm motion keeps the sounds (the pop and the stinger)
+		end
 		task.wait(still.holdSeconds)
 	else
 		local t0 = os.clock()
@@ -1063,17 +1075,36 @@ local function runSpin(host: any, result: any)
 			end
 			claw.apply(ClawReveal.stateAt(plan, t, pickX))
 			while cues[nextCue] and t >= cues[nextCue].t do
-				Sfx.play(cues[nextCue].sound, 0.6)
+				local cue = cues[nextCue]
+				if cue.stopAt then
+					if t < cue.stopAt then
+						table.insert(motors, { sound = Sfx.play(cue.sound, cue.volume), stopAt = cue.stopAt })
+					end
+				else
+					Sfx.play(cue.sound, cue.volume)
+				end
 				nextCue += 1
+			end
+			for i = #motors, 1, -1 do
+				if t >= motors[i].stopAt then
+					Sfx.stop(motors[i].sound)
+					table.remove(motors, i)
+				end
 			end
 			skipButton.Visible = ClawReveal.skipState(plan, t, false).visible
 			RunService.RenderStepped:Wait()
 		end
+		stopMotors()
 		if alive and skipped then
-			Sfx.play(Config.ClawReveal.Sounds.Pop, 0.6) -- the one sound of the jump to the card
+			for _, cue in ClawReveal.finalCues(rarity) do
+				Sfx.play(cue.sound, cue.volume) -- the sounds of the jump to the card: the pop and the stinger
+			end
 		elseif alive then
-			while cues[nextCue] do -- a slow frame must not drop a cue
-				Sfx.play(cues[nextCue].sound, 0.6)
+			while cues[nextCue] do -- a slow frame must not drop a cue (a motor run that is over stays silent)
+				local cue = cues[nextCue]
+				if not cue.stopAt then
+					Sfx.play(cue.sound, cue.volume)
+				end
 				nextCue += 1
 			end
 		end
@@ -1176,8 +1207,6 @@ local function runSpin(host: any, result: any)
 		-- the card settles in from a little smaller, with no overshoot onto the claw box
 		local pop = UI.make("UIScale", { Scale = 0.85, Parent = card })
 		TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	else
-		Sfx.play(Config.ClawReveal.Sounds.Pop, 0.6) -- the pop's sound, with no motion
 	end
 
 	-- The way out: back to the claws or done. No play-again and no shop link: every play goes through the odds.

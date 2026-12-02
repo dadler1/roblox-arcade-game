@@ -1585,7 +1585,29 @@ Config.ClawReveal = {
 	PartSink = 12,
 	RayCount = 10,
 	RayTurnDegrees = 24, -- a second
-	Sounds = { Grab = "BrickPop", Crack = "BrickPop", Pop = "Collect", Legendary = "LevelUp" }, -- Daily Sounds stand-ins (client/Sfx); no new clip
+	-- Names of client/Sfx (R-0080): the claw's own clips. Pop stays the Collect clip.
+	Sounds = { Grab = "ClawGrab", Motor = "ClawMotor", Crack = "CapsuleCrack", Pop = "Collect", Epic = "RewardBig", Legendary = "LegendaryStinger" },
+	-- The volume of each cue (all at or under Config.Sound.BaseVolume). The motor is the quiet bed of the claw.
+	Volumes = { Motor = 0.35, Grab = 0.5, Crack = 0.5, Pop = 0.5, Epic = 0.55, Legendary = 0.6 },
+	MotorFadeSeconds = 0.15, -- Skip or close stops the motor within this long
+	GrabSoundDelay = 0.13, -- the grab clip starts this long (at perk factor 1) into the grab step, when the prongs meet
+}
+
+-- Sound (R-0080, client/Sfx, shared/SoundMix, shared/ResultSounds): one volume ceiling, a small pitch change on repeats, three
+-- SoundGroups for the settings panel (R-0083), the Results sounds and the pet and close sounds. Every volume is at or under BaseVolume.
+Config.Sound = {
+	BaseVolume = 0.6,
+	MinGap = 0.05, -- the same sound is not replayed faster than this
+	PitchJitter = 0.06, -- a sound with no caller pitch plays at 1 plus or minus this
+	RiseStep = 0.02, -- `opts.rise`: each quick repeat is this much higher
+	RiseMaxSteps = 10,
+	RiseResetSeconds = 0.8, -- a pause this long starts the rise again at 1
+	Groups = { Music = 1, Sfx = 1, Ambience = 1 }, -- the default volume of each SoundGroup (the player's own setting is R-0083)
+	StandIns = {}, -- name -> existing Sfx name, for a sound that has no id yet (WinJingle and LoseSting have ids since 2026-12-01)
+	Results = { WinVolume = 0.5, LoseVolume = 0.35, TickVolume = 0.25, TickEvery = 3, CatchVolume = 0.5 },
+	EquipVolume = 0.5,
+	CloseVolume = 0.5, -- UI.closeButton and a pet take-off (UiBack)
+	TapVolume = 0.4, -- UiTap: a choice in a menu
 }
 
 Config.WheelSpin = {

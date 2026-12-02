@@ -616,7 +616,7 @@ function Menus.openCustomize()
 		})
 		button.Activated:Connect(function()
 			if sectionName ~= section then
-				Sfx.play("BrickPop")
+				Sfx.play("UiTap", Config.Sound.TapVolume)
 				remembered.section = section
 				setSection(section, nil)
 			end
@@ -937,7 +937,7 @@ function Menus.openCustomize()
 		local owned = ownedMap()[card.id] == true
 		local action = PetBook.tapAction(owned, owned and worn() == card.id, card.pending == true)
 		if action == "equip" or action == "unequip" then
-			Sfx.play("BrickPop")
+			Sfx.play("UiTap", Config.Sound.TapVolume)
 			card.pending = true
 			card.pendingAt = os.clock()
 			paint(card)
@@ -1258,7 +1258,12 @@ function Menus.openCustomize()
 				card.pending = false
 				paint(card)
 				if wasPending and owned and was ~= card.sig then
-					Sfx.play("Point") -- the push confirms the wear
+					-- the push confirms the change: Equip for a pet put on, UiBack for one taken off (R-0080)
+					if isWorn then
+						Sfx.play("Equip", Config.Sound.EquipVolume)
+					else
+						Sfx.play("UiBack", Config.Sound.CloseVolume)
+					end
 				end
 			end
 		end

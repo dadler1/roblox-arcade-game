@@ -784,7 +784,7 @@ function UI.closeButton(parent: Instance, opts: { [string]: any }): TextButton
 	end
 	button.Activated:Connect(function()
 		if button.Active then
-			require(script.Parent.Sfx).play("BrickPop", 0.3, 1.2) -- the same pop every kit button makes
+			require(script.Parent.Sfx).play("UiBack", Config.Sound.CloseVolume) -- the close sound (R-0080)
 			if opts.onClick then
 				opts.onClick()
 			end

@@ -39,7 +39,7 @@ Lessons (rows of `docs/quality-lessons.md`):
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-12-02: audit proposal approved; decisions in "Decisions 2026-12-02" |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] one commit, 2026-12-01 (hash in the build report `docs/reviews/sound-pack-build.md`) |
 | Code review (docs/reviews/sound-pack-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
@@ -77,20 +77,20 @@ About 16 files. If the build runs long, split: slice 1 Sfx core, groups, jitter,
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| 1 names exist, library comment or stand-in | L1 | `lune run tests/run soundmix` | `scripts/check.sh` output | todo |
+| 1 names exist, library comment or stand-in | L1 | `lune run tests/run soundmix` | `scripts/check.sh` output | done (spec green 2026-12-01) |
 | 1 Daniel listens and picks | L6 manual | `scripts/studio/sound-check.luau` mode `audition` (phone speaker) | approvals table in this pack | todo |
-| 2 results plan | L1 | `lune run tests/run resultsounds` | check output | todo |
+| 2 results plan | L1 | `lune run tests/run resultsounds` | check output | done (spec green 2026-12-01) |
 | 2 sounds play in a real result | L4 | `sound-check.luau` mode `results` (win, loss, spent pool) | `reports/<date>-sound-pack/results.json` | todo |
-| 3 cue order per rarity | L1 | `lune run tests/run clawreveal` (extend A14) | check output | todo |
+| 3 cue order per rarity | L1 | `lune run tests/run clawreveal` (extend A14) | check output | done (spec green 2026-12-01) |
 | 3 claw Studio check, 4 rarities | L4 | `sound-check.luau` mode `claw` | `reports/<date>-sound-pack/claw.json` | todo |
-| 4 jitter and rise | L1 | `lune run tests/run soundmix` | check output | todo |
+| 4 jitter and rise | L1 | `lune run tests/run soundmix` | check output | done (spec green 2026-12-01) |
 | 5 groups and routing | L1 + L4 | `soundmix` (clamp); `sound-check.luau` mode `groups` | `reports/<date>-sound-pack/groups.json` | todo |
-| 6 volumes at or under 0.6 | L1 | `soundmix` (Config scan) | check output | todo |
+| 6 volumes at or under 0.6 | L1 | `soundmix` (Config scan) | check output | done (spec green 2026-12-01) |
 | 7 calm motion keeps sounds | L1 + L4 | `resultsounds` (reduced input); `sound-check.luau` with `DevReducedMotion` | `reports/<date>-sound-pack/claw.json` | todo |
 | 8 motor stops on skip and close | L4 | `sound-check.luau` mode `claw` (skip at 1.2 s, close at 1.5 s, count after 0.3 s) | `reports/<date>-sound-pack/claw.json` | todo |
 | 9 equip, unequip, close | L4 | `sound-check.luau` mode `menus` | `reports/<date>-sound-pack/menus.json` | todo |
-| 10 no flash added | L1 | `lune run tests/run clawreveal` (existing flash checks) | check output | todo |
-| 11 beds unchanged | L1 | `lune run tests/run audiobeds` | check output | todo |
+| 10 no flash added | L1 | `lune run tests/run clawreveal` (existing flash checks) | check output | done (spec green 2026-12-01) |
+| 11 beds unchanged | L1 | `lune run tests/run audiobeds` | check output | done (spec green 2026-12-01) |
 | UI lane: nothing moved on phone | L4 | `scripts/studio/measure-ui.luau` at 750x381 | `reports/<date>-sound-pack/measure-ui.txt` | todo |
 
 ## Sound ids for Daniel
@@ -112,7 +112,8 @@ Daniel must approve every id by ear before the build ships it. Creator and lengt
 Count: 16 candidate ids with creator and length verified by API (8 rows). 2 rows have no candidate. 0 ids heard.
 Search words for the 2 open rows (Creator Store, Audio, creator ProSoundEffects or DailySoundsFX): WinJingle "win", "level complete", "success", "glockenspiel", "music box"; LoseSting "fail", "power down soft", "slide whistle down", "toy horn".
 Long clips (CapsuleCrack A 3.9 s, ClawMotor 5.9 s) are cut by a 0.15 s fade at the claw step end.
-Daniel's picks (fill in chat): UiTap __, UiBack __, RewardBig __, LegendaryStinger __, WinJingle __, LoseSting __, ClawMotor __, ClawGrab __, CapsuleCrack __, Equip __. Date __.
+Daniel's picks (2026-12-02, "Build A, I listen"): candidate A for UiTap, UiBack, RewardBig, LegendaryStinger (PO: A, 2.9 s), ClawMotor, ClawGrab, CapsuleCrack, Equip. Daniel listens in Studio before a publish and names swaps.
+Found by the builder 2026-12-01 (Creator Store search, creator ProSoundEffects, verified by the details API; not heard): WinJingle 9114898840 "Kazoo Fanfare 9 (SFX)" 2.5 s; LoseSting 9119198140 "Slide Whistle 4 (SFX)" 1.4 s (risk: the slide direction is unknown; if it rises, swap to Slide Whistle 1 id 9119197896, or set `Config.Sound.StandIns.LoseSting = "Stun"` and remove the id). The stand-ins `LevelUp` and `Stun` stay available through `Config.Sound.StandIns` (empty today).
 
 ## Sound groups (base for R-0083, not the panel itself)
 - `Sfx.luau` makes folder `SoundService.Mix` with SoundGroups `Music`, `Sfx`, `Ambience` (the folder name avoids a clash with `SoundService.Sfx`).
@@ -123,9 +124,9 @@ Daniel's picks (fill in chat): UiTap __, UiBack __, RewardBig __, LegendarySting
 - Saving the volumes after rejoin is R-0083. The `AmbienceOff` attribute stays.
 
 ## Hand-off
-- Done: (builder fills)
+- Done: all 11 criteria built; 10 names in `Sfx.luau`; `SoundMix`, `ResultSounds`, three SoundGroups in `SoundService.Mix`; claw cues with motor stop; Results sounds; Equip, take-off and close sounds; `scripts/studio/sound-check.luau` written, not run. Specs: soundmix, resultsounds, clawreveal, audiobeds.
 - Unverified: all ids by ear (Daniel); ClawMotor on a phone speaker
-- Files held: (builder fills)
+- Files held: none after the commit (claims released). `scripts/studio/README.md` has no row for `sound-check.luau` yet (not in the files list).
 - Next session needs: this pack; `docs/cards/hit-feel-haptics.md` runs after
 - Outstanding items: Backlog card "Daniel: pick WinJingle and LoseSting ids" (Needs Human); pet hop and sparkle at equip (audit finding 7, own card)
 
