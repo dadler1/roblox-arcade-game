@@ -2721,7 +2721,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 10 session local_a12db816). Audit proposal P10 in docs/reviews/audit-2026-12-02-summary.md: \"Pet Book goals: set milestones with ticket rewards between pet 5 and the first Epic\"",
       "lane": "economy",
-      "status": "built",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "The Pet Book has set milestones by pets owned (proposal: 10, 25, 50 and 100 pets) with a one-time ticket reward each, claimed in the Pet Book; never at 147 and no 'you are behind' copy",
@@ -2747,7 +2747,7 @@
         "docs/reviews/audit-2026-12-02-features.md"
       ],
       "evidence": [],
-      "notes": "Audit proposal P10, confirmed by Daniel 2026-12-02 after the ambiguous 'None now' tick. Risk high (DataService). Rewards are tickets (summary wording); the features audit proposed cosmetic titles instead, the economy-analyst picks the numbers. 2026-12-02 PO 12: Built 73f80fa + fix e7b0133 (pet-book-milestones). Reviews docs/reviews/pet-book-milestones-code.md (ready, Opus re-review of e7b0133 pass, 0 new findings), -roblox.md (3 low: 2 fixed, 1 not needed), -economy.md (pass). Not verified: AC14, AC15 and the UI checks in Studio, UI16 mockup compare, economy-analyst re-run after the fix. 2026-12-02 verifier (audit-wave): FAILED criterion 2 (header shows next milestone and progress). Specs pass (petmilestones 164+45, profileschema, petbook). Studio 750x381 and 1032x1375: the Collection count pill grows to the whole title row (644x44 / 744x44); it covers the Pet Book title tab and the Hide aura chip sits off screen (x -25 / -40). 401x778 is clean (pill in its own row). Card 496 fix (1f521d7) does not close this. Evidence docs/reviews/audit-wave-verify/petbook-750x381-chip-offscreen.jpg, petbook-1032x1375-title-hidden.jpg, petbook-401x778.jpg, docs/reviews/audit-wave-verify.md."
+      "notes": "Audit proposal P10, confirmed by Daniel 2026-12-02 after the ambiguous 'None now' tick. Risk high (DataService). Rewards are tickets (summary wording); the features audit proposed cosmetic titles instead, the economy-analyst picks the numbers. 2026-12-02 PO 12: Built 73f80fa + fix e7b0133 (pet-book-milestones). Reviews docs/reviews/pet-book-milestones-code.md (ready, Opus re-review of e7b0133 pass, 0 new findings), -roblox.md (3 low: 2 fixed, 1 not needed), -economy.md (pass). Not verified: AC14, AC15 and the UI checks in Studio, UI16 mockup compare, economy-analyst re-run after the fix. 2026-12-02 verifier (audit-wave): FAILED criterion 2 (header shows next milestone and progress). Specs pass (petmilestones 164+45, profileschema, petbook). Studio 750x381 and 1032x1375: the Collection count pill grows to the whole title row (644x44 / 744x44); it covers the Pet Book title tab and the Hide aura chip sits off screen (x -25 / -40). 401x778 is clean (pill in its own row). Card 496 fix (1f521d7) does not close this. Evidence docs/reviews/audit-wave-verify/petbook-750x381-chip-offscreen.jpg, petbook-1032x1375-title-hidden.jpg, petbook-401x778.jpg, docs/reviews/audit-wave-verify.md. 2026-12-02 PO 13: reopened (status ticketed) after the audit-wave verifier: the Pet Book count pill fills the title row at 750x381 and 1032x1375, the title tab is hidden and the Hide aura chip is off screen (x -25, -40). The card 496 fix (1f521d7) did not fix it. Evidence docs/reviews/audit-wave-verify/petbook-750x381-chip-offscreen.jpg. Card 496 reopened."
     }
   ],
   "tickets": {
