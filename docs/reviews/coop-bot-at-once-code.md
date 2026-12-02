@@ -72,3 +72,22 @@ Lane: Risk high · Risk: high (kept high: the `PlayAgain` handler has a second m
 | Button measure at 750x381 | Needs the engine | `docs/cards/coop-bot-at-once.md` | `scripts/studio/measure-ui.luau` shows no overlap and a centred button, and a person opens the capture |
 | Finding 1 (old results card tap) | Minor, not fixed in this commit | `docs/cards/coop-bot-at-once.md` | A new L2 case passes |
 | Finding 2 (token guard on the error path) | Minor, not fixed in this commit | `docs/cards/coop-bot-at-once.md` | A code change and a comment fix, then `lune run tests/run coop` |
+
+## Re-review: coop-bot-at-once, fix commit 8fdcbe8 (re-review pass 1 of 2)
+Lane: Risk high · Risk: high · Trends brief: current (review by 2026-12-31)
+
+**Verdict**: ready. Commit 8fdcbe8 fixes both findings. I found no new finding in the changed lines.
+
+**Checks**: `scripts/check.sh --summary` passed: 272027 checks, 0 failed, 224 spec files. `lune run tests/run coop` passed: 174 checks, 0 failed. `lune run tests/run stations` passed: 112 checks, 0 failed.
+
+| Previous finding | Status | file:line |
+|---|---|---|
+| 1 Minor: an old results card tap starts practice | fixed | `src/server/StationService.luau:953-955` starts practice only when the argument equals `Net.PracticeNow` (`src/shared/Net.luau:69`). `src/client/WaitingPanel.luau:145` sends it. `src/client/Results.luau:341` sends no argument. The new L2 case "an old results card's Play Again" passes. |
+| 2 Minor: the token guard does not work on the error path | fixed | `src/server/StationService.luau:737` sets `practiceNowUsed` before `startMatch`. `:777` clears it when a new wait opens. `:700-702` clears it when the station becomes empty. The new L2 case shows one `startMatch` and one `MatchStart` for 5 taps after an error. |
+
+**New findings in the changed lines**: none.
+- The non-seated `PlayAgain` path ignores the new argument. Its behaviour does not change.
+- `practiceNowUsed` stays true after a round ends until the next `sit` opens a wait. This is safe because `startMatch` clears `lobbyEndsAt`, so the next `sit` always clears the flag.
+- A seated player who sends some other value gets no result. This is correct.
+
+**Still open**: the two L4 Studio rows (solo start at the three games, button measure at 750x381).
