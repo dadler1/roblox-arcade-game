@@ -2596,7 +2596,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P6 Hit feel and haptics\"",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "The arcade games use one shared hit punch: small shake, squash and a short pause on a big hit",
@@ -2615,7 +2615,7 @@
         "docs/reviews/audit-2026-12-02-feel.md"
       ],
       "evidence": [],
-      "notes": "Audit proposal P6, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets."
+      "notes": "Audit proposal P6, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets. 2026-12-02 PO 11: Built 19ccb79 + fix 5d5dcf0 (hit-feel-haptics). Review docs/reviews/hit-feel-haptics-code.md (ready). Mountain Racers has no score call, no punch (note). Not verified: punch timing and 6 px margin at 750x381, real phone vibration, motion strips."
     },
     {
       "id": "R-0082",
