@@ -96,3 +96,41 @@ Every criterion has a row. All listed L0, L1 and L2 tests exist and pass.
 | Finding 7: amend A1, A2, A8 and the file list | PO decision | `docs/cards/settings-panel.md` | PO edit to the pack |
 | A1, A3 audio, A4, A12, A13, A14 in the engine | Needs Studio | `docs/cards/settings-panel.md` | `measure-ui.luau` at 750x381, 401x778, 1375x1032; contact sheet; `ui-reviewer` |
 | Criteria for Vibration, the Mog camera persist, Mute memory and the entry button | Not in the pack | `docs/cards/settings-panel.md` | PO adds criteria or records them as accepted build decisions |
+
+## Re-review: settings-panel, fix commit 1869b92 (re-review pass 2 of 2)
+Lane: ui · Risk: high · Trends brief: current (review by 2026-12-31)
+
+**Verdict** — ready. No Blocker or Major is open. Finding 6 (Minor) stays open as a Backlog item.
+
+**Checks** — `scripts/check.sh --summary`: 272637 checks, 0 failed, 228 spec files, "All checks passed".
+
+| Previous finding | Status | file:line |
+|---|---|---|
+| 1 Major: `gauge` icon missing | fixed | `src/client/Icons.luau:60`. The new spec in `settingslayout.spec.luau` checks every row, camera, minus, add and gear icon against `Icons` and `DrawnIcons`. |
+| 2 Minor: no flush at shutdown | fixed | `src/server/SettingsService.luau:101-106` (see the BindToClose answer below) |
+| 3 Minor: late call leaks state | fixed | `src/server/SettingsService.luau:52-54` |
+| 4 Minor: `MaxPatchKeys` and the field count | fixed | `tests/specs/settings.spec.luau` checks `MaxPatchKeys >= fieldCount` |
+| 5 Minor: change before the first push snaps back | fixed | `src/client/PlayerSettings.luau:65-67` (nothing is sent before ready), `:136-138` (`queueSend({})` sends `unsent` after the push) |
+| 6 Minor: one bind name for every panel | not fixed (not reachable today) | `src/client/SettingsPanel.luau:25,365,379` |
+| 7 Minor: pack text drift | fixed | `docs/cards/settings-panel.md`: A1, A2, A8, the file list and "Amendment 2026-12-01" |
+| roblox 1: late call leaks state | fixed | same as finding 3 |
+| roblox 2: change sent before load | fixed | same as finding 5 |
+| roblox 3: `State.changed` stays connected | fixed | `src/client/PlayerSettings.luau:127-130` (`loadConn:Disconnect()`) |
+
+New findings on the changed lines: none. In the new client path, `queueSend({})` runs after `isReady = true`. It schedules one send with the merged `unsent`. The source-text specs are brittle (they match exact strings). They hold the fixes.
+
+**BindToClose answer (the builder's open point).** The settings write lands before the shutdown save. It cannot be lost on a live server.
+- DataService serializes the profile inside the `UpdateAsync` transform (`DataService.luau:296-310`, `ProfileSchema.serialize(s.profile, ...)`). Roblox calls that transform only after the store read returns, so the save thread first yields.
+- Roblox starts all `BindToClose` callbacks at shutdown. Two orders are possible:
+  1. SettingsService runs first. Its `flush` is synchronous, so `p.settings` changes before any save starts.
+  2. DataService runs first. Its save threads yield in `UpdateAsync` (and in `acquire` while an autosave holds the session), and its wait loop yields. SettingsService then runs and changes `p.settings` on the same session profile before the transform reads it.
+- A retry of the transform reads the profile again. It also sees the new values.
+- Smallest fix: no fix is necessary. To make the order explicit, DataService's `BindToClose` can call `SettingsService` flush through a pre-save hook. Do this only if a later change serializes the profile before `UpdateAsync`.
+
+**Outstanding items**
+
+| Item | Why not closed | Pack path | Check that closes it |
+|---|---|---|---|
+| Finding 6: unique bind name for each panel build | Minor, not reachable today | `docs/cards/settings-panel.md` | `BindAction` name includes a per-build id |
+| A1, A3 audio, A4, A12, A13, A14 in the engine | Needs Studio | `docs/cards/settings-panel.md` | `measure-ui.luau` at three sizes, contact sheet, `ui-reviewer` |
+| Criteria for Vibration, the Mog camera persist, Mute memory and the entry button | Not in the pack | `docs/cards/settings-panel.md` | PO adds criteria or records them as accepted build decisions |

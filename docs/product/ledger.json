@@ -2653,7 +2653,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P9 Settings panel\"",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "A settings panel sets music, sound and ambience volume through SoundGroups",
@@ -2677,7 +2677,7 @@
         "docs/reviews/audit-2026-12-02-feel.md"
       ],
       "evidence": [],
-      "notes": "Audit proposal P9, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets."
+      "notes": "Audit proposal P9, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets. 2026-12-02 PO 11: Built a464c64 (data) + 4888833 (UI) + fix 1869b92 (settings-panel). Remote SaveSettings validated, rate-limited. Added a Vibration row (haptics). Reviews docs/reviews/settings-panel-code.md (fix first, re-review ready), -roblox.md. Open minor: shared bind name (finding 6). Not verified: A1, A3, A4, A12 to A14 in Studio."
     },
     {
       "id": "R-0084",
