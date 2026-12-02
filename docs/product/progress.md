@@ -4,9 +4,9 @@ The hand-over between PO sessions. The PO updates it at every dispatch, close-ou
 
 ## State
 
-- Ledger: 84 requirements. 16 `verified`, 56 `built`, 11 `ticketed`, 1 `clarified` (R-0025, parked behind R-0043 by Daniel). Run `python scripts/ledger.py summary`.
+- Ledger: 84 requirements. 18 `verified`, 53 `built`, 12 `ticketed`, 1 `clarified` (R-0025, parked behind R-0043 by Daniel). Run `python scripts/ledger.py summary`.
 - A PO session is always top level (Daniel, 2026-11-25).
-- Publishing and pushing stay Daniel's. `origin/main` has PO 12's push (98b528c). PO 13 added 12 commits, not pushed. Place version 785 is saved, not published. Studio holds 2 scripts pushed to HEAD by the verifier (not saved).
+- Publishing and pushing stay Daniel's. `origin/main` has PO 12's push (98b528c). PO 13 added 17 commits, not pushed. Place version 785 is saved, not published. Studio holds 2 scripts pushed to HEAD by the verifier (not saved).
 
 ## PO 13 work (2026-12-02), digest `docs/releases/2026-12-02-po13-digest.md`
 
@@ -20,8 +20,8 @@ The hand-over between PO sessions. The PO updates it at every dispatch, close-ou
 
 1. Daniel: listen to the sounds (card 481), push `main`, publish (card 452).
 2. Done: second tiny-fix pass. 496 03f8f88 (pill width 176 px), 498 30492f4 (measure-ui picks the Menus gui with the panel). Not measured in Studio. The cause of the second `Menus` gui is not known: card 502 lists the PlayerGui children.
-3. Card 501: drop the removed Mog Arena rows from the rehearsal budgets and contract.
-4. Card 502: verifier pass 2. It checks R-0083 and R-0084 after step 2, R-0048 in Studio and R-0079 at 1375x1032. It checks R-0080 to R-0082 after cards 481, 482 and 484. It also runs card 499 (close X, menus beat).
+3. Done: card 501 (0774234). The rehearsal budgets and contract pass in Studio.
+4. Done: card 502, verifier pass 2 (2e3ad40, ab984b5, d6f21b9; `docs/reviews/audit-wave-verify-2.md`). R-0083 and R-0084 verified. Card 499 passes. R-0048 failed (sticker shows "100%%", `WheelMenu.luau:1005`; AC13 and AC14 off by 4 px) and is `ticketed`: card 503 (`6b10a45a7098931dde766ea0`). R-0080 to R-0082 wait for cards 481, 482, 484.
 5. Build `claw-reveal-flash` (R-0053, card 500): UI lane, Sonnet builder, code-reviewer, ui-reviewer. Touches `Config.luau`, `Sfx.luau`, `clawreveal` spec.
 6. Follow-up cards 485 to 494 by priority. Low priority: R4 (Dev Pulse card 373).
 7. Parked: G2 (R-0058), G3 (R-0059), the verifier for R-0057 to R-0065, cards 440 and 447.
