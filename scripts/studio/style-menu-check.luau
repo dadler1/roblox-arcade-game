@@ -5,7 +5,12 @@
 -- and any overlap between the window's own regions. Coordinates are GUI pixels.
 local pg = game.Players.LocalPlayer.PlayerGui
 local vp = workspace.CurrentCamera.ViewportSize
-local gui = pg:FindFirstChild("Menus")
+local gui = nil -- two ScreenGuis can be named Menus (card 498): take the one that holds a panel
+for _, g in pg:GetChildren() do
+	if g.Name == "Menus" and (gui == nil or g:FindFirstChildWhichIsA("Frame") ~= nil) then
+		gui = g
+	end
+end
 local panel = gui and (gui:FindFirstChild("Style") or gui:FindFirstChildWhichIsA("Frame"))
 local out = { ("viewport %dx%d"):format(vp.X, vp.Y) }
 if not panel then

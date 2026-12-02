@@ -324,7 +324,13 @@ do
 		)
 		row2(#names == 3, "SETTINGS three SoundGroups in SoundService.Mix")
 	end
-	local menus = pg:FindFirstChild("Menus")
+	-- Two ScreenGuis can be named Menus; the first may be empty (card 498). Take the one that holds the Settings window.
+	local menus = nil
+	for _, g in pg:GetChildren() do
+		if g.Name == "Menus" and g:IsA("ScreenGui") and (menus == nil or g:FindFirstChild("Settings") ~= nil) then
+			menus = g
+		end
+	end
 	-- The window is the Frame UI.window names "Settings", a direct child of the Menus gui. A recursive search found a same-named
 	-- button in the window behind (card 498), so look at the direct children and take a Frame.
 	local win = nil

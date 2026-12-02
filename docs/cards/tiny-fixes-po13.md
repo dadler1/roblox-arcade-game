@@ -42,3 +42,9 @@ Not done (findings):
 - The Mog Arena is removed (R-0066, R-0068). The `arena_parts`, `arena_lights` and `crowd_parts` budget rows and the `Arcade/MogArena/*` paths plus the `MogChallengePad` tag in the layout 3 contract still fail. The fix needs `budgets.luau`, `contract.luau` and pinned specs (more than 3 files), so it needs its own card.
 - `venue_guis` 119: 3 of the rise have no traced commit. The verifier must confirm 119 in the rehearsal.
 - 496: the chip words are gone on a phone held sideways. The Settings panel still has the Hide aura switch with words.
+
+### Pass 2 (tinyfix2)
+
+- 496 (R-0084): The count pill had `AutomaticSize X` with a scale-wide Meter inside it. It grew to fill `HeaderRight` (696 px). The pill now has a fixed width, `Config.PetBook.PillWidth` = 176 px, and stays 44 px high. Layout: at 750x381 the content is about 720 px wide. The pill spans x 492 to 668, the Hide aura chip (icon, 44 px) spans x 440 to 484, and the Close starts at x 676. The gaps are 8 px. The title tab ends well before x 440. At 1032x1375 the header is wide with the words: chip 150 px, pill 176 px, so the row needs 342 px of 744 px. The chip stays on screen. Not run in Studio.
+- 498 (R-0083): `measure-ui.luau` now takes the `Menus` ScreenGui that holds the `Settings` Frame. `style-menu-check.luau` uses the same rule (it needs the gui that holds a panel). `FirstHint.luau:96` only needs any Menus panel to be open, so it stays. Not run in Studio.
+- Cause of two `Menus` guis: `src/client/Menus.luau:46` is the only place in `src` that creates a gui named `Menus`. The second one is not from the source tree. Likely cause: a stale copy of a client script in the place file, or `Menus` required twice in one playtest. Not confirmed. No runtime rename was made. A verifier can list `PlayerGui` children and their script owners in Studio.
