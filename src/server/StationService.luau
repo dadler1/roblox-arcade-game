@@ -954,6 +954,7 @@ local function startTogether(v: Vote)
 		for _, p in v.players do
 			local entry = seatedAt[p]
 			if entry and entry.station == station then
+				satAt[p] = nil -- the server stands this player up: not a "gaveUp" wait (review code 2)
 				StationService.leave(p)
 			end
 		end
@@ -1009,8 +1010,9 @@ openPlayTogether = function(station: Station, pair: { Player }, seatOf: { [numbe
 	end)
 end
 
--- A client's answer: yes (true) or no (false). Ignored unless it is a boolean from a player in an open vote, and past MaxVotes
--- calls in that vote. A repeat yes changes nothing; a no ends the vote for both.
+-- A client's answer: yes (true) or no (false). Ignored unless it is a boolean from a player in an open vote. A no always ends the
+-- vote for both (review roblox 1: a spam of yes must never use up the budget a later no needs). A repeat yes changes nothing and is
+-- not counted; only new yes calls count toward MaxVotes.
 local function onPlayTogether(player: Player, yes: any)
 	if type(yes) ~= "boolean" then
 		return
@@ -1019,17 +1021,17 @@ local function onPlayTogether(player: Player, yes: any)
 	if not v or v.closed then
 		return
 	end
-	local calls = (v.calls[player] or 0) + 1
-	v.calls[player] = calls
-	if calls > Config.PlayTogether.MaxVotes then
-		return
-	end
 	if not yes then
 		finishVote(v, "declined")
 		return
 	end
 	if v.vote.votes[player.UserId] == true then
 		return -- already said yes
+	end
+	local calls = (v.calls[player] or 0) + 1
+	v.calls[player] = calls
+	if calls > Config.PlayTogether.MaxVotes then
+		return
 	end
 	local ok, why = voteCheck(v, player)
 	if not ok then
@@ -1294,6 +1296,7 @@ function StationService.start()
 		end)
 	end)
 	for _, player in Players:GetPlayers() do
+		StationService.noteJoin(player, joinData(player)) -- players who joined before the service started (review roblox 2)
 		player.CharacterRemoving:Connect(function()
 			onCharacterRemoving(player)
 		end)

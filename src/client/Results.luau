@@ -135,7 +135,7 @@ function Results.show(opts: { [string]: any }): Frame
 			withdraw()
 		end
 		settle()
-		if panel.Parent then
+		if panel:IsDescendantOf(game) then
 			panel:Destroy()
 		end
 		if opts.onClose then
@@ -389,7 +389,7 @@ function Results.show(opts: { [string]: any }): Frame
 		made.Name = "Invite"
 		inviteButton = made
 		local function rest()
-			if made.Parent then
+			if made:IsDescendantOf(game) then
 				UI.setButtonState(made, if Invite.ready() then "default" else "disabled")
 			end
 		end
@@ -420,7 +420,7 @@ function Results.show(opts: { [string]: any }): Frame
 		end
 	end
 	local function showDone()
-		if not panel.Parent then
+		if not panel:IsDescendantOf(game) then
 			return
 		end
 		endVoteHere()
@@ -485,7 +485,7 @@ function Results.show(opts: { [string]: any }): Frame
 			local ok, image = pcall(function()
 				return game:GetService("Players"):GetUserThumbnailAsync(together.userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
 			end)
-			if ok and type(image) == "string" and face.Parent then
+			if ok and type(image) == "string" and face:IsDescendantOf(game) then
 				face.Image = image
 			end
 		end)
@@ -509,10 +509,12 @@ function Results.show(opts: { [string]: any }): Frame
 	if together then
 		local chip, face
 		local name = InviteRules.shortName(together.name)
+		local voted = false -- one yes from this card: Activated still fires on an inactive button (review roblox 1)
 		playButton = button(by.Play, "primary", GameCopy.results.playTogether, function()
-			if not voteOpen or not playButton then
+			if voted or not voteOpen or not playButton then
 				return
 			end
+			voted = true
 			-- the swap is on the screen at once (optimistic); the server's "waiting" or "ended" follows
 			Sfx.play("BrickPop")
 			playButton:SetAttribute("Label", nil)
@@ -580,7 +582,7 @@ function Results.show(opts: { [string]: any }): Frame
 	-- (Decisions 2026-12-02), and then closes ResultsSeconds after that ends.
 	local closeAt = os.clock() + Config.Hud.ResultsSeconds
 	task.spawn(function()
-		while not closed and panel.Parent do
+		while not closed and panel:IsDescendantOf(game) do
 			task.wait(0.25)
 			if voteOpen or Invite.isPromptOpen() then
 				closeAt = os.clock() + Config.Hud.ResultsSeconds

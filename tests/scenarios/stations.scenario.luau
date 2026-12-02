@@ -386,7 +386,7 @@ return function(t)
 		w:expect("nothing was sent before anyone voted", lastVote(w, ann) == nil and lastVote(w, bea) == nil)
 	end)
 
-	scenario(t, "Play again together is not offered after a forfeit, a solo cabinet or a race", { isStudio = true }, function(w)
+	scenario(t, "Play again together is not offered after a forfeit or a solo cabinet", { isStudio = true }, function(w)
 		boot(w)
 		local station = Game.station(w, "FourInRow")
 		local ann, bea, cal = table.unpack(joinAll(w, 3))
@@ -542,15 +542,90 @@ return function(t)
 		w:advance(0)
 		w:expectEqual("a spam of yes answers once", #voteStates(w, bea), 1)
 		w:expectEqual("and tells the partner once", #voteStates(w, ann), 1)
-		-- Past MaxVotes even a no is ignored, so the vote runs on to its window.
-		for _ = 1, Config.PlayTogether.MaxVotes do
-			w:fire(bea, "PlayTogether", false)
-		end
-		w:advance(0)
-		w:expectEqual("calls past MaxVotes are ignored", lastVote(w, bea), "waiting")
+		w:expect("a spam of yes seats nobody", not Game.seated(w, ann) and not Game.seated(w, bea))
+		w:expect("MaxVotes is a small number", Config.PlayTogether.MaxVotes >= 1 and Config.PlayTogether.MaxVotes <= 10)
 		w:fire(ann, "PlayTogether", true)
 		w:advance(0)
 		w:expect("the partner's yes still starts the match", Game.seated(w, ann) and Game.seated(w, bea))
+	end)
+
+	scenario(t, "a no after many yes taps still ends the vote and seats nobody", { isStudio = true }, function(w)
+		local Config = select(2, boot(w))
+		local station, ann, bea = finishedPair(w)
+		for _ = 1, Config.PlayTogether.MaxVotes do
+			w:fire(bea, "PlayTogether", true)
+		end
+		w:advance(0)
+		w:fire(bea, "PlayTogether", false) -- Bea closes her card
+		w:advance(0)
+		w:fire(ann, "PlayTogether", true)
+		w:advance(0)
+		w:expectEqual("Bea's card shows Done", lastVote(w, bea), "ended")
+		w:expectEqual("Ann's card shows Done", lastVote(w, ann), "ended")
+		w:expect("nobody is seated", not Game.seated(w, ann) and not Game.seated(w, bea))
+		w:expect("the table is empty", station.Seat1.Occupant == nil and station.Seat2.Occupant == nil)
+		w:expectEqual("logged as declined", logged(w, "PlayTogether")[1].args.fields.CustomField02, "declined")
+	end)
+
+	scenario(t, "if one of the pair cannot sit, the other is stood up and both cards show Done (D6)", { isStudio = true }, function(w)
+		boot(w)
+		local station, ann, bea = finishedPair(w)
+		local firstId = Game.lastMatch(w, ann).matchId
+		local starts = #w:events(ann, "MatchStart")
+		-- Bea sits on a bench near the table: not a station seat, so the vote still lets her vote, but sit() refuses her.
+		local bench = w.instances.new("Seat")
+		bench.Name = "Bench"
+		bench.Position = station.Seat2.Position + roblox.Vector3.new(0, 0, 4)
+		bench.Parent = w.workspace
+		bench:Sit(bea.Character:FindFirstChildOfClass("Humanoid"))
+		w:advance(0)
+		local before = #logged(w, "SeatWaited")
+		w:fire(bea, "PlayTogether", true)
+		w:fire(ann, "PlayTogether", true)
+		w:advance(0)
+		w:expect("Ann is not left seated", not Game.seated(w, ann) and station.Seat1.Occupant == nil)
+		w:expect("Bea is not seated at the table (she stays on the bench)", station.Seat2.Occupant == nil and bea:GetAttribute("InGame") == nil)
+		w:expectEqual("no match started after only the first seat", #w:events(ann, "MatchStart"), starts)
+		w:expectEqual("the last match is still the old one", Game.lastMatch(w, ann).matchId, firstId)
+		w:expectEqual("Ann's card shows Done", lastVote(w, ann), "ended")
+		w:expectEqual("Bea's card shows Done", lastVote(w, bea), "ended")
+		local logs = logged(w, "PlayTogether")
+		w:expectEqual("logged as taken", logs[#logs].args.fields.CustomField02, "taken")
+		w:expectEqual("no SeatWaited gaveUp for the rollback", #logged(w, "SeatWaited") - before, 0)
+		w:advance(30)
+		w:expectEqual("no match starts later either", #w:events(ann, "MatchStart"), starts)
+	end)
+
+	scenario(t, "a bot match and a practice round pass their flags and get no offer", { isStudio = true }, function(w)
+		boot(w)
+		local SeatRules = w:require("src/server/SeatRules.luau")
+		local seen = {}
+		local original = SeatRules.playTogetherOffered
+		SeatRules.playTogetherOffered = function(m)
+			seen[m.gameType] = m
+			return original(m)
+		end
+		local ann, bea = table.unpack(joinAll(w, 2))
+		-- the Studio bot fills seat 2 of a Four in a Row table; Ann then leaves
+		local board = Game.station(w, "FourInRow")
+		Game.sit(w, ann, board, 1)
+		local said = w.svc.StationService.seatBot(ann)
+		w:expect("the bot sat (" .. said .. ")", string.find(said, "bot seated", 1, true) ~= nil)
+		w:fire(ann, "LeaveSeat")
+		w:advance(0)
+		w:expect("the bot match reached the rule", seen.FourInRow ~= nil and seen.FourInRow.botMatch == true)
+		w:expect("Ann's card has no offer", Game.lastResult(w, ann).together == nil)
+		-- a lone player at a co-op game starts practice now ("Play with bot"), then leaves
+		local tower = Game.station(w, "TowerStack")
+		Game.sit(w, bea, tower, 1)
+		w:fire(bea, "PlayAgain", w:require("src/shared/Net.luau").PracticeNow)
+		w:advance(0)
+		w:expect("the practice round started", Game.lastMatch(w, bea) ~= nil)
+		w:fire(bea, "LeaveSeat")
+		w:advance(0)
+		w:expect("the practice round reached the rule", seen.TowerStack ~= nil and seen.TowerStack.practice == true)
+		w:expect("Bea's card has no offer", Game.lastResult(w, bea) ~= nil and Game.lastResult(w, bea).together == nil)
+		w:expect("and no vote opened", lastVote(w, ann) == nil and lastVote(w, bea) == nil)
 	end)
 
 	scenario(t, "a rematch together pays through recordPair: three full, then half", { isStudio = true }, function(w)

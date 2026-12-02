@@ -33,7 +33,8 @@ function Invite.refresh()
 			return SocialService:CanSendGameInviteAsync(player)
 		end)
 		allowed = InviteRules.visible(ok, answer)
-		checkedAt = os.clock()
+		-- an error is not cached: the next results card asks again (a clean false is cached for CheckCacheSeconds)
+		checkedAt = if ok then os.clock() else nil
 		checking = false
 	end)
 end
