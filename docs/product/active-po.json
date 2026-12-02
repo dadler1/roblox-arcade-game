@@ -1,6 +1,6 @@
 {
-  "session_id": "local_48839055-310a-4219-904f-f0a75d02aba0",
-  "name": "PO 12: re-review P10 and close out the audit wave",
+  "session_id": "local_0ffb8f20-0479-482b-8837-56aedf0e552c",
+  "name": "PO 13: verifier wave, small fixes and R-0053 pack",
   "since": "2026-12-02",
   "about": "The product-owner session that is active now. Every Board Game Hangout session sends its process decisions here with SendMessage (to = session_id), not to Daniel. Only the hard limits go to Daniel: a push, a publish, a live venue design edit, spend outside the plan, a product choice only he can make. A new PO session writes its own id here first (docs/product/README.md)."
 }
