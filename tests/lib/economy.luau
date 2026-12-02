@@ -67,12 +67,22 @@ Economy.ASSUMPTIONS = {
 -- Config.DailyGift.Rewards (5 on stamps 1 to 6, 15 on stamp 7); a
 -- claim needs one counted match that day and a missed day never resets it, so a
 -- player who plays every day claims every day.
--- The catalog is what the ticket wheels can drop: pets only since R-0070, 57 pets, 19/18/13/7 (the starter pet is
--- never in a pool). The retired hats, back items, animations and emotes are not counted.
+-- The catalog is what the ticket wheels can drop: pets only since R-0070, 147 pets, 49/46/33/19 (the starter pet is
+-- never in a pool). The retired hats, back items, animations and emotes are not counted. The spec calls
+-- Economy.useCatalog(Catalog.pool(nil)) so a run counts the live pool, and checks that these defaults match it.
 Economy.QUEST_ASSUMPTIONS = {
 	questMinutes = 8,
-	catalog = { Common = 19, Rare = 18, Epic = 13, Legendary = 7 }, -- pets only (R-0070): the ticket-wheel pool, starter pet left out
+	catalog = { Common = 49, Rare = 46, Epic = 33, Legendary = 19 }, -- pets only (R-0070): the ticket-wheel pool, starter pet left out
 }
+
+-- Replaces the catalog counts with the live ticket-wheel pool (Catalog.pool(nil)): the item count per rarity.
+function Economy.useCatalog(pool: { [string]: { any } })
+	local counts = {}
+	for rarity, items in pool do
+		counts[rarity] = #items
+	end
+	Economy.QUEST_ASSUMPTIONS.catalog = counts
+end
 
 -- What the nth daily gift claim (1, 2, ...) pays: the calendar's step for that claim,
 -- from Config.DailyGift. A missed day never resets the calendar, so claims are numbered
@@ -167,6 +177,13 @@ Economy.PROFILES = {
 		label = "Co-op practice farm, 24 hours a day",
 		minutesPerDay = 24 * 60 - 1, -- a whole number of 4-minute plays would put the last one at midnight, in the next UTC day
 		mix = { "CoopPractice" },
+	},
+	-- The four games added in R-0073 (Mole Mallet solo, three co-op games with one partner), played in turn by a casual player.
+	newGames = {
+		label = "Casual, 20 min a day, the 4 new games (Mole Mallet, Bottle Splash, Snack Tray, Tower Stack)",
+		minutesPerDay = 20,
+		sameOpponent = true,
+		mix = { "MoleMallet", "BottleSplash", "SnackTray", "TowerStack" },
 	},
 	-- With the quest board and the provisional daily gift, playing every day.
 	casualQuests = {

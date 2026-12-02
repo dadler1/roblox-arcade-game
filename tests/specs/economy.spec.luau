@@ -12,7 +12,16 @@ return function(t)
 	local Config = t.load("src/shared/Config.luau")
 	local PayoutRules = t.load("src/server/PayoutRules.luau")
 
+	local Catalog = t.load("src/shared/Catalog.luau")
 	local basic = Config.Wheels[1]
+	-- The simulator default must equal the live ticket-wheel pool; the run then counts the live pool.
+	local livePool = Catalog.pool(nil)
+	local defaultsMatch = true
+	for rarity, items in livePool do
+		defaultsMatch = defaultsMatch and Economy.QUEST_ASSUMPTIONS.catalog[rarity] == #items
+	end
+	t.check("the simulator catalog equals the live ticket-wheel pool per rarity", defaultsMatch)
+	Economy.useCatalog(livePool)
 	local results = {}
 	for key, profile in Economy.PROFILES do
 		results[key] = Economy.simulate(Config, PayoutRules, profile, DAYS)
