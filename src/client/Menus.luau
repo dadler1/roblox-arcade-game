@@ -608,8 +608,8 @@ function Menus.openCustomize()
 	local pill = UI.make("Frame", {
 		Name = "Collection",
 		LayoutOrder = 2,
-		Size = if layout.wideHeader then UDim2.fromOffset(0, Config.UIKit.MinTap) else UDim2.fromScale(1, 1),
-		AutomaticSize = if layout.wideHeader then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
+		-- a fixed width (card 496, R-0084): an AutomaticSize pill with the scale-wide Meter inside it grew to fill the title row
+		Size = if layout.wideHeader then UDim2.fromOffset(Config.PetBook.PillWidth, Config.UIKit.MinTap) else UDim2.fromScale(1, 1),
 		BackgroundColor3 = UI.Colors.PanelLight,
 		Parent = pillHost,
 	}, {

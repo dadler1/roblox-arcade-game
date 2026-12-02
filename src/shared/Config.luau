@@ -2001,6 +2001,7 @@ Config.Toast = {
 -- from the Catalog. The source words are the only place the book says where a pet comes from; a pet with no current source shows "?",
 -- never "limited" or a date. T8 (claw machine) changes `wheels` to the claw word by this one key.
 Config.PetBook = {
+	PillWidth = 176, -- px: the count pill in the title row (star, "148 of 148", ticket cell, 12 px padding a side); right-aligned beside the Hide aura chip
 	CardHeight = 136, -- px: 4 + art 76 + name 32 + aura row 20 + 4; the same for an owned card and a dark one
 	CompactCardHeight = 112, -- px: 4 + art 52 + name 32 + aura row 20 + 4; on a short screen (phone held sideways) so 2 whole rows show at 750x323
 	CompactArtSize = 52, -- px: the art on a compact card
