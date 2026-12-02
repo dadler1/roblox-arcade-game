@@ -9,9 +9,14 @@ local Config = require(Shared.Config)
 local GameCopy = require(Shared.GameCopy)
 local GameLayout = require(Shared.GameLayout)
 local GameStage = require(script.Parent.GameStage)
+local Net = require(Shared.Net)
 local UI = require(script.Parent.UI)
 
 local WaitingPanel = {}
+
+-- The "Play with bot" button (R-0078): its size, the text cap (one line), the room the practice line takes above the panel (the
+-- line sits 30 px over it) and the gap below the button.
+local BOT_BUTTON = { w = 200, h = 48, text = 24, lineRoom = 30, gap = 8 }
 
 -- The game type whose display name is `name` (the server's waiting message carries the name only).
 local function typeOf(name: string): string?
@@ -23,7 +28,7 @@ local function typeOf(name: string): string?
 	return nil
 end
 
--- data: the StationState message ({ game, startsAt }). parent: a ScreenGui. Returns the panel; destroying it removes the stage.
+-- data: the StationState message ({ game, startsAt, practiceLine?, botOffer? }). parent: a ScreenGui. Returns the panel; destroying it removes the stage.
 function WaitingPanel.show(parent: GuiBase2d, data: any, onLeave: () -> ()): Frame
 	local stageParts = GameStage.make(parent)
 	local gameType = typeOf(data.game)
@@ -120,6 +125,31 @@ function WaitingPanel.show(parent: GuiBase2d, data: any, onLeave: () -> ()): Fra
 		line.AnchorPoint = Vector2.zero
 		line.Position = UDim2.fromOffset(rect.x, rect.y - 30)
 		line.Size = UDim2.fromOffset(rect.w, 26)
+	end
+
+	-- "Play with bot" (R-0078): the server offers it only to a lone player at a practice game, and checks the request again. It
+	-- sits above the practice line (or the panel), centred on the panel, so it never covers the countdown or the line. One tap
+	-- sends one request; the button then locks until the round starts and the panel goes.
+	if type(data.botOffer) == "string" then
+		local above = if type(data.practiceLine) == "string" then BOT_BUTTON.lineRoom else 0
+		local button
+		button = UI.chunkyButton(stageParts.stage, {
+			role = "primary",
+			text = data.botOffer,
+			size = UDim2.fromOffset(BOT_BUTTON.w, BOT_BUTTON.h),
+			maxTextSize = BOT_BUTTON.text,
+			onClick = function()
+				if button.Active then
+					button.Active = false
+					button.TextTransparency = 0.35 -- sent: the round starts in a moment
+					Net.event("PlayAgain"):FireServer()
+				end
+			end,
+		})
+		button.Name = "PlayWithBot"
+		button.TextWrapped = false
+		button.AnchorPoint = Vector2.new(0.5, 1)
+		button.Position = UDim2.fromOffset(rect.x + rect.w / 2, rect.y - above - BOT_BUTTON.gap)
 	end
 
 	-- Lobby games start after a join countdown.

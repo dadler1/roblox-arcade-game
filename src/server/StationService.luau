@@ -65,6 +65,7 @@ type Station = {
 	botSeat: number?, -- Studio only (seatBot): the seat a scripted bot holds until the match ends
 	inputs: { [number]: number }?, -- valid inputs the server counted for each match seat this round (the co-op idle gate)
 	practice: boolean?, -- a co-op round with one player (R-0073): it pays from the CoopPractice pool key
+	practiceNowToken: number?, -- the lobbyToken of the wait that took a "Play with bot" request (R-0078): one start a wait
 }
 
 local StationService = {}
@@ -82,6 +83,8 @@ local MatchResult = Net.event("MatchResult")
 local LeaveSeat = Net.event("LeaveSeat")
 local ArcadeFrame = Net.unreliable("ArcadeFrame")
 local ArcadeInput = Net.unreliable("ArcadeInput")
+
+local practiceNowAllowed -- defined with "Play with bot" below; sit() reads it
 
 local function seatCount(station: Station): number
 	return Config.SeatsRequired[station.gameType] or 2
@@ -697,6 +700,40 @@ function StationService.leave(player: Player)
 	end
 end
 
+-- "Play with bot" (R-0078) ---------------------------------------------------------
+
+-- Whether `player` may start the practice round now at `station`: the pure rule in CoopRules, fed only from server state.
+practiceNowAllowed = function(station: Station, player: Player): boolean
+	local entry = seatedAt[player]
+	local occupants = 0
+	for _ in station.occupants do
+		occupants += 1
+	end
+	return (
+		CoopRules.practiceNowAllowed({
+			gameType = station.gameType,
+			seated = entry ~= nil and entry.station == station,
+			occupants = occupants,
+			seats = seatCount(station),
+			matchRunning = station.match ~= nil or station.ending,
+			botSeat = station.botSeat,
+			used = station.practiceNowToken ~= nil and station.practiceNowToken == station.lobbyToken,
+		})
+	)
+end
+
+-- A lone player at a co-op practice game asks to start now with no 20 s wait. The request carries nothing; the station is the
+-- one the server seated the player at. The token stamp makes a spam of requests start one round only.
+local function startPracticeNow(player: Player)
+	local entry = seatedAt[player]
+	local station = entry and entry.station
+	if not station or not practiceNowAllowed(station, player) then
+		return
+	end
+	station.practiceNowToken = station.lobbyToken
+	startMatch(station)
+end
+
 -- Sitting ----------------------------------------------------------------------
 
 -- `source` ("prompt", "playAgain" or "dev") is printed in Studio so an
@@ -743,13 +780,15 @@ local function sit(station: Station, index: number, player: Player, source: stri
 		end)
 	end
 	if seatCount(station) > 1 then
-		-- Everyone waiting sees the same countdown.
+		-- Everyone waiting sees the same countdown. A lone player at a practice game also gets "Play with bot" (R-0078); the
+		-- same rule decides the request, so the button shows only when the server would accept it.
 		for _, p in station.occupants do
 			StationState:FireClient(p, {
 				state = "waiting",
 				game = Config.GameNames[station.gameType],
 				startsAt = station.lobbyEndsAt,
 				practiceLine = if coopWait then GameCopy.coop.practiceLine else nil,
+				botOffer = if coopWait and practiceNowAllowed(station, p) then GameCopy.coop.playWithBot else nil,
 			})
 		end
 	end
@@ -904,6 +943,11 @@ function StationService.start()
 	end)
 
 	Net.event("PlayAgain").OnServerEvent:Connect(function(player)
+		-- A seated player is not asking to sit again: at a co-op practice game it is "Play with bot" (R-0078).
+		if seatedAt[player] then
+			startPracticeNow(player)
+			return
+		end
 		local entry = lastSolo[player]
 		local station = entry and entry.station
 		if not station or station.occupants[1] or station.match then

@@ -206,6 +206,7 @@ GameCopy.coop = {
 	repeatNote = "Reduced to %d%%: same partner today.", -- the percent as TicketService.payMatch gives it
 	noneNote = "No tickets: same partner today.",
 	practiceNoProgress = "Practice needs a cleared step.",
+	playWithBot = "Play with bot", -- the waiting panel button that starts practice now, with no wait (R-0078)
 }
 
 GameCopy.runEscape = {

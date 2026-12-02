@@ -40,7 +40,7 @@ Lessons: I grepped `docs/quality-lessons.md` for mastery, quest, co-op and bot. 
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-12-02: audit proposal approved; decisions in "Decisions 2026-12-02" |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] 2026-12-01, the commit "Add Play with bot to the co-op waiting panel (R-0078)" |
 | Code review (docs/reviews/coop-bot-at-once-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] (one button; ui-reviewer on phone landscape) |
@@ -72,21 +72,21 @@ Verify before building: the 20 s wait is real. `StationService.luau` line 727 se
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| Solo player starts practice at once | L1 | `lune run tests/run coop` (new cases on the pure rule in `CoopRules`) | test output | todo |
-| Request starts the match through the real station path | L2 | `lune run tests/run --layer L2 coop` (new scenario: seat one player, send the request, match starts, no 20 s wait) | test output | todo |
-| Timer still starts practice; human partner still gets a pair round | L2 | `lune run tests/run --layer L2 coop` (two new scenarios) | test output | todo |
-| Refusals (not seated, two players, game not allowed, match running) and spam guard | L2 | `lune run tests/run --layer L2 coop` | test output | todo |
-| Practice pay unchanged, no payout amount change | L1 | `lune run tests/run coop` and `lune run tests/run economy` plus a diff check of `Config.Payouts` | test output, `git diff` of Config | todo |
+| Solo player starts practice at once | L1 | `lune run tests/run coop` (new cases on the pure rule in `CoopRules`) | test output | done |
+| Request starts the match through the real station path | L2 | `lune run tests/run --layer L2 coop` (new scenario: seat one player, send the request, match starts, no 20 s wait) | test output | done |
+| Timer still starts practice; human partner still gets a pair round | L2 | `lune run tests/run --layer L2 coop` (two new scenarios) | test output | done (one scenario covers both) |
+| Refusals (not seated, two players, game not allowed, match running) and spam guard | L2 | `lune run tests/run --layer L2 coop` | test output | done (two players at L1) |
+| Practice pay unchanged, no payout amount change | L1 | `lune run tests/run coop` and `lune run tests/run economy` plus a diff check of `Config.Payouts` | test output, `git diff` of Config | done (Config not touched) |
 | Studio solo start | L4 | Studio solo start: `studio-rehearsal`-style run, sit at Tower Stack alone, tap the button, round starts under 2 s; repeat for Bottle Splash and Snack Tray Tilt | `docs/reviews/evidence/coop-bot-at-once/` (console log plus one capture) | todo |
 | Button placement and label | L4 | `scripts/studio/measure-ui.luau` at 750x381, then open the capture | `docs/reviews/evidence/coop-bot-at-once/` | todo |
 | Risk high: re-run after fixes | L2 | `scripts/check.sh` and the coop L2 scenarios, again after the code review fixes | check output | todo |
 
 ## Hand-off
-- Done: 
-- Unverified: 
-- Files held: 
-- Next session needs: 
-- Outstanding items: 
+- Done: "Play with bot" on the waiting panel, the pure rule `CoopRules.practiceNowAllowed`, the once-per-wait guard, L1 and L2 tests. The button reuses the `PlayAgain` remote (no new remote), so Risk can drop to normal. Detail: `docs/reviews/coop-bot-at-once-build.md`.
+- Unverified: Studio solo start at the three games, and the button measure at 750x381 with a capture (L4).
+- Files held: none after the commit.
+- Next session needs: the PO Studio rehearsal for the two L4 rows.
+- Outstanding items: the two L4 rows of the Test plan.
 
 ## Verdict
 Ready to approve. Daniel already approved the proposal on 2026-12-02. The 3 things to know:

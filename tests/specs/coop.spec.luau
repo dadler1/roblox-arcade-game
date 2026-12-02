@@ -55,6 +55,42 @@ return function(t)
 	t.equal("not a number: 0", CoopRules.practiceTickets("6"), 0)
 	t.equal("NaN: 0", CoopRules.practiceTickets(0 / 0), 0)
 
+	-- R-0078: "Play with bot" starts practice now only for a lone, seated player at a practice game with no match and one request a wait.
+	do
+		local function ask(changes)
+			local s = { gameType = "TowerStack", seated = true, occupants = 1, seats = 2, matchRunning = false, botSeat = nil, used = false }
+			for k, v in changes do
+				s[k] = v
+			end
+			return CoopRules.practiceNowAllowed(s)
+		end
+		for _, id in { "TowerStack", "BottleSplash", "SnackTray" } do
+			t.check(id .. ": a lone seated player may start practice now", ask({ gameType = id }))
+		end
+		local refusals = {
+			{ "not seated at that station", { seated = false } },
+			{ "a second player is seated", { occupants = 2 } },
+			{ "nobody is seated", { occupants = 0 } },
+			{ "Brick Buddies stays human-only", { gameType = "BrickBuddies" } },
+			{ "a versus game", { gameType = "Checkers" } },
+			{ "an arcade game", { gameType = "MoleMallet" } },
+			{ "an unknown game", { gameType = "NoSuchGame" } },
+			{ "a game id that is not a string", { gameType = 5 } },
+			{ "a match is running", { matchRunning = true } },
+			{ "this wait already took a request", { used = true } },
+			{ "a dev bot holds a seat", { botSeat = 2 } },
+			{ "a one-seat station", { seats = 1 } },
+		}
+		for _, row in refusals do
+			local ok, reason = ask(row[2])
+			t.check("refused: " .. row[1], not ok and type(reason) == "string")
+		end
+		t.check("refused: no state", not CoopRules.practiceNowAllowed(nil))
+		t.equal("the button says what it does", GameCopy.coop.playWithBot, "Play with bot")
+		t.equal("the practice wait is still 20 s", Config.CoopPractice.WaitSeconds, 20)
+		t.equal("practice still pays half", Config.Payouts.CoopPractice.divisor, 2)
+	end
+
 	-- C4: no ceiling rises.
 	t.equal("VersusDailyCap stays 60", Config.Payouts.VersusDailyCap, 60)
 	t.equal("ArcadePool.Daily stays 90", Config.Payouts.ArcadePool.Daily, 90)
