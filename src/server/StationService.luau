@@ -290,7 +290,9 @@ local function payout(station: Station, result: any, players: { Player? }, botMa
 			if p then
 				local mine = if result.leaver == i then 0 else cfg.perTray * result.trays
 				outcomes[i] = if result.leaver == i then "forfeit" else "done"
-				scores[i] = result.trays
+				if result.leaver ~= i then -- a leaver posts no board row and no best
+					scores[i] = result.trays
+				end
 				local pay, note = payCoopSeat(station, p, i, mine, mults[i])
 				messages[i] = {
 					title = if result.leaver and result.leaver ~= i then GameCopy.snackTray.palLeft else GameCopy.snackTray.title,
@@ -316,7 +318,9 @@ local function payout(station: Station, result: any, players: { Player? }, botMa
 			if p then
 				local mine = if result.leaver == i then 0 else base
 				outcomes[i] = if result.leaver == i then "forfeit" else "done"
-				scores[i] = result.floors
+				if result.leaver ~= i then -- a leaver posts no board row and no best
+					scores[i] = result.floors
+				end
 				local pay, note = payCoopSeat(station, p, i, mine, mults[i])
 				messages[i] = {
 					title = if result.leaver and result.leaver ~= i then GameCopy.towerStack.palLeft else GameCopy.floors(result.floors),
@@ -342,7 +346,9 @@ local function payout(station: Station, result: any, players: { Player? }, botMa
 			if p then
 				local mine = if result.leaver == i then 0 else base
 				outcomes[i] = if result.leaver == i then "forfeit" else "done"
-				scores[i] = result.waves
+				if result.leaver ~= i then -- a leaver posts no board row and no best
+					scores[i] = result.waves
+				end
 				local pay, note = payCoopSeat(station, p, i, mine, mults[i])
 				local title = if result.leaver and result.leaver ~= i
 					then GameCopy.bottleSplash.palLeft

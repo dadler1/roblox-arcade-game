@@ -216,6 +216,13 @@ return function(t)
 	scenario(t, "a pal who leaves ends the round; the one who stayed is paid for the floors built", { isStudio = true }, function(w)
 		local _, state, Sim = boot(w)
 		local ann, bea, station = pair(w)
+		local asked = {}
+		local boards = w:require("src/server/BoardService.luau")
+		local record = boards.record
+		boards.record = function(player, ...)
+			table.insert(asked, player)
+			return record(player, ...)
+		end
 		Game.seatPair(w, station, ann, bea)
 		stack(w, state, Sim, { ann, bea }, 10)
 		Game.leave(w, "Bea")
@@ -223,5 +230,9 @@ return function(t)
 		w:expect("the round ended", ra ~= nil)
 		w:expectEqual("Ann is paid for 10 floors", ra.tickets, 1)
 		w:expectEqual("the card says the pal left", ra.title, "Your pal left")
+		-- R-0077: the one who stayed keeps the board score; the leaver gets no best and no board row.
+		w:expectEqual("Ann keeps a best of 10 floors", Game.profile(w, ann).bests.TowerStack, 10)
+		w:expectEqual("the board was asked for one score only", #asked, 1)
+		w:expectEqual("and it was for Ann", asked[1], ann)
 	end)
 end
