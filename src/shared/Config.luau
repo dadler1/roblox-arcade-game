@@ -2789,4 +2789,38 @@ Config.Products = {
 	TicketsMedium = { id = 3724360225, name = "Ticket Pack (Medium)", tickets = 350, robux = 150 },
 }
 
+-- Hit feel and haptics (R-0081): one shared punch for every arcade score and light phone taps. Presentation only: no sim, input or payout reads this.
+-- Sizes are whole art pixels (AP = Config.ArcadeHud.AP): shake and squash move in whole AP. A hold keeps the punched pose for a moment and never
+-- stops the sim, rendering or input. Flashes stay under GameShell.MaxFlashHz.
+Config.HitFeel = {
+	Punch = {
+		Small = { ShakeAP = 1, SquashAP = 1, HoldMs = 0, FlashAlpha = 0 },
+		Big = { ShakeAP = 2, SquashAP = 2, HoldMs = 45, FlashAlpha = 0.18 },
+	},
+	SettleSeconds = 0.08, -- the pose settles back in SettleSteps whole steps
+	SettleSteps = 2,
+	HoldMinMs = 30,
+	HoldMaxMs = 60,
+	HoldMsByGame = { TowerStack = 30 }, -- a game that wants a shorter hold than Punch.Big.HoldMs
+	HoldGapSeconds = 0.6, -- a big hit this soon after a hold gets no hold
+	FlashMaxAlpha = 0.25,
+	FlashSeconds = 0.035, -- one frame
+	HoldGames = { MoleMallet = true, BasketToss = true, BottleSplash = true, TowerStack = true }, -- never a timing game
+	SquashMaxShare = 0.25, -- the squash never takes more than this share of the frame's height
+	CalmMotionAttribute = "CalmMotion", -- LocalPlayer attribute (true, false or nil); the settings card sets it
+	HapticsOffAttribute = "HapticsOff", -- LocalPlayer attribute; true turns every tap off
+	Haptics = {
+		-- strength 0 to 1, seconds. Light on purpose: a vibration is a reward, not an alarm.
+		Kinds = {
+			hit = { Strength = 0.25, Seconds = 0.03 },
+			big = { Strength = 0.4, Seconds = 0.06 },
+			crack = { Strength = 0.4, Seconds = 0.06 },
+			win = { Strength = 0.5, Seconds = 0.12 },
+		},
+		MinGapSeconds = 0.12,
+		MaxStrength = 0.6,
+		MaxSeconds = 0.15,
+	},
+}
+
 return Config

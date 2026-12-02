@@ -280,7 +280,7 @@ return {
 				else
 					Sfx.play("BrickPop", 0.5, 1.8) -- MoleSqueak: a pop played high
 				end
-				shell:score(e.points, at, 0, 1)
+				shell:score(e.points, at, 0, 1, { big = e.kind == "gold" })
 				shell:streak(e.combo)
 			end
 		end

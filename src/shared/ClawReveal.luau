@@ -394,7 +394,7 @@ end
 -- from the move to the grab and again from the lift to the end of the carry (`stopAt`: the window fades it out, and Skip or close stops it
 -- sooner). Grab when the prongs meet, Crack after the capsule's squash, the Legendary stinger at the extra, Pop at the pop (with the Epic
 -- stinger on Epic). Common and Rare get no stinger and no "miss" sound. No cue repeats a name except the two motor runs.
-function ClawReveal.cues(plan: any): { { t: number, sound: string, volume: number, stopAt: number? } }
+function ClawReveal.cues(plan: any): { { t: number, sound: string, volume: number, stopAt: number?, name: string? } }
 	local grab = ClawReveal.step(plan, "grab")
 	local lift = ClawReveal.step(plan, "lift")
 	local carry = ClawReveal.step(plan, "carry")
@@ -404,7 +404,7 @@ function ClawReveal.cues(plan: any): { { t: number, sound: string, volume: numbe
 		{ t = 0, sound = C.Sounds.Motor, volume = C.Volumes.Motor, stopAt = grab.from },
 		{ t = grab.from + C.GrabSoundDelay * plan.factor, sound = C.Sounds.Grab, volume = C.Volumes.Grab },
 		{ t = lift.from, sound = C.Sounds.Motor, volume = C.Volumes.Motor, stopAt = carry.to },
-		{ t = crack.from + C.AnticipationSeconds * plan.factor, sound = C.Sounds.Crack, volume = C.Volumes.Crack },
+		{ t = crack.from + C.AnticipationSeconds * plan.factor, sound = C.Sounds.Crack, volume = C.Volumes.Crack, name = "crack" }, -- the one cue the claw punch and the phone tap follow
 	}
 	if plan.extra then
 		table.insert(out, { t = plan.extra.from, sound = C.Sounds.Legendary, volume = C.Volumes.Legendary })

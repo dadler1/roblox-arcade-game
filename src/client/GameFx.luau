@@ -216,7 +216,99 @@ function GameFx.nudge(frame: GuiObject, dx: number, dy: number)
 		if frame:IsDescendantOf(game) and frame:GetAttribute("NudgeToken") == token then
 			frame.Position = home
 			frame:SetAttribute("NudgeHome", nil)
+			local homeSize = frame:GetAttribute("PunchHomeSize") -- a punch squashed this frame earlier: give the size back too
+			if homeSize then
+				frame.Size = homeSize
+				frame:SetAttribute("PunchHomeSize", nil)
+			end
 		end
+	end)
+end
+
+-- The one shared hit punch (R-0081): the frame shakes, squashes and (on a big hit) holds the pose a moment and shows one low flash, then
+-- settles in whole steps. `strength` is "small" or "big"; `gameType` decides whether a big hit holds (GameFxRules.punchPlan). opts: dx, dy
+-- (shake direction, -1, 0 or 1; default 0, 1), hold = false (no hold), flash = false (no flash). Shake and squash move in whole art pixels
+-- (the squash changes the frame's Size and keeps its bottom edge in place). The sim, rendering and input never wait: the pose is restored
+-- by a timer. Nothing happens under calm motion. Moves a GuiObject only (never the camera).
+local lastHoldAt: number? = nil
+local lastFlashAt: number? = nil
+
+function GameFx.punch(frame: GuiObject, strength: string, gameType: string?, opts: { dx: number?, dy: number?, hold: boolean?, flash: boolean? }?)
+	if UI.reducedMotion() or not frame:IsDescendantOf(game) then
+		return
+	end
+	local o = opts or {}
+	local cfg = Config.HitFeel
+	local ap = Config.ArcadeHud.AP
+	local now = os.clock()
+	local home = frame:GetAttribute("NudgeHome")
+	if not home then
+		home = frame.Position
+		frame:SetAttribute("NudgeHome", home)
+	end
+	local homeSize = frame:GetAttribute("PunchHomeSize")
+	if not homeSize then
+		homeSize = frame.Size
+		frame:SetAttribute("PunchHomeSize", homeSize)
+	end
+	local plan = GameFxRules.punchPlan(strength, gameType, frame.AbsoluteSize.Y, {
+		hold = if lastHoldAt then now - lastHoldAt else nil,
+		flash = if lastFlashAt then now - lastFlashAt else nil,
+	})
+	if o.hold == false then
+		plan.holdMs = 0
+	end
+	if o.flash == false then
+		plan.flashAlpha = 0
+	end
+	if plan.holdMs > 0 then
+		lastHoldAt = now
+	end
+	local dx, dy = o.dx or 0, o.dy or 1
+	local shakeAP, squashAP = plan.shakePx / ap, plan.squashPx / ap
+	local function pose(shake: number, squash: number)
+		frame.Position = home + UDim2.fromOffset(dx * shake * ap, dy * shake * ap + squash * ap)
+		frame.Size = homeSize - UDim2.fromOffset(0, squash * ap)
+	end
+	local token = (tonumber(frame:GetAttribute("NudgeToken")) or 0) + 1
+	frame:SetAttribute("NudgeToken", token)
+	pose(shakeAP, squashAP)
+	local parent = frame.Parent
+	if plan.flashAlpha > 0 and parent and parent:IsA("GuiObject") then
+		lastFlashAt = now
+		local flash = UI.make("Frame", {
+			Name = "PunchFlash",
+			BackgroundColor3 = ArcadePalette.Sun,
+			BackgroundTransparency = 1 - plan.flashAlpha,
+			BorderSizePixel = 0,
+			Position = home,
+			Size = homeSize,
+			ZIndex = 37,
+			Parent = parent,
+		})
+		flash:SetAttribute("IntendedOverlap", "hit flash: one frame of low yellow over the field on a big hit")
+		task.delay(cfg.FlashSeconds, function()
+			if flash:IsDescendantOf(game) then
+				flash:Destroy()
+			end
+		end)
+	end
+	task.spawn(function()
+		if plan.holdMs > 0 then
+			task.wait(plan.holdMs / 1000)
+		end
+		local steps = cfg.SettleSteps
+		for i = 1, steps do
+			task.wait(cfg.SettleSeconds / steps)
+			if not frame:IsDescendantOf(game) or frame:GetAttribute("NudgeToken") ~= token then
+				return -- a later hit owns the frame now
+			end
+			pose(GameFxRules.settleAP(shakeAP, i, steps), GameFxRules.settleAP(squashAP, i, steps))
+		end
+		frame.Position = home
+		frame.Size = homeSize
+		frame:SetAttribute("NudgeHome", nil)
+		frame:SetAttribute("PunchHomeSize", nil)
 	end)
 end
 

@@ -336,7 +336,7 @@ return {
 				local hx = Sim.hoopX(shot.madeAt :: number)
 				shell:setStat("score", shownScore)
 				shell:setStat("best", bestPoints)
-				shell:score(shot.points, fieldPoint(hx, C.RimY + 2), 0, 1)
+				shell:score(shot.points, fieldPoint(hx, C.RimY + 2), 0, 1, { big = shot.points > C.Points })
 				if not shot.touched then
 					wordAt(GameCopy.basketToss.swish, P.Cyan, hx, C.RimY + 12)
 					GameFx.sound("Swish")

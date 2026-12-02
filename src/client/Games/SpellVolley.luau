@@ -284,7 +284,7 @@ return {
 						local mine = scorer == you
 						local goalX = if scorer == 1 then 0.9 else 0.1
 						flyIntoGoal(scorer)
-						shell:score(1, Vector2.new(field.w * goalX, field.h / 2), if scorer == 1 then 1 else -1, 0)
+						shell:score(1, Vector2.new(field.w * goalX, field.h / 2), if scorer == 1 then 1 else -1, 0, { other = not mine })
 						shell:flash(string.upper(if mine then GameCopy.spellVolley.point else GameCopy.spellVolley.theirPoint), if mine then P.Cyan else P.Red)
 						rally = 0
 						if math.max(data.scores[1], data.scores[2]) < C.PointsToWin then

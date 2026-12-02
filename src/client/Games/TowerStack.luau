@@ -259,7 +259,7 @@ return {
 				starburst(n)
 				Sfx.play("Point", 0.5, 1.2)
 				shell:flash(COPY.perfect, P.Sun) -- (the flash draws it in capitals)
-				shell:score(1, pointAt(n), 0, 1)
+				shell:score(1, pointAt(n), 0, 1, { big = true })
 			elseif e.kind == "land" then
 				dust(n)
 				chop(e, n)

@@ -37,7 +37,7 @@ Lessons (rows of `docs/quality-lessons.md`):
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-12-02: audit proposal approved; decisions in "Decisions 2026-12-02" |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [x] see the build note `docs/reviews/hit-feel-haptics-build.md` |
 | Code review (docs/reviews/hit-feel-haptics-code.md) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
@@ -82,22 +82,22 @@ Lessons (rows of `docs/quality-lessons.md`):
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| 1a small punch plan | L1 | `lune run tests/run hitfeel` | `scripts/check.sh` output | todo |
-| 1b big plan and caps | L1 | `lune run tests/run hitfeel` | check output | todo |
-| 1c no hold in timing games | L1 | `lune run tests/run hitfeel` | check output | todo |
-| 1d hold gap and flash gap | L1 | `lune run tests/run hitfeel` | check output | todo |
-| 1e flash colour is a token | L1 | `hitfeel`, `venuepalette` | check output | todo |
+| 1a small punch plan | L1 | `lune run tests/run hitfeel` | `scripts/check.sh` output | L1 pass (hitfeel spec) |
+| 1b big plan and caps | L1 | `lune run tests/run hitfeel` | check output | L1 pass (hitfeel spec) |
+| 1c no hold in timing games | L1 | `lune run tests/run hitfeel` | check output | L1 pass (hitfeel spec) |
+| 1d hold gap and flash gap | L1 | `lune run tests/run hitfeel` | check output | L1 pass (hitfeel spec) |
+| 1e flash colour is a token | L1 | `hitfeel`, `venuepalette` | check output | L1 pass (hitfeel spec) |
 | 1f big at the four events | L4 | `scripts/studio/motion.luau` BEAT `punch-towerstack`, `punch-fizzfloat` plus filmstrip on `Play` | `docs/reviews/hit-feel-haptics-playtest/punch-*.strip.png`, `*.trace.txt` | todo |
 | 1g punch never yields | L4 | `execute_luau` (Client) timing `GameFx.punch` with `os.clock` | `.../punch-timing.txt` | todo |
 | 1h field inside panel on phone | L4 | `scripts/studio/measure-ui.luau` at 750x381 during a big punch | `.../measure-ui.txt` | todo |
 | 2 calm motion drops motion | L4 | set `CalmMotion` true, score in Tower Stack, trace: `Play` position and size do not change | `.../calm.trace.txt` | todo |
-| 3 calm-motion table | L1 | `hitfeel` | check output | todo |
-| 4a gates, no error | L1 + L4 | `hitfeel`, then desktop and phone emulator: read `DevHapticCount` | `.../haptics-devices.txt` | todo |
-| 4b caps | L1 | `hitfeel` | check output | todo |
+| 3 calm-motion table | L1 | `hitfeel` | check output | L1 pass (hitfeel spec) |
+| 4a gates, no error | L1 + L4 | `hitfeel`, then desktop and phone emulator: read `DevHapticCount` | `.../haptics-devices.txt` | L1 part pass; L4 todo |
+| 4b caps | L1 | `hitfeel` | check output | L1 pass (hitfeel spec) |
 | 4c call sites | L4 | phone emulator with `DevHapticsForce`: score, win, lose, claw; read `DevHapticLast`, `DevHapticCount` | `.../haptics-devices.txt` | todo |
-| 4d crack same for all rarities | L1 | `hitfeel` | check output | todo |
-| 5 claw punch, flash cap | L1 + L4 | `lune run tests/run clawreveal`; motion capture `claw-crack` | `.../claw-crack.strip.png` | todo |
-| 6 no camera reference | L1 | `hitfeel` (reads the two files) | check output | todo |
+| 4d crack same for all rarities | L1 | `hitfeel` | check output | L1 pass (hitfeel spec) |
+| 5 claw punch, flash cap | L1 + L4 | `lune run tests/run clawreveal`; motion capture `claw-crack` | `.../claw-crack.strip.png` | L1 part pass; L4 todo |
+| 6 no camera reference | L1 | `hitfeel` (reads the two files) | check output | L1 pass (hitfeel spec) |
 | Real phone buzz | L6 manual | Daniel feels it on a phone | Backlog card "Daniel: feel the arcade haptics on a phone" | todo |
 
 What the checks prove: the strip (about 15 fps) shows shake and squash, not the 35 ms flash or the exact 45 ms hold (the trace and timing file do). The device emulator proves the code path runs on touch and not on desktop. It cannot prove a phone vibrates or how it feels.
@@ -119,9 +119,9 @@ What the checks prove: the strip (about 15 fps) shows shake and squash, not the 
 - Metrics: rounds per arcade seat; share who turn haptics off after R-0083 (over 20 percent means lower the hit strength); share with calm motion on (over 10 percent means review the punch size); client frame time p95 in Tower Stack and Mole Mallet (up more than 1 ms means pool the flash overlay and `UIScale`).
 
 ## Hand-off
-- Done: (builder fills)
+- Done: Config.HitFeel; GameFxRules (punchPlan, settleAP, calmMotion, hapticPlan, hapticGate); GameFx.punch; Haptics (setEnabled, tap); ArcadeShell:score punch and tap; five games; Results win tap; claw crack tap and punch; hitfeel spec.
 - Unverified: real-phone vibration (Daniel); `UIScale` softness (ui-reviewer on the strip)
-- Files held: (builder fills)
+- Files held: none after the commit
 - Next session needs: this pack; `docs/cards/sound-pack.md` must be built first
 - Outstanding items: Backlog "Daniel: feel the arcade haptics on a phone" (Needs Human); gamepad rumble (new card); R-0083 reads `CalmMotion` and `HapticsOff`
 

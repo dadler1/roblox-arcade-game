@@ -106,7 +106,8 @@ return {
 		end
 
 		-- One scoring event: burst, score pop, sound and combo (every scoring event gets all of these). On the retro shell
-		-- shell:score(value, at) does the pop, the burst, the game's named sound and the field nudge in one call.
+		-- shell:score(value, at) does the pop, the burst, the game's named sound, the shared hit punch and a phone tap in one call.
+		-- Pass { big = true } as the fifth argument only for a rare big hit (a hold game gets a short pause); { other = true } for a pal's score.
 		local function onScore(x: number, y: number, value: number)
 			score += value
 			combo += 1

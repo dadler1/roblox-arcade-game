@@ -293,7 +293,7 @@ return {
 				arc(e.player, id)
 				splashAt(id)
 				Sfx.play("BrickPop", 0.5, 1.6)
-				shell:score(1, pointOf(id), 0, 1)
+				shell:score(1, pointOf(id), 0, 1, { other = not mine })
 			elseif e.kind == "gold1" then
 				local entry = cells[id]
 				if entry then
@@ -312,7 +312,7 @@ return {
 				burst(id)
 				Sfx.play("LevelUp", 0.5, 1.3)
 				shell:flash(COPY.double, P.Sun) -- (the flash draws it in capitals)
-				shell:score(2, pointOf(id), 0, 1)
+				shell:score(2, pointOf(id), 0, 1, { big = true, other = not mine })
 			elseif e.kind == "theirs" and mine then
 				Sfx.play("BrickPop", 0.2, 0.9) -- the pal's colour: a soft pop, nothing else
 			end

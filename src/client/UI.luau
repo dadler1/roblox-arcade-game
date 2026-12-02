@@ -12,6 +12,7 @@ local Catalog = require(game.ReplicatedStorage.Shared.Catalog)
 local CloseLayout = require(game.ReplicatedStorage.Shared.CloseLayout)
 local Icons = require(script.Parent.Icons)
 local DrawnIcons = require(script.Parent.DrawnIcons)
+local GameFxRules = require(game.ReplicatedStorage.Shared.GameFxRules)
 local WindowLayout = require(game.ReplicatedStorage.Shared.WindowLayout)
 local Palette = require(game.ReplicatedStorage.Shared.VenuePalette)
 
@@ -369,11 +370,12 @@ end
 -- animated helper skips its motion when reduced motion is on.
 
 function UI.reducedMotion(): boolean
-	-- Studio only: the player attribute DevReducedMotion stands in for the setting, so a check can run without it.
-	if RunService:IsStudio() and Players.LocalPlayer:GetAttribute("DevReducedMotion") == true then
-		return true
-	end
-	return GuiService.ReducedMotionEnabled
+	-- Calm motion is one flag (R-0081): the player's choice (the CalmMotion attribute, set by the settings card), then the Studio-only
+	-- attribute DevReducedMotion (stands in for the setting so a check can run without it), then the device setting.
+	local player = Players.LocalPlayer
+	local choice = player and player:GetAttribute(Config.HitFeel.CalmMotionAttribute)
+	local dev = RunService:IsStudio() and player ~= nil and player:GetAttribute("DevReducedMotion") == true
+	return GameFxRules.calmMotion(if type(choice) == "boolean" then choice else nil, dev, GuiService.ReducedMotionEnabled)
 end
 
 -- An icon from Icons: the drawn kind (DrawnIcons, tinted its colour) if the entry has one, else the uploaded image, else its glyph.

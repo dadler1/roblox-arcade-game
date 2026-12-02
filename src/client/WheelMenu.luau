@@ -27,6 +27,8 @@ local ClawReveal = require(Shared.ClawReveal)
 local WheelLayout = require(Shared.WheelLayout)
 local WheelRules = require(Shared.WheelRules)
 local ClawArt = require(script.Parent.ClawArt)
+local GameFx = require(script.Parent.GameFx)
+local Haptics = require(script.Parent.Haptics)
 local DrawnIcons = require(script.Parent.DrawnIcons)
 local Perks = require(script.Parent.Perks)
 local PrizeShimmer = require(script.Parent.PrizeShimmerDriver)
@@ -1060,6 +1062,7 @@ local function runSpin(host: any, result: any)
 		-- one still frame (the claw holding the lit capsule), then the card: no travel, crack, flash or confetti
 		local still = ClawReveal.reducedPlan(rarity)
 		claw.apply(ClawReveal.stateAt(still.plan, ClawReveal.step(still.plan, "lift").to, pickX))
+		Haptics.tap("crack") -- calm motion keeps the sounds and the tap (no punch: it is motion)
 		for _, cue in ClawReveal.finalCues(rarity) do
 			Sfx.play(cue.sound, cue.volume) -- calm motion keeps the sounds (the pop and the stinger)
 		end
@@ -1082,6 +1085,10 @@ local function runSpin(host: any, result: any)
 					end
 				else
 					Sfx.play(cue.sound, cue.volume)
+					if cue.name == "crack" then
+						Haptics.tap("crack") -- the same tap for every rarity
+						GameFx.punch(claw.frame, "small", nil, { flash = false }) -- the claw box punches once: no flash, no hold
+					end
 				end
 				nextCue += 1
 			end
@@ -1104,6 +1111,9 @@ local function runSpin(host: any, result: any)
 				local cue = cues[nextCue]
 				if not cue.stopAt then
 					Sfx.play(cue.sound, cue.volume)
+					if cue.name == "crack" then
+						Haptics.tap("crack")
+					end
 				end
 				nextCue += 1
 			end

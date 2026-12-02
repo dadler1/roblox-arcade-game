@@ -18,6 +18,7 @@ local LeaveConfirm = require(game.ReplicatedStorage.Shared.LeaveConfirm)
 local ArcadeStage = require(script.Parent.ArcadeStage)
 local GameAssets = require(script.Parent.GameAssets)
 local GameFx = require(script.Parent.GameFx)
+local Haptics = require(script.Parent.Haptics)
 local GameHud = require(script.Parent.GameHud)
 local GameStage = require(script.Parent.GameStage)
 local UI = require(script.Parent.UI)
@@ -350,8 +351,10 @@ function ArcadeShell:_panelPoint(at: Vector2?): Vector2
 	return Vector2.new(field.x + field.w / 2, field.y + field.h / 2)
 end
 
--- A scoring event: pop digits "+points", the burst, the game's named sound and a nudge of the field.
-function ArcadeShell:score(points: number, at: Vector2?, nudgeX: number?, nudgeY: number?)
+-- A scoring event: pop digits "+points", the burst, the game's named sound, the shared hit punch of the field and a light phone tap
+-- (R-0081). opts = { big = true } for a big hit (squash, a flash and, in a hold game, a short hold); { other = true } for a pal's score:
+-- the punch without the hold and no tap. Four-argument calls still work (a small punch).
+function ArcadeShell:score(points: number, at: Vector2?, nudgeX: number?, nudgeY: number?, opts: { big: boolean?, other: boolean? }?)
 	local p = self:_panelPoint(at)
 	GameFx.pop(self.panel, "+" .. tostring(math.floor(points)), p, P.Sun)
 	GameFx.burst(self.panel, p)
@@ -359,7 +362,12 @@ function ArcadeShell:score(points: number, at: Vector2?, nudgeX: number?, nudgeY
 	if events then
 		GameFx.sound(events.score)
 	end
-	GameFx.nudge(self.body, nudgeX or 0, nudgeY or 1)
+	local big = opts ~= nil and opts.big == true
+	local other = opts ~= nil and opts.other == true
+	GameFx.punch(self.body, if big then "big" else "small", self.start.gameType, { dx = nudgeX or 0, dy = nudgeY or 1, hold = not other })
+	if not other then
+		Haptics.tap(if big then "big" else "hit")
+	end
 end
 
 -- The streak in a row (Snake, Snack Drop, Basket Toss, Run and Escape, Brick Buddies only): the flame shows from ShowFrom, flashes on

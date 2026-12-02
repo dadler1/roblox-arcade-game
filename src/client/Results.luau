@@ -20,6 +20,7 @@ local Net = require(Shared.Net)
 local PoolLayout = require(Shared.PoolLayout)
 local ResultSounds = require(Shared.ResultSounds)
 local GameStage = require(script.Parent.GameStage)
+local Haptics = require(script.Parent.Haptics)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
 
@@ -52,6 +53,9 @@ end
 function Results.show(opts: { [string]: any }): Frame
 	local msg = opts.msg
 	local won = msg.tickets > 0
+	if won then
+		Haptics.tap("win") -- one light tap for a win (also under calm motion); a loss gets none
+	end
 	local kit = Config.UIKit
 	local stageParts = GameStage.make(opts.parent)
 	local fit = stageParts.stage:FindFirstChildOfClass("UIScale")
