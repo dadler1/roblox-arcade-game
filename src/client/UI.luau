@@ -13,6 +13,7 @@ local CloseLayout = require(game.ReplicatedStorage.Shared.CloseLayout)
 local Icons = require(script.Parent.Icons)
 local DrawnIcons = require(script.Parent.DrawnIcons)
 local GameFxRules = require(game.ReplicatedStorage.Shared.GameFxRules)
+local SettingsRules = require(game.ReplicatedStorage.Shared.SettingsRules)
 local WindowLayout = require(game.ReplicatedStorage.Shared.WindowLayout)
 local Palette = require(game.ReplicatedStorage.Shared.VenuePalette)
 
@@ -370,12 +371,14 @@ end
 -- animated helper skips its motion when reduced motion is on.
 
 function UI.reducedMotion(): boolean
-	-- Calm motion is one flag (R-0081): the player's choice (the CalmMotion attribute, set by the settings card), then the Studio-only
-	-- attribute DevReducedMotion (stands in for the setting so a check can run without it), then the device setting.
+	-- Calm motion is one flag (R-0081, R-0083): the settings panel's switch (the CalmMotion attribute, true or nil, set by
+	-- client/PlayerSettings) OR the device setting; the switch never turns the Roblox setting off (SettingsRules.calm). The Studio-only
+	-- attribute DevReducedMotion stands in for the device setting so a check can run without it. This is the one client reader of
+	-- GuiService.ReducedMotionEnabled (tests/specs/settings.spec.luau checks that).
 	local player = Players.LocalPlayer
-	local choice = player and player:GetAttribute(Config.HitFeel.CalmMotionAttribute)
+	local choice = player and player:GetAttribute(Config.Settings.CalmAttribute)
 	local dev = RunService:IsStudio() and player ~= nil and player:GetAttribute("DevReducedMotion") == true
-	return GameFxRules.calmMotion(if type(choice) == "boolean" then choice else nil, dev, GuiService.ReducedMotionEnabled)
+	return SettingsRules.calm(choice == true, GameFxRules.calmMotion(nil, dev, GuiService.ReducedMotionEnabled))
 end
 
 -- An icon from Icons: the drawn kind (DrawnIcons, tinted its colour) if the entry has one, else the uploaded image, else its glyph.

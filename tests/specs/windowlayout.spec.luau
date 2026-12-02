@@ -299,7 +299,8 @@ return function(t)
 	)
 	t.check(
 		"the camera button label and cycle come from the copy",
-		mog:find("CameraModeCopy.label(chosenMode)", 1, true) ~= nil and mog:find("CameraDirector.setMode(CameraModeCopy.nextMode(chosenMode))", 1, true) ~= nil
+		mog:find("CameraModeCopy.label(chosenMode)", 1, true) ~= nil
+			and mog:find("SettingsRules.cameraSetting(CameraModeCopy.nextMode(chosenMode))", 1, true) ~= nil
 	)
 	t.check(
 		"the old camera words are gone",

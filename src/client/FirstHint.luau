@@ -17,7 +17,6 @@
 -- tickets, and it never points at the shop. FirstSteps holds the rules.
 
 local CollectionService = game:GetService("CollectionService")
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -385,7 +384,7 @@ function FirstHint.start()
 
 	-- The arrow bobs, unless motion is reduced.
 	RunService.Heartbeat:Connect(function()
-		if arrow and arrow.Enabled and not GuiService.ReducedMotionEnabled then
+		if arrow and arrow.Enabled and not UI.reducedMotion() then
 			arrow.StudsOffsetWorldSpace = Vector3.new(0, ARROW_HEIGHT + math.sin(os.clock() * 4) * Config.FirstSteps.ArrowBob, 0)
 		end
 	end)

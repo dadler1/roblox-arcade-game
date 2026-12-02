@@ -189,7 +189,7 @@ Config.VenueAudio = {
 	ShowSeconds = 20, -- how long a MogShow message keeps the show duck on
 	DuckAttackSeconds = 0.15,
 	DuckReleaseSeconds = 1.5, -- slow, so the beds never pump
-	OffAttribute = "AmbienceOff", -- set this attribute true on the LocalPlayer to silence the beds (a future settings switch)
+	OffAttribute = "AmbienceOff", -- LocalPlayer attribute: true silences the beds (client/PlayerSettings sets it while Ambience is 0, R-0083)
 }
 
 -- Scoreboard mirrors: the arena's four-faced scoreboard and three ribbons copy the big screen's labels (Shared/MirrorPlan,
@@ -2807,7 +2807,7 @@ Config.HitFeel = {
 	FlashSeconds = 0.035, -- one frame
 	HoldGames = { MoleMallet = true, BasketToss = true, BottleSplash = true, TowerStack = true }, -- never a timing game
 	SquashMaxShare = 0.25, -- the squash never takes more than this share of the frame's height
-	CalmMotionAttribute = "CalmMotion", -- LocalPlayer attribute (true, false or nil); the settings card sets it
+	CalmMotionAttribute = "CalmMotion", -- LocalPlayer attribute; the settings panel sets it true or nil (client/PlayerSettings, R-0083)
 	HapticsOffAttribute = "HapticsOff", -- LocalPlayer attribute; true turns every tap off
 	Haptics = {
 		-- strength 0 to 1, seconds. Light on purpose: a vibration is a reward, not an alarm.
@@ -2821,6 +2821,25 @@ Config.HitFeel = {
 		MaxStrength = 0.6,
 		MaxSeconds = 0.15,
 	},
+}
+
+-- The settings panel (R-0083; docs/cards/settings-panel.md): three volumes, calm motion, the camera style and vibration, saved in
+-- profile.settings. The rules are shared/SettingsRules (pure); the server writes through server/SettingsService (remote SaveSettings),
+-- the client applies through client/PlayerSettings and shows client/SettingsPanel.
+Config.Settings = {
+	Groups = { music = "Music", sfx = "Sfx", ambience = "Ambience" }, -- saved key -> SoundGroup name (client/Sfx makes the groups)
+	DefaultVolume = 1,
+	VolumeStep = 0.1, -- a saved volume is a whole number of steps (10 pips on the panel)
+	CameraModes = { "Auto", "Full", "Calm", "Off" }, -- Auto follows calm motion (Calm), else Config.MogCutscene.DefaultMode
+	DefaultCameraMode = "Auto",
+	CalmAttribute = Config.HitFeel.CalmMotionAttribute, -- "CalmMotion": true while the switch is on, nil while off (never false)
+	HapticsOffAttribute = Config.HitFeel.HapticsOffAttribute, -- "HapticsOff": true while the Vibration switch is off
+	ShowMusic = false, -- the Music row stays hidden while nothing plays through the Music group (no music plays today)
+	SendGapSeconds = 1, -- the client sends its changes at most this often (the latest values, one remote call)
+	ServerGapSeconds = 0.5, -- the server writes a player's settings at most this often; a patch inside the gap waits for the next write
+	MaxPatchKeys = 6, -- one key per saved field (music, sfx, ambience, calmMotion, cameraMode, haptics)
+	RateLimit = { PerSecond = 4, Burst = 8 }, -- SaveSettings calls a player can make (RemoteGuard); a flood is dropped before any check
+	PreviewSfx = "UiTap", -- played when Effects changes, so the player hears the new level
 }
 
 return Config

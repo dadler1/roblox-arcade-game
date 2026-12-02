@@ -5,7 +5,6 @@
 -- quest panel's Show me button; FirstHint has its own copy of the same look
 -- for the first-minute hint.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -86,7 +85,7 @@ function Pointer.show(part: BasePart, seconds: number): string
 		end
 		if done then
 			Pointer.hide()
-		elseif not GuiService.ReducedMotionEnabled then
+		elseif not UI.reducedMotion() then
 			billboard.StudsOffsetWorldSpace = Vector3.new(0, ARROW_HEIGHT + math.sin(os.clock() * 4) * Config.FirstSteps.ArrowBob, 0)
 		end
 	end)

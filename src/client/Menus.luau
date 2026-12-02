@@ -103,7 +103,7 @@ end
 
 -- Opens a panel with a short pop, or instantly with reduced motion.
 local function popIn(panel: Frame)
-	if GuiService.ReducedMotionEnabled then
+	if UI.reducedMotion() then
 		return
 	end
 	local scale = UI.make("UIScale", { Scale = 0.96, Parent = panel })

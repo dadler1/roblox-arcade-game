@@ -15,6 +15,7 @@ local GiftRules = require(game.ReplicatedStorage.Shared.GiftRules)
 local MasteryRules = require(game.ReplicatedStorage.Shared.MasteryRules)
 local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
 local QuestRules = require(game.ReplicatedStorage.Shared.QuestRules)
+local SettingsRules = require(game.ReplicatedStorage.Shared.SettingsRules)
 local PayoutRules = require(script.Parent.PayoutRules)
 
 local ProfileSchema = {}
@@ -61,6 +62,7 @@ export type Profile = {
 	auraPairs: { [string]: { t: number, n: number, took: number } }, -- per opponent id: battles finished and takes made in the window
 	quests: any, -- the quest board's state (QuestRules): unlock, goals, swap day, weekly count, paid today
 	gift: any, -- the daily gift's state (GiftRules): last claimed step, claimed day, day of the last counted match
+	settings: any, -- the settings panel (R-0083, SettingsRules): music, sfx, ambience 0..1; calmMotion; cameraMode; haptics
 }
 
 export type Status = "new" | "current" | "migrated" | "newer"
@@ -159,6 +161,7 @@ function ProfileSchema.new(): Profile
 		auraPairs = {},
 		quests = QuestRules.new(),
 		gift = GiftRules.new(),
+		settings = SettingsRules.new(),
 	}
 end
 
@@ -296,6 +299,8 @@ function ProfileSchema.reconcile(data: any): Profile
 	sanitizeAura(p)
 	p.quests = QuestRules.sanitize(p.quests)
 	p.gift = GiftRules.sanitize(p.gift)
+	-- Settings (R-0083): a save from before the panel has none and gets the defaults; a damaged one keeps its valid fields only.
+	p.settings = SettingsRules.sanitize(p.settings)
 	-- Pets only (R-0070): an old save that wears a hat, back item, animation or emote wears only its pet now. `equipped` is a copy
 	-- first (as below), so the stored data passed in is never changed.
 	p.equipped = table.clone(p.equipped)

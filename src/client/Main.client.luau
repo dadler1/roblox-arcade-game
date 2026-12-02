@@ -46,6 +46,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 
 Sprint.start()
 ArcadeLook.start()
+require(script.Parent.PlayerSettings).start() -- the saved volumes, calm motion, camera style and vibration (R-0083); applies the defaults until the first Profile push
 require(script.Parent.TelemetryCollector).start() -- live telemetry P2: sends nothing unless the server picked this player and Config.Telemetry.ClientReports is true
 
 local GameUIs: { [string]: any } = {

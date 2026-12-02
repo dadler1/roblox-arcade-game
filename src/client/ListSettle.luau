@@ -3,11 +3,11 @@
 -- from the pure ListSnap (`snap` for rows of one height, `snapToStarts` for rows of different heights); this file only waits for the
 -- list to be still and with no finger or mouse button down, then glides there in Config.UIKit.ListSnap.SettleSeconds.
 
-local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
+local UI = require(script.Parent.UI)
 
 local ListSettle = {}
 
@@ -57,7 +57,7 @@ function ListSettle.attach(scroller: ScrollingFrame, target: (number, number) ->
 		if math.abs(to - from) <= 0.5 then
 			return
 		end
-		if GuiService.ReducedMotionEnabled then
+		if UI.reducedMotion() then
 			scroller.CanvasPosition = Vector2.new(0, to)
 			return
 		end

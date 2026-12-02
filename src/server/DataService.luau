@@ -172,6 +172,7 @@ function DataService.push(player: Player)
 		mogSlots = p.mogSlots,
 		pool = PayoutRules.poolView(p.arcadePool, os.time()), -- today's shared arcade pool (HUD bar, Earned today card)
 		guide = guideStage(s, player), -- the first-session hint's stage: "cabinet", "arena", "claw" or nil
+		settings = p.settings, -- the settings panel (R-0083); the client applies it from the first push
 	})
 end
 

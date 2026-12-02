@@ -22,6 +22,7 @@ local ClashLayout = require(Shared.ClashLayout)
 local CloseLayout = require(Shared.CloseLayout)
 local CosmeticSets = require(Shared.CosmeticSets)
 local CameraModeCopy = require(Shared.CameraModeCopy)
+local SettingsRules = require(Shared.SettingsRules)
 local ListSnap = require(Shared.ListSnap)
 local Config = require(Shared.Config)
 local MogMoves = require(Shared.MogMoves)
@@ -31,6 +32,7 @@ local CameraDirector = require(script.Parent.CameraDirector)
 local DrawnIcons = require(script.Parent.DrawnIcons)
 local ListSettle = require(script.Parent.ListSettle)
 local MogCutscene = require(script.Parent.MogCutscene)
+local PlayerSettings = require(script.Parent.PlayerSettings)
 local Sfx = require(script.Parent.Sfx)
 local State = require(script.Parent.State)
 local UI = require(script.Parent.UI)
@@ -545,7 +547,7 @@ buildMenu = function()
 		settingRow(switchParent, i, spec, twoColumns)
 	end
 
-	-- The camera for the cutscene: Auto follows Reduced Motion; this lasts for the session.
+	-- The camera for the cutscene: Auto follows calm motion. Saved with the settings panel's Camera row (R-0083, PlayerSettings).
 	section(list, CameraModeCopy.Section, 4)
 	local chosenMode = CameraDirector.getChosenMode()
 	local cameraRow = row(list, 5)
@@ -554,7 +556,7 @@ buildMenu = function()
 		text = CameraModeCopy.label(chosenMode), -- Auto, Cinematic, Still shots or My camera (the modes are Full, Calm and Off)
 		size = UDim2.fromScale(1, 1),
 		onClick = function()
-			CameraDirector.setMode(CameraModeCopy.nextMode(chosenMode))
+			PlayerSettings.set({ cameraMode = SettingsRules.cameraSetting(CameraModeCopy.nextMode(chosenMode)) })
 			buildMenu()
 		end,
 	})

@@ -13,7 +13,7 @@
 --  * Beds duck under the game's own sound effects (Sfx.sinceLastPlay) and under a mog show (the MogShow remote the cutscene
 --    already receives), with a slow release so they never pump.
 --  * The player's Roblox master volume and mute apply on top. Setting the LocalPlayer attribute Config.VenueAudio.OffAttribute
---    to true silences the beds (a switch for a future settings screen).
+--    to true silences the beds: client/PlayerSettings sets it while the settings panel's Ambience volume is 0 (R-0083).
 --  * Waits for the redesigned layout (Config.Venue.Layout == "redesign", set at the VR9 cutover): the live venue has no beds.
 
 local RunService = game:GetService("RunService")

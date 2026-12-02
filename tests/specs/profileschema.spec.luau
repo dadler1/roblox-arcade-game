@@ -537,4 +537,35 @@ return function(t)
 		local fresh = ProfileSchema.newPlayer(Config.StartingTickets)
 		t.equal("a new player's profile needs no clearing", ProfileSchema.clearRetiredSlots(fresh), false)
 	end
+
+	-- Settings (R-0083, A10 and A11): a new field with a default, no VERSION bump --------------------------------------------------
+	do
+		local SettingsRules = t.load("src/shared/SettingsRules.luau")
+		local defaults = { music = 1, sfx = 1, ambience = 1, calmMotion = false, cameraMode = "Auto", haptics = true }
+		t.equal("settings: VERSION stays 2", ProfileSchema.VERSION, 2)
+		t.deepEqual("settings: a new profile has the defaults", ProfileSchema.new().settings, defaults)
+		t.deepEqual("settings: a save without settings loads the defaults", ProfileSchema.reconcile({ tickets = 5 }).settings, defaults)
+		t.deepEqual("settings: a settings value that is not a table loads the defaults", ProfileSchema.reconcile({ settings = "loud" }).settings, defaults)
+		local damaged = { music = 0 / 0, sfx = 7, ambience = -1, calmMotion = "yes", cameraMode = "Spin", haptics = false, extra = 1 }
+		local loaded = ProfileSchema.reconcile({ settings = damaged })
+		t.deepEqual(
+			"settings: a damaged table is sanitized (NaN default, clamp, bad types default, unknown key dropped)",
+			loaded.settings,
+			{ music = 1, sfx = 1, ambience = 0, calmMotion = false, cameraMode = "Auto", haptics = false }
+		)
+		t.equal("settings: the stored table is not changed", damaged.sfx, 7)
+
+		-- A10: the five values (and vibration) survive a save and a load, as a leave and a rejoin do.
+		local p = ProfileSchema.newPlayer(10)
+		p.settings = SettingsRules.applyPatch(p.settings, { music = 0.2, sfx = 0.4, ambience = 0, calmMotion = true, cameraMode = "Off", haptics = false })
+		local stored = ProfileSchema.serialize(p, nil, {})
+		local data = ProfileSchema.migrate(stored)
+		local back = ProfileSchema.reconcile(data)
+		t.deepEqual(
+			"settings: a save round trip keeps every value",
+			back.settings,
+			{ music = 0.2, sfx = 0.4, ambience = 0, calmMotion = true, cameraMode = "Off", haptics = false }
+		)
+		t.check("settings: settings is not an extra field", ProfileSchema.extras(stored).settings == nil)
+	end
 end

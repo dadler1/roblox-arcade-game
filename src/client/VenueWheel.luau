@@ -4,7 +4,6 @@
 -- win, and its prompt opens Prize Claws. Each of the six claw cabinets has a prompt that opens the same list. Nothing here is sent to the server.
 
 local CollectionService = game:GetService("CollectionService")
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -15,6 +14,7 @@ local Palette = require(Shared.VenuePalette)
 local ClawHallPlan = require(Shared.ClawHallPlan)
 local WheelShowcase = require(Shared.WheelShowcase)
 local Menus = require(script.Parent.Menus)
+local UI = require(script.Parent.UI)
 
 local player = Players.LocalPlayer
 
@@ -55,7 +55,7 @@ local function startShowcase()
 		models[m] = nil
 	end)
 	RunService.Heartbeat:Connect(function(dt)
-		if GuiService.ReducedMotionEnabled then
+		if UI.reducedMotion() then
 			return
 		end
 		local camera = workspace.CurrentCamera
@@ -207,7 +207,7 @@ function VenueWheel.start()
 			end
 		end
 		keep(Net.event("VenueWheelSpin").OnClientEvent:Connect(function()
-			if GuiService.ReducedMotionEnabled then
+			if UI.reducedMotion() then
 				return
 			end
 			dipStart = os.clock()
@@ -253,7 +253,7 @@ function VenueWheel.start()
 			-- Pulses: gold for 60 percent of each period, never more than MaxFlashHz a second; reduced motion holds gold, still.
 			local period = math.max(Config.VenueWheel.CelebrateSeconds / CLAW.GoldPulses, 1 / CLAW.MaxFlashHz)
 			task.spawn(function()
-				if GuiService.ReducedMotionEnabled then
+				if UI.reducedMotion() then
 					paint(true)
 					task.wait(Config.VenueWheel.CelebrateSeconds)
 				else

@@ -24,7 +24,6 @@
 -- roll, shake is translation only and Full mode only, and a wall between the
 -- camera and its subject pulls the camera in.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -32,6 +31,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local MogScript = require(Shared.MogScript)
 local MogShots = require(Shared.MogShots)
+local UI = require(script.Parent.UI)
 
 local CameraDirector = {}
 
@@ -58,15 +58,13 @@ local function validMode(mode: any): boolean
 	return mode == "Full" or mode == "Calm" or mode == "Off"
 end
 
--- True when Roblox's Reduced Motion setting is on.
+-- True when calm motion is on: the settings panel's switch or Roblox's Reduced Motion setting (UI.reducedMotion, R-0083).
 function CameraDirector.reducedMotion(): boolean
-	local ok, reduced = pcall(function()
-		return GuiService.ReducedMotionEnabled
-	end)
+	local ok, reduced = pcall(UI.reducedMotion)
 	return ok and reduced == true
 end
 
--- The mode in force: the player's choice, else Calm when Reduced Motion is on, else the default
+-- The mode in force: the player's choice, else Calm when calm motion is on, else the default
 -- (MogScript.resolveMode, which the spec covers).
 function CameraDirector.getMode(): string
 	return MogScript.resolveMode(chosenMode, CameraDirector.reducedMotion(), cfg.DefaultMode)

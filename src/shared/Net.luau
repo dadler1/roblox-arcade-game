@@ -48,6 +48,7 @@ Net.Events = {
 	"MasteryRequest", -- client -> server: send my Mastery (no payload)
 	"MasteryTitle", -- client -> server: show this earned title in my Mastery list (an id, or "" for none; the server checks it is earned)
 	"MasteryState", -- server -> client: my Mastery list (levels, titles, today's XP) and, after a match, what it just earned
+	"SaveSettings", -- client -> server: a settings patch { music, sfx, ambience, calmMotion, cameraMode, haptics } (SettingsRules; no answer)
 	"TelemetryReport", -- client -> server: a sampled client's device or perf numbers (live telemetry P2; ignored while Config.Telemetry.ClientReports is false)
 }
 
