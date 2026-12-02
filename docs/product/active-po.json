@@ -1,6 +1,6 @@
 {
-  "session_id": "local_4138c7ff-0b30-4d6a-ba4a-7e654bdc8250",
-  "name": "PO 8: finish the public launch plan",
+  "session_id": "local_77be546f-1286-4d68-8945-aac397b370a6",
+  "name": "PO 9: Studio checks of 4 games and launch close",
   "since": "2026-12-01",
   "about": "The product-owner session that is active now. Every Board Game Hangout session sends its process decisions here with SendMessage (to = session_id), not to Daniel. Only the hard limits go to Daniel: a push, a publish, a live venue design edit, spend outside the plan, a product choice only he can make. A new PO session writes its own id here first (docs/product/README.md)."
 }
