@@ -164,9 +164,10 @@ function PetMilestones.claim(
 	return nil, "error"
 end
 
--- A saved petBookClaimed table made safe: string keys of at most MaxId characters whose value is true, at most MaxSaved of them
--- (the first in sorted order stay). Unknown ids are kept, so a goal that is removed and added again stays claimed. Always a new table.
-function PetMilestones.sanitize(value: any): { [string]: boolean }
+-- A saved petBookClaimed table made safe: string keys of at most MaxId characters whose value is true, at most MaxSaved of them.
+-- The ids of the configured goals are kept first, so a real claimed flag is never cut; then unknown ids fill the rest in sorted
+-- order (a goal that is removed and added again stays claimed). Always a new table.
+function PetMilestones.sanitize(value: any, cfg: any?): { [string]: boolean }
 	local out = {}
 	if type(value) ~= "table" then
 		return out
@@ -177,7 +178,20 @@ function PetMilestones.sanitize(value: any): { [string]: boolean }
 			table.insert(keys, key)
 		end
 	end
-	table.sort(keys)
+	local known = {}
+	for i, goal in goals(cfg) do
+		known[goal.id] = i
+	end
+	table.sort(keys, function(a, b)
+		local ka, kb = known[a], known[b]
+		if (ka ~= nil) ~= (kb ~= nil) then
+			return ka ~= nil
+		end
+		if ka and kb then
+			return ka < kb
+		end
+		return a < b
+	end)
 	for i = 1, math.min(#keys, PetMilestones.MaxSaved) do
 		out[keys[i]] = true
 	end

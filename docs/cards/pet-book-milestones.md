@@ -82,7 +82,7 @@ Tags: [spec] game-designer, [ui] UI brief, [economy] economy report. The R-0084 
 | AC11 [spec] | If the owned count falls below a claimed threshold (a pet is retired), the goal stays claimed and no ticket is removed. | C1 |
 | AC12 [spec] | `CornerMarks.pets(unseenCount, claimableCount)` returns "bang" when either count is above 0, else nil. | C2 |
 | AC13 [spec] | No Pet Book or milestone string in Config contains "limited", "left", "hurry", "behind", "only", a digit plus time unit or "Robux". Every milestone word is a Config key. | C1 |
-| AC14 [spec] | The header shows the next goal, the progress (for example 7 of 10) and its reward. Claimable rows show a Claim target of at least `Config.UIKit.MinTap`. Nothing clips at 750x381, 1280x720 and 1920x1080. (See Conflict 2: the ui-designer shows the next goal on the next stub under the header, not in the header row.) | C2 |
+| AC14 [spec] | The header pill shows the count and the progress meter toward the next goal, with its ticket cell. The next goal, its progress (for example 7/10) and its reward show on the next stub, directly under the header (PO ruling on Conflict 2, 2026-12-02). Claimable rows show a Claim target of at least `Config.UIKit.MinTap`. Nothing clips at 750x381, 1280x720 and 1920x1080. | C2 |
 | AC15 [spec] | A claim in Studio pays the tickets, plays the claim moment, removes the button from that row and clears the Pets door "!" when no other goal is ready. | C1 |
 | UI1 [ui] | At 750x323 usable: cards viewport 448x240 at (132,52), 4 columns of 104 (tolerance 1), cards 104x112, gap 8, two whole rows (232 of 240), at least 8 cards fully visible, no sideways scroll. (Replaces the old "10 cards" figure; see Conflict 1.) | C2 |
 | UI2 [ui] | At 750x323 the rack is at (588,52), 108 wide, 4 stubs 108x52 (tolerance 1) at y 52, 112, 172, 232, gap 8. Stub 1 top and stub 2 bottom equal card row 1 top and bottom. Stub 3 top and stub 4 bottom equal card row 2 top and bottom. Gap viewport to rack 8. | C2 |
@@ -296,3 +296,5 @@ Pack: docs/cards/pet-book-milestones.md. UI: docs/ui/pet-book-milestones.md and 
 ## Decisions 2026-12-02
 
 PO: 4 goals 10/25/50/100 pets for 30/60/100/200 tickets (Daniel's words: between pet 5 and the first Epic, so no pet-5 goal); phone grid 8 cards with scroll; the last goal stays at least 10 under the book total (148); R-0084 wins over the old design.md spend rule; no title; Claim button per goal and a "!" on the Pets door; the builder checks the HUD DisplayOrder.
+
+PO (2026-12-02, fix pass): Conflict 2 is settled. The ui-designer layout stands. The next goal shows on the next stub under the header, not in the header row. AC14 is amended to match.

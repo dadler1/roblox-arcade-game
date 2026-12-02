@@ -160,6 +160,24 @@ return function(t)
 		t.deepEqual("keeps true string keys only", M.sanitize({ m10 = true, m25 = 1, [3] = true, x = true }), { m10 = true, x = true })
 		local raw = { m10 = true }
 		t.check("a new table", M.sanitize(raw) ~= raw)
+		-- every goal id ever used counts against MaxSaved (a removed id stays in old saves), so the cap never cuts a real flag
+		t.check("the goals fit in MaxSaved", #goals <= M.MaxSaved)
+		local many: any = {}
+		for i = 1, 40 do
+			many["a" .. i] = true -- unknown ids that sort before "m10"
+		end
+		for _, g in goals do
+			many[g.id] = true
+		end
+		local kept = M.sanitize(many)
+		local n = 0
+		for _ in kept do
+			n += 1
+		end
+		t.equal("at most MaxSaved flags", n, M.MaxSaved)
+		for _, g in goals do
+			t.equal(g.id .. " is kept before unknown ids", kept[g.id], true)
+		end
 	end)
 
 	t.test("words", function() -- AC13, UI9

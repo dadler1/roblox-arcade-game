@@ -1042,7 +1042,7 @@ end
 -- ("petmilestone", "state"): the Pet Book goals (R-0084). "own", n: the player owns exactly the first n listed pets (Catalog order;
 -- the worn pet stays owned). "claim", id: the real claim (no rate limit). "reset": no goal claimed. Saved to the test store.
 function commands.petmilestone(action: string?, a: any?, ...)
-	local player = pickPlayer(a, ...)
+	local player = pickPlayer(...) -- `a` is the pet count or the goal id, never the player
 	local p = player and DataService.get(player)
 	if not player or not p then
 		return "no player or profile"

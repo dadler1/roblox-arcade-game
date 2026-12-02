@@ -1614,7 +1614,7 @@ function Menus.openCustomize()
 	local function celebrate(id: string)
 		Sfx.play("Collect")
 		local s = stubs[id]
-		if not s or UI.reducedMotion() then
+		if not alive or not s or UI.reducedMotion() then
 			return
 		end
 		local face = s.face
@@ -1628,6 +1628,9 @@ function Menus.openCustomize()
 		local px = Config.PetBook.FlightSize
 		for i = 1, Config.PetBook.FlightCount do
 			task.delay((i - 1) * Config.PetBook.FlightStagger, function()
+				if not alive then
+					return -- the book closed: no ticket flies over the world
+				end
 				local flier = UI.make("Frame", {
 					Name = "ClaimTicket",
 					AnchorPoint = Vector2.new(0.5, 0.5),
@@ -1691,7 +1694,8 @@ function Menus.openCustomize()
 		stubs[goal.id] = { button = button, scale = scale, rect = r }
 	end
 
-	milestoneHandler = function(msg: any)
+	local myHandler -- this book's handler: a closing book clears only its own (a new book may already have set its handler)
+	function myHandler(msg: any)
 		local id = msg.id
 		if type(id) ~= "string" or stubs[id] == nil then
 			return
@@ -1711,6 +1715,7 @@ function Menus.openCustomize()
 		paintRack()
 		paintCounts()
 	end
+	milestoneHandler = myHandler
 
 	-- Fills the counts: the pill, the meter and the rail.
 	function paintCounts()
@@ -1879,7 +1884,9 @@ function Menus.openCustomize()
 	panel.Destroying:Connect(function()
 		alive = false
 		buildToken += 1
-		milestoneHandler = nil
+		if milestoneHandler == myHandler then
+			milestoneHandler = nil
+		end
 		State.clearNewPets() -- the highlight goes when the book closes
 		for _, conn in connections do
 			conn:Disconnect()

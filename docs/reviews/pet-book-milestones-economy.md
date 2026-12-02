@@ -242,3 +242,131 @@ Near-threshold copy (for example "1 more pet to claim 30 tickets") sits next to 
 ## Verdict
 
 **Confirm** the four milestones (pets 10 / 25 / 50 / 100 for 30 / 60 / 100 / 200 tickets). **Add** pet 5 for 15 tickets (total 405). Fair-first: pass. Farming: safe (the ladder pays at most 8.2% of the cheapest spend, one time). The build needs the design.md line, the "148 not 147" fix and the spec lines above. Run `economy-analyst` again after the build.
+
+
+---
+
+# Post-build (2026-12-02, commit 73f80fa, with the fair-claws pick meter)
+
+Agent: economy-analyst. Read-only run: I did not change `src/`, `Config.luau` or any spec. A scratch spec ran from `tests/specs/` and I deleted it (`git status` shows no change from me in `tests/`).
+
+Trend brief `docs/trends/economy-analyst.md`: current (review by 2026-12-31, not passed). Three trends changed my checks. "Model spending as weak": I show the Robux buyer as a bound only. "Count return days over 28 days": I ran a 4 days a week player and a slow 4 days a week player. "Model any pity rule as a published probability modifier": the meter (Config.Pity, MeterSize 4000) is in the run, and tickets spent fill it. Quality lessons: no economy-analyst row touches this task (the rows are art, UI and gate-shot rows).
+
+## Verdict
+
+- Meets fair-first targets: **yes**. Casual, new player and slow player first-spin times, all caps and all farming ceilings did not move.
+- Safe against farming: **yes**. The ladder pays at most 7.9% of the cheapest spend that earns it. The meter does not lower that bound.
+- No Blocker and no Major finding. Three Minor findings.
+- The build matches the approved table: 10/30, 25/60, 50/100, 100/200, 390 tickets in all. Pet 5 is not in (PO decision 2026-12-02).
+
+## Checks run
+
+| Command | Result |
+| --- | --- |
+| `lune run tests/run economy` | PASS, 508 checks, 0 failed. `ENFORCE_FAIR_FIRST` is true, no WARN line. Includes the ladder rows E2 to E4 and the pick meter rows |
+| `lune run tests/run petmilestones` | PASS, 158 spec checks and 45 scenario checks, 0 failed |
+| `lune run tests/run --layer L2 petmilestones` | PASS, 45 checks (claim once, rejoin, same-frame double claim, rate limit, veteran with 52 pets) |
+
+Fair-first rows of the report, unchanged against the "before" run: new player first Basic spin 6 min (2 with quests and gift), slow new player 7 min (6), casual Basic spin 27 min (18 with quests and gift). Caps unchanged: solo 90, pair 120, one hub 60.
+
+## Method
+
+- Scratch Monte Carlo with the real `WheelRules.roll`, the real `Config.DuplicateRefunds`, the real `PityRules.addPlay` and the real `Config.Pity` and `Config.PetBook.Milestones`. N = 400 players for each case and each of four set-ups, 400 days, one seed set for every set-up.
+- Income comes from `Economy.simulate` (28 days, cycled), as in the pick meter spec. Matches a day feed the play points of the meter.
+- A player spends all tickets on one claw the moment the balance allows. The meter always has a target (a random unowned Legendary pet). A pick replaces the roll of the play that fills the meter, at the normal price. A player claims a goal the day it is reached (optimistic by under one day).
+- Four set-ups, same seeds: base (no ladder, no meter), ladder only, meter only, ladder + meter (the live build).
+
+## 1. Day each goal is reached (median, Epic claw at 100 unless stated)
+
+Live build (ladder + meter). The bracket is the day with neither (base).
+
+| Profile | Pet 10 (30 tickets) | Pet 25 (60) | Pet 50 (100) | Pet 100 (200) |
+| --- | --- | --- | --- | --- |
+| Casual daily, quests + gift (64 a day) | 15 (15) | 40 (41) | 89 (93) | 238 (262) |
+| Casual daily, play only (43.5) | 21 (21) | 59 (60) | 130 (137) | 343 (387) |
+| Casual 4 days a week, quests + gift | 24 (24) | 67 (71) | 155 (162) | not by day 400 (not by 400) |
+| Slow 0.6x, 4 days a week, quests + gift | 29 (29) | 85 (86) | 190 (198) | not by day 400 (not by 400) |
+| Heavy (arcade grinder), quests + gift | 8 (8) | 23 (24) | 52 (54) | 139 (152) |
+| Casual daily, quests + gift, Basic claw at 50 | 8 (8) | 21 (21) | 50 (52) | 183 (218) |
+| Slow 4 days a week, Basic claw | 15 (15) | 43 (44) | 106 (109) | 386 (not by 400) |
+
+- The first reward (pet 10) arrives on day 15 to 29 for the Epic claw players and day 8 to 15 for the Basic claw. This is the gap I flagged before the build (finding 3 below).
+- The meter moves pet 100 sooner (about 10%: 262 to 238 for the casual) because each pick is one more new pet. It moves pet 10 and pet 25 by 0 to 1 day. The ladder alone moves every goal by 0 to 4 days.
+- Casual daily with quests and gift: 53 pets on day 100 (base) and 55 (live build). Slow 4 days a week: 28 and 29.
+
+## 2. Effect of the 390 tickets on claw spins and on the pick meter
+
+| Profile | Spins by day 100, base → live | Epic spins that the ladder tickets buy by day 400 | First pick day, meter only → live | Pets on day 100, base → live |
+| --- | --- | --- | --- | --- |
+| Casual daily, quests + gift | 66 → 68 | 3 | 33 → 32 | 53 → 55 |
+| Casual daily, play only | 44 → 45 | 3 | 39 → 39 | 39 → 40 |
+| Casual 4 days a week | 37 → 38 | 1 | 57 → 53 | 33 → 35 |
+| Slow 0.6x, 4 days a week | 30 → 31 | 1 | 60 → 60 | 28 → 29 |
+| Heavy | 116 → 118 | 3 | 24 → 24 | 78 → 81 |
+| Casual daily, Basic claw | 137 → 141 | 7 (Basic spins) | 32 → 32 | 74 → 77 |
+
+- Ladder tickets add 1 to 4 claw spins in the first 100 days (at most 2.9% more spins). Over 400 days a player spends all 390 on 3.9 Epic spins or 7.8 Basic spins.
+- **Tickets that the player spends fill the meter, so the ladder fills it a little.** The 390 tickets are 390 points, 9.75% of one meter (4,000). Only the part claimed before the first pick counts. For a casual daily player that is the pet 10 reward (30 points) and the first pick comes 1 day sooner. For the 4 days a week casual it is 30 to 90 points and the pick comes 0 to 4 days sooner (a part of this is luck of one seed set). The slow player: 0 days.
+- The ladder cannot fill the meter by itself: the pet 10 goal needs 9 new pets, which is at least 450 tickets of spend. Those 450 tickets already filled 11% of the meter.
+- The meter does not change the ladder pay-back bound. A pick is a play that costs the normal price. Play points can fill the meter with no spend, but the pick still needs one claw play at 50 tickets at least. A new pet never costs less than 50 tickets, so the bound is still `tickets / ((pets - 1) x 50)`.
+
+| Goal | Cumulative tickets | Cheapest spend | Bound |
+| --- | --- | --- | --- |
+| Pet 10 | 30 | 450 | 6.7% |
+| Pet 25 | 90 | 1,200 | 7.5% |
+| Pet 50 | 190 | 2,450 | 7.8% |
+| Pet 100 | 390 | 4,950 | 7.9% |
+
+Fastest possible pet 100 at the 175 a day ceiling (90 pool + 60 versus + 10 quests + 15 gift): at least 4,950 tickets, which is 28 days, and the ladder returns 7.9% of it.
+
+## 3. Farm check
+
+| Route | Result | Beats the intent? |
+| --- | --- | --- |
+| Alt accounts | An alt has the 20 ticket grant and the starter. Pet 10 costs at least 450 tickets for 30 back (net loss of at least 93%). No pet or ticket transfer exists in `src/` (grep: only `DevCommands` removes an inventory item). Meter points do not move between accounts | No |
+| Pet loss and re-gain | A player cannot lose a pet: no sell, trade, delete or gift route in `src/`. Only a catalog `retired` flag lowers the count. A claimed goal stays claimed for ever (`petBookClaimed` is never cleared, spec AC11). A retired pet that comes back pays nothing twice. If the count drops under an unclaimed goal, the goal waits | No |
+| Rejoin or second server | The flag and the balance are in the same profile table. The claim sets the flag before `addTickets`. Specs AC7 (same frame) and AC8 (rejoin) pass. A crash before the save loses both, so the player is paid once | No |
+| Spin-farming | Each new pet costs at least 50 tickets for at most 4 back. Caps do not move (175 a day ceiling) | No |
+| Robux buyer | The ladder pays the same 390 once. It is at most 7.9% of what the buyer spends. Milestone tickets are earned tickets (SKU `PetBook_<id>` is type Gameplay), so a restricted account can spin them. The meter has no Robux point source | No |
+| Veteran at ship | A player who owns 100 pets claims 390 tickets once (3.9 Epic spins). The L2 scenario covers a veteran with 52 pets. One time, no effect on caps | No |
+| Duplicates | A duplicate does not raise the count | No |
+
+## Findings, ranked
+
+| # | Rating | Finding |
+| --- | --- | --- |
+| 1 | Minor | **Early gap stays.** The first goal comes on day 15 (casual, quests and gift), 21 (play only), 24 (4 days a week) and 29 (slow, 4 days a week). That is 2 to 4 times the day 7 wall. The PO chose no pet 5 goal. Keep it, and read `PetBookMilestoneClaimed` data (the SKU `PetBook_m10` event gives the day) before you change it. If the median day of `PetBook_m10` is over 21, add pet 5 for 15 tickets (total 405, same bounds as before: 7.5% at pet 5). |
+| 2 | Minor | **The ready-to-claim time is not measured.** A ready goal never expires, which is good. The build did not add the `PetBookMilestoneReady` or `PetBookMilestoneClaimed` custom events. The SKU event shows the claim day only, not the ready day. Add a ready event if you want the time from ready to claim (card metric 2). |
+| 3 | Minor | **Near-goal copy sits beside a random draw.** The header shows "7 of 10" and the reward. A duplicate does not count. Keep it as a bar and a number. Do not add a "so close" animation on the claw or a link from the book to the shop. The build follows this: the words in `Config.PetBook.MilestoneWords` are "Claim", "Need more pets" and "Try again", the toast is "+N" and the book shows no balance or Robux item. |
+| 4 | Info | `docs/product/preferences/economy.md` still says fair-first targets are warnings. `ENFORCE_FAIR_FIRST` is true. The PO can fix the text. |
+
+## Ethics check (`player-motivation`, young audience)
+
+| Line | Pass or fail |
+| --- | --- |
+| No loss-framed pressure | **Pass.** No expiry, no timer, no streak. A ready goal waits for ever. The copy words in `MilestoneWords` hold no "behind", "limited", "only", "left" or "hurry" (spec AC13 passes). The refusal tag says "Need more pets", not "you are behind" |
+| No grinding to exhaustion | **Pass.** Four one-time goals. No daily source and no cap move. The play point cap of the meter (60 a day) is unchanged |
+| Purchases are separate from play | **Pass.** The book shows no balance and no buy item. The claim toast has no plus or shop link. The claw hall keeps its plus. Not seen in Studio: check the toast over the HUD balance in the rehearsal |
+| No pay-to-win | **Pass.** A buyer gets the same fixed amount, only sooner |
+| Paid random items | **Pass.** The goal is fixed, not random. Milestone tickets are earned tickets. Claw odds and `ArePaidRandomItemsRestricted` are unchanged. The meter has no Robux point source. A near-goal bar must not push a player to buy a spin |
+| Social pressure is positive | **Pass.** The claim is private: the result goes to the claimer only, with no announce and no list |
+| Works for a 9-year-old with no Robux | **Pass.** Pet 10 is day 15 to 29 for a free 20-minute player (day 8 to 15 on the Basic claw). Pet 25 is day 40 to 85 |
+| Variable rewards for cosmetic surprise only | **Pass.** The ladder is fixed. The meter is a published guarantee |
+
+Not verified here (needs Studio, outside my lane): the claim moment, the door "!" and the layout.
+
+## Assumptions this rests on
+
+| Assumption | Why it matters | Measure with |
+| --- | --- | --- |
+| A casual plays 20 minutes a day (and 4 days a week as a second case). A 10-minute day was not run for the ladder | Days scale with income: a 10-minute player reaches each goal at about twice the day | Playtime per day histogram, day 1 to 28 |
+| Which claw players use (Epic at 100, Basic at 50) | Moves every goal day by 1.8 to 2 times | `AnalyticsEvents.wheel(wheelId)` counts per player per week |
+| Play minutes and scores per game (`Economy.ASSUMPTIONS`) | The 43.5 and 64 a day income figures set every day above | Real tickets from play per player per day, median by day since join |
+| A player claims the day the goal is reached | A real player opens the book later, so the goal day is later and the share is a little lower | The economy event with the SKU `PetBook_<id>` (claim day). Add a ready event for the gap |
+| A target is always set on the meter, and the player picks a Legendary pet they do not own | If no target is set, the meter pays no pick and the pet 100 day moves back to the "ladder only" days (262 casual) | Share of players with a target set; time from "meter full" to a pick |
+| Pets come only from claws and the meter | A season claw or an event pet would raise the count | Count the pet source on each pet win |
+| No pet transfer exists | If trade or gift ships, re-run the farm check | n/a |
+
+## Verdict (post-build)
+
+**Pass.** The build matches the approved ladder (10/30, 25/60, 50/100, 100/200). Fair-first targets hold. The ladder returns at most 7.9% of the cheapest spend, with or without the pick meter. The 390 tickets add 1 to 4 claw spins in 100 days and fill 9.75% of one meter in the long run, at most 4 days sooner for the first pick. No farm route found (alts, pet loss, rejoin, veterans, Robux). Next step: Studio rehearsal for the toast and "!" copy, and read the `PetBook_m10` claim day after launch.
