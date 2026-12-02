@@ -103,3 +103,27 @@ Every criterion has a row. All L0, L1 and L2 rows pass in `scripts/check.sh`.
 | Meter prize analytics (finding 4) | not built | `docs/cards/fair-claws.md` | spec on the event fields |
 | Studio rows 2, 18, 19, 20 and UI AC1 to AC27 | need the engine | `docs/cards/fair-claws.md` | `studio-rehearsal`, `measure-ui.luau`, `ui-reviewer` |
 | Security and persistence skills not loaded | Skill tool not available in this run | `docs/cards/fair-claws.md` | `roblox-dev:roblox-reviewer` second opinion |
+
+## Re-review: fair-claws fix 20ae62d (re-review pass 1 of 2)
+Lane: Risk high · Risk: high · Trends brief: current (review again by 2026-12-31)
+
+**Verdict:** ready. No Blocker or Major is open.
+
+**Checks:** `scripts/check.sh --summary`: 274770 checks, 0 failed, 232 spec files. All checks passed.
+
+| Previous finding | Status | file:line |
+|---|---|---|
+| Code 1 (Major): `SetPityTarget` flood | fixed. `pickLimiter` (`Config.RemoteGuard.PityTarget`, 2 a second, burst 4) drops calls first. A refusal sends no push and at most one toast in `NoticeGapSeconds`. Only a real target change pushes. The L2 flood row (50 calls give 1 push) passes. | `src/server/WheelService.luau:187-218` |
+| Code 2 (Major): no cost line on 750x381 | fixed in code (PO ruling: short form, criterion 2 unchanged). `luckSticker` shows "About" over "10,000" on the cabinet art, or "This play" over "100%" when the next play fills the meter. The on-screen check needs Studio (`ui-reviewer`). | `src/client/WheelMenu.luau` (`luckSticker`, `mode == "short"` branch) |
+| Code 3 (Minor): odds list on the fill play | fixed. While `fills` is true, the list shows "The odds below apply from the next play." and the rarity rows dim (`DimOdds`). | `src/client/Menus.luau` (`OddsLater`, `oddsRows`) |
+| Code 4 (Minor): meter prize analytics | fixed. `WheelPrize` logs `"meter"`. The allowed values include it. The scenario and `analytics.spec` check it. | `src/server/WheelService.luau:56`, `src/server/AnalyticsEvents.luau` |
+| Roblox 1 (Medium): push and toast on every call | fixed (same change as code 1) | `src/server/WheelService.luau:187-218` |
+| Roblox 2 (Low): `lastPick` set on refused calls | fixed. `lastPick` updates only after an accepted pick. | `src/server/WheelService.luau:214` |
+| Roblox 3 (Low): meter before the charge | fixed. `addTickets` (returns a boolean) runs first. On false the spin lock clears and the play refuses with no meter change and no grant. An L2 row checks it. | `src/server/WheelService.luau:131-145` |
+| Roblox 4 (Low): duplicate pool filter | fixed. `Catalog.inPool` is the one filter for `Catalog.pool` and `PityRules.pickable`. A spec checks that pickable pets equal the pool's Legendary pets. | `src/shared/Catalog.luau` (`inPool`), `src/shared/PityRules.luau` |
+
+**New findings in the changed lines:** none.
+
+Note: a refused or same-pick call now gets no push. The picker tile recovers after `Config.Pity.UI.WaitSeconds` (3 s), as designed. Roblox finding 5 (Low, the picker connection stays open until the wait ends) was not in scope and stays open as an optional item.
+
+**Outstanding items:** Studio rows 2, 18, 19 and 20, and UI AC1 to AC27, which include the new sticker at 750x381. The post-build economy check also stays open.
