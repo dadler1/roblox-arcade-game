@@ -552,19 +552,23 @@
           "count": 6
         },
         "GameStation": {
-          "count": 64,
+          "count": 75,
           "groupBy": "GameType",
           "groups": {
             "BasketToss": 6,
+            "BottleSplash": 2,
             "BrickBuddies": 10,
             "Checkers": 3,
             "FourInRow": 3,
             "Mancala": 3,
+            "MoleMallet": 3,
             "MountainRacers": 2,
             "RunEscape": 13,
             "SnackDrop": 9,
+            "SnackTray": 3,
             "Snake": 10,
-            "SpellVolley": 5
+            "SpellVolley": 5,
+            "TowerStack": 3
           }
         },
         "MogChallengePad": {

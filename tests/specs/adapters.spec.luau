@@ -41,7 +41,17 @@ return function(t)
 		end
 		local tag = entry.tags[Config.Venue.StationTag]
 		t.check("the station tag is listed", tag ~= nil)
-		t.equal("the station count is the layout's", tag.count, #layout.stations)
+		-- R-0073: the venue puts a cabinet in each reserved slot of these games (a slot of ShuffleSlide holds the Snack Tray table).
+		local builtReserved = { MoleMallet = "MoleMallet", BottleSplash = "BottleSplash", TowerStack = "TowerStack", ShuffleSlide = "SnackTray" }
+		local built = 0
+		for _, slot in layout.reserved or {} do
+			local built_type = builtReserved[slot.gameType]
+			if built_type and layout.version >= 3 then
+				groups[built_type] = (groups[built_type] or 0) + 1
+				built += 1
+			end
+		end
+		t.equal("the station count is the layout's stations plus the built reserved slots", tag.count, #layout.stations + built)
 		t.equal("grouped by game type", tag.groupBy, "GameType")
 		t.deepEqual("stations per game type are the layout's", tag.groups, groups)
 		for gameType in tag.groups do
@@ -185,8 +195,8 @@ return function(t)
 		t.equal("...capped at 2", byId.westannex_lights.max, 2)
 		t.equal("the 28 reserved pads' lit insets have their own row", byId.padinsets_parts.path, "Arcade/PadInsets")
 		t.equal("...capped at 30", byId.padinsets_parts.max, 30)
-		t.equal("Arcade lights (R-0063: 6 in the Party Room, 6 in the Video Alley)", byId.arcade_lights.max, 29)
-		t.equal("SurfaceGuis venue-wide", byId.venue_guis.max, 114)
+		t.equal("Arcade lights (R-0063: 12 in two rooms; R-0073: 11 co-op cabinets)", byId.arcade_lights.max, 40)
+		t.equal("SurfaceGuis venue-wide (R-0073 cabinets)", byId.venue_guis.max, 125)
 		t.equal("venue parts (R-0063 raised it for the board pieces and props)", byId.venue_parts.max, 5908)
 		t.equal("arena parts", byId.arena_parts.max, 500)
 		t.equal("arena lights", byId.arena_lights.max, 12)

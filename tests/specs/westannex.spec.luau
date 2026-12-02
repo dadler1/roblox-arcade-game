@@ -434,7 +434,7 @@ return function(t)
 		local tags = entry.tags
 		t.equal("six cars are tagged", tags.BumperCar and tags.BumperCar.count, 6)
 		t.equal("six bays are tagged", tags.BumperBay and tags.BumperBay.count, 6)
-		t.equal("the rink is no GameStation", tags.GameStation.count, 64)
+		t.equal("the rink is no GameStation (64 annex-layout stations plus the 11 R-0073 cabinets)", tags.GameStation.count, 75)
 		-- the old layout's entry has no such mark (its Back Hall is open)
 		local _, shut2 = Rehearsal.splitTargets(json.layouts["2"].extraWalkTargets)
 		t.equal("layout 2 expects nothing shut", #shut2, 0)
