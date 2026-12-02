@@ -6,7 +6,7 @@ Tickets, payouts, wheels, prices, daily rewards and Robux. Read at PO session st
 
 - **Everything that changes tickets goes through `DataService.addTickets`;** payout math lives in `PayoutRules` and `TicketService`; every tunable number lives in `Config`. The server is the authority; clients send inputs only.
 - **Risk high** (Opus on the code review plus `roblox-dev:roblox-reviewer`, and a re-review): `DataService`, `ShopService`, `ProcessReceipt`, `ProfileSchema`, remotes, payout paths, Robux products.
-- **`economy-analyst` runs before and after** any change to payouts, daily caps, diminishing returns, boosts, wheel costs and odds, refunds, snack prices and products; the simulator report lands in `docs/reviews/<slug>-economy.md`. Fair-first targets are warnings until the rebalance card lands (`ENFORCE_FAIR_FIRST`).
+- **`economy-analyst` runs before and after** any change to payouts, daily caps, diminishing returns, boosts, wheel costs and odds, refunds, snack prices and products; the simulator report lands in `docs/reviews/<slug>-economy.md`. Fair-first targets fail the economy spec (`ENFORCE_FAIR_FIRST = true` since the B1a rebalance, `tests/specs/economy.spec.luau`).
 - **Wheels show what can be won:** real prizes, rarities and odds visible; paid random items follow Roblox's rules (odds disclosure) and the ethics check for a young audience. Read `docs/review-policy-odds.md`.
 - **A plus button sits wherever the ticket balance shows,** so the path of least resistance is buying more tickets; the balance readout never overlaps it and shows five to seven digits (123K).
 - **No pay-to-win pressure;** rewards motivate through goals and variety (`player-motivation`), not guilt, streak loss or fake urgency.
