@@ -4,7 +4,7 @@ The hand-over between PO sessions. The PO updates it at every dispatch, close-ou
 
 ## State
 
-- Ledger: 84 requirements. 12 `verified`, 60 `built`, 10 `ticketed`, 2 `clarified` (R-0025, R-0053, stale). Run `python scripts/ledger.py summary`.
+- Ledger: 84 requirements. 12 `verified`, 60 `built`, 10 `ticketed`, 2 `clarified` (R-0025 parked, R-0053 next wave). Run `python scripts/ledger.py summary`.
 - A PO session is always top level (Daniel, 2026-11-25).
 - Publishing and pushing stay Daniel's. Daniel published the place (public) on 2026-12-02 before the audit wave. `main` is 38 commits ahead of `origin/main`.
 
@@ -32,7 +32,7 @@ The hand-over between PO sessions. The PO updates it at every dispatch, close-ou
 
 ## Open decisions (ask Daniel in chat)
 
-- R-0025 aura battle UI criteria and R-0053 stay `clarified` (stale). Ask: ticket, park or drop.
+- None open. Daniel 2026-12-02: R-0025 stays parked behind R-0043 (the sweep still flags it). R-0053 moves to the claw prize reveal: rewrite its criteria and ticket it in the next wave.
 
 ## Standing answers from Daniel
 
