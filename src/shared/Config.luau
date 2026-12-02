@@ -710,9 +710,25 @@ Config.Payouts.ArcadePool = {
 -- +5 for a win, a podium place or a personal best, halved from the 6th match against the same opponent in 24 h, and a daily
 -- ceiling (DailyXpFull, then DailyXpFactor of the rest, never 0) so a script cannot reach level 50 in two days.
 -- Level n costs min(LevelBase + LevelStep * (n - 1), LevelMaxCost) XP (level 3 = 450 XP in all, level 50 = 27,250). The Aura
--- track is the aura title ladder read through MasteryAura; it is not stored here. Fizz Float joins Tracks when it ships.
+-- track is the aura title ladder read through MasteryAura; it is not stored here.
 Config.Mastery = {
-	Tracks = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "MountainRacers", "Checkers", "Mancala", "FourInRow", "SpellVolley", "BrickBuddies" },
+	Tracks = {
+		"Snake",
+		"SnackDrop",
+		"BasketToss",
+		"RunEscape",
+		"MountainRacers",
+		"Checkers",
+		"Mancala",
+		"FourInRow",
+		"SpellVolley",
+		"BrickBuddies",
+		"FizzFloat",
+		"MoleMallet",
+		"BottleSplash",
+		"SnackTray",
+		"TowerStack",
+	},
 	XpPerMinute = 10,
 	MaxCountedSeconds = 600,
 	BonusXp = 5,
@@ -729,14 +745,24 @@ Config.Mastery = {
 	MaxXp = 100000000, -- a saved track above this is a damaged save
 	MaxTitleId = 40, -- longest title id a client may send or a save may hold
 	MaxTrackIdLength = 24,
-	MaxSavedTracks = 24, -- tracks kept from a save, known or not: a newer build's track (Fizz Float) survives an older server
+	MaxSavedTracks = 24, -- tracks kept from a save, known or not: a newer build's track survives an older server
 }
 
 -- The cabinet high-score boards (server/BoardService, client/Boards). Scores
 -- are celebration only: they pay no tickets.
 Config.BestScores = {
-	Games = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "FizzFloat" },
-	Units = { Snake = "fruit", SnackDrop = "points", BasketToss = "points", RunEscape = "points", FizzFloat = "points" },
+	Games = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "FizzFloat", "MoleMallet", "BottleSplash", "SnackTray", "TowerStack" },
+	Units = {
+		Snake = "fruit",
+		SnackDrop = "points",
+		BasketToss = "points",
+		RunEscape = "points",
+		FizzFloat = "points",
+		MoleMallet = "points",
+		BottleSplash = "waves",
+		SnackTray = "trays",
+		TowerStack = "floors",
+	},
 	TopCount = 10, -- rows kept and sent for each board
 	BoardRows = 5, -- rows drawn on a cabinet board: big enough to read from where players stand
 	RotateSeconds = 8, -- an untouched board flips between Today and All-time this often
@@ -2549,7 +2575,20 @@ Config.Quests = {
 	Starter = { "playTwoGames", "scoreSnake", "finishMog" }, -- the first set, one per slot
 	StarterHeadStart = { playTwoGames = 1 }, -- progress a starter goal begins with
 	StarterNoDuels = "playWithPlayer", -- replaces finishMog for a player with Duels off
-	Arcade = { "Snake", "SnackDrop", "BasketToss", "RunEscape", "BrickBuddies", "MountainRacers", "SpellVolley", "FizzFloat" },
+	Arcade = {
+		"Snake",
+		"SnackDrop",
+		"BasketToss",
+		"RunEscape",
+		"BrickBuddies",
+		"MountainRacers",
+		"SpellVolley",
+		"FizzFloat",
+		"MoleMallet",
+		"BottleSplash",
+		"SnackTray",
+		"TowerStack",
+	},
 	BoardGames = { "Checkers", "Mancala", "FourInRow" },
 	-- id, slot pool, kind, target, game (score goals), line shown to players (at most 4 words,
 	-- a game name counts as one), icon (src/client/Icons), needsDuels (never dealt with Duels off)

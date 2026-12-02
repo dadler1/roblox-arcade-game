@@ -3,7 +3,18 @@
 
 return function(t)
 	local BestScores = t.load("src/shared/BestScores.luau")
+	local Config = t.load("src/shared/Config.luau")
 	local DAY = 24 * 60 * 60
+
+	-- R-0077 c3: the five newer games have a board entry and a unit, and a finish is a personal best.
+	for _, id in { "FizzFloat", "MoleMallet", "BottleSplash", "SnackTray", "TowerStack" } do
+		t.check(id .. " is in BestScores.Games", table.find(Config.BestScores.Games, id) ~= nil)
+		t.check(id .. " has a unit", type(Config.BestScores.Units[id]) == "string")
+		t.check(id .. " first score is a best", BestScores.isPersonalBest(nil, 3))
+	end
+	for _, id in Config.BestScores.Games do
+		t.check(id .. " board has a unit", type(Config.BestScores.Units[id]) == "string")
+	end
 	local now = 10 * DAY + 100
 
 	t.check("a first score is a best", BestScores.isPersonalBest(nil, 12))

@@ -8,6 +8,7 @@ return function(t)
 	local Rules = t.load("src/shared/MasteryRules.luau")
 	local Aura = t.load("src/shared/MasteryAura.luau")
 	local AuraTitles = t.load("src/shared/AuraTitles.luau")
+	local Registry = t.load("src/shared/GameRegistry.luau")
 	local M = Config.Mastery
 	local DAY = 20000
 
@@ -76,7 +77,20 @@ return function(t)
 		t.equal("a tiny finish halved is still 1", Rules.grant(s, DAY, "Snake", { outcome = "done", seconds = 15 }, 9).gained, 1)
 		t.equal("a finish that does not count changes nothing", Rules.grant(s, DAY, "Snake", { outcome = "forfeit", seconds = 300 }).gained, 0)
 		t.check("an unknown track grants nothing", Rules.grant(s, DAY, "NoSuchGame", { outcome = "done", seconds = 300 }) == nil)
-		t.check("Fizz Float is not a track until it ships", not Rules.IsTrack.FizzFloat)
+		-- R-0077 c1: the five newer games give Mastery XP (10 XP for a 60 s finish).
+		for _, id in { "FizzFloat", "MoleMallet", "BottleSplash", "SnackTray", "TowerStack" } do
+			t.check(id .. " is a track", Rules.IsTrack[id] == true)
+			local fresh = Rules.new()
+			local got = Rules.grant(fresh, DAY, id, { outcome = "done", seconds = 60 })
+			t.equal(id .. " gives 10 XP for a 60 s finish", got and got.gained, 10)
+		end
+		-- R-0077 c1: every game in GameRegistry has a track, so a new game cannot be missed. A game with no track goes in noTrack
+		-- with a comment saying why. Today none is exempt.
+		local noTrack: { [string]: boolean } = {}
+		for _, row in Registry.games do
+			t.check(row.id .. " has a mastery track", noTrack[row.id] == true or Rules.IsTrack[row.id] == true)
+		end
+		t.check("tracks stay under the save limit", #Config.Mastery.Tracks <= Config.Mastery.MaxSavedTracks)
 	end
 	do
 		-- Badges, titles and trails fire once, on the finish that reaches them.
@@ -96,10 +110,10 @@ return function(t)
 	end
 	do
 		local s = Rules.new()
-		for i, id in Config.Mastery.Tracks do
-			s.xp[id] = Rules.cumulative(2) -- level 2 in each of 10 games = 20 total
+		for i = 1, 10 do -- the first 10 tracks only, so a new track does not move the totals below
+			s.xp[Config.Mastery.Tracks[i]] = Rules.cumulative(2) -- level 2 in each of 10 games = 20 total
 		end
-		t.equal("total levels add up across games", Rules.totalLevels(s), 2 * #Config.Mastery.Tracks)
+		t.equal("total levels add up across games", Rules.totalLevels(s), 20)
 		s.xp.Snake = Rules.cumulative(7) - 1 -- total 25 - 2 + 6 = 24
 		t.equal("one short of the first trail", Rules.totalLevels(s), 24)
 		local g = Rules.grant(s, DAY, "Snake", { outcome = "done", seconds = 600 })

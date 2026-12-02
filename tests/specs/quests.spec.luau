@@ -225,6 +225,11 @@ return function(t)
 		end
 		t.equal("arcade plays count each play", playAfter("playArcade", { match("Snake", "done"), match("Snake", "done") }), 2)
 		t.equal("a board game is not an arcade play", playAfter("playArcade", { match("Checkers", "win") }), 0)
+		-- R-0077 c2: the five newer games count as arcade plays.
+		for _, id in { "FizzFloat", "MoleMallet", "BottleSplash", "SnackTray", "TowerStack" } do
+			t.check(id .. " is in Quests.Arcade", table.find(Config.Quests.Arcade, id) ~= nil)
+			t.equal(id .. " counts as an arcade play", playAfter("playArcade", { match(id, "done") }), 1)
+		end
 		t.equal("distinct games count each game once", playAfter("playTwoGames", { match("Snake", "done"), match("Snake", "done") }), 1)
 		t.equal("two games make two", playAfter("playTwoGames", { match("Snake", "done"), match("Checkers", "win") }), 2)
 	end
