@@ -31,8 +31,8 @@ Lessons: I grepped `docs/quality-lessons.md` for mastery, quest, co-op and bot. 
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-12-02: audit proposal approved; decisions in "Decisions 2026-12-02" |
-| Built (commit hash) | [ ] |
-| Code review (docs/reviews/new-games-mastery-quests-code.md) | [ ] |
+| Built (commit hash) | [x] 8f964b9, fix e802fec |
+| Code review (docs/reviews/new-games-mastery-quests-code.md) | [x] fixes in, PO checked |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | n/a |
 | Economy checked, if Economy lane | n/a |
@@ -53,7 +53,7 @@ Verify before building (docs go stale): finding 3 says Quests.Arcade lacks four 
 - [ ] [spec] (R-0077 c1) `Config.Mastery.Tracks` holds Fizz Float, Mole Mallet, Bottle Splash, Snack Tray Tilt and Tower Stack, and `MasteryRules.grant` returns XP (not nil) for a finish in each.
 - [ ] [spec] (R-0077 c1) Every game in `GameRegistry` has a mastery track, so the next game cannot be missed. A game that must not have a track goes in an explicit, commented exemption list in the spec.
 - [ ] [spec] (R-0077 c2) The five games count for the daily "Play 2 arcade games" quest (`Config.Quests.Arcade`).
-- [ ] [spec] (R-0077 c3) Each of the five games has an entry in `Config.BestScores.Games` and `Units`, and a finish records a personal best. A co-op game uses a pair id, never a public name search.
+- [ ] [spec] (R-0077 c3) Each of the five games has an entry in `Config.BestScores.Games` and `Units`, and a finish records a personal best. A co-op game records the pair score for each player (PO 2026-12-02: a pair id board is out of scope, Backlog card).
 - [ ] [spec] No payout amount, cap, share or quest reward amount changes. The tracks count stays under `MaxSavedTracks`.
 
 ## Test plan
@@ -62,7 +62,7 @@ Verify before building (docs go stale): finding 3 says Quests.Arcade lacks four 
 | c1: five games give Mastery XP | L1 | `lune run tests/run mastery` (new cases for the five ids) | test output in the builder's hand-off | todo |
 | c1: every `GameRegistry` game has a track | L1 | `lune run tests/run mastery` (new case that loops `GameRegistry`) | test output | todo |
 | c2: five games count for the arcade quest | L1 | `lune run tests/run quests` (new cases) | test output | todo |
-| c3: five games keep a personal best | L1 | `lune run tests/run bestscores` (new cases, including a pair id for a co-op game) | test output | todo |
+| c3: five games keep a personal best | L1 | `lune run tests/run bestscores` (new cases; a player who leaves a co-op run gets no row and no best) | test output | todo |
 | No payout or reward amount changes | L1 | `lune run tests/run economy` plus a diff check of `Config.Payouts` and `Config.Quests` amounts | test output, `git diff` of Config | todo |
 | Whole suite and type check | L0 | `scripts/check.sh` (runs in the commit hook) | commit hook output | todo |
 

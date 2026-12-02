@@ -2467,7 +2467,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P2 New games in quests\"",
       "lane": "game-design",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Fizz Float, Mole Mallet, Bottle Splash, Snack Tray Tilt and Tower Stack give Mastery XP",
@@ -2491,7 +2491,7 @@
         "docs/reviews/audit-2026-12-02-economy.md"
       ],
       "evidence": [],
-      "notes": "Audit proposal P2, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets."
+      "notes": "Audit proposal P2, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets. 2026-12-02 PO 10: Built 8f964b9 + fix e802fec (new-games-mastery-quests). Review docs/reviews/new-games-mastery-quests-code.md. Pair-id board out of scope (PO). Not verified: Mastery rail with 17 entries at 750x381 in Studio."
     },
     {
       "id": "R-0078",
@@ -2524,7 +2524,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P4 Readable text\"",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Pet Book card text and long pet names are not cut at 750x381",
@@ -2551,7 +2551,7 @@
         "docs/reviews/audit-2026-12-02-ui.md"
       ],
       "evidence": [],
-      "notes": "Audit proposal P4, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets."
+      "notes": "Audit proposal P4, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets. 2026-12-02 PO 10: Built 73553dc + fix 8fa2847 (readable-text). Reviews docs/reviews/readable-text-code.md, -ui.md; fixes checked by PO 10. Not verified: ui-reviewer Part 2 in Studio, Results overlap at 401x778."
     },
     {
       "id": "R-0080",

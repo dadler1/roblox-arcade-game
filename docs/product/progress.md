@@ -34,6 +34,8 @@ PO 10 session `local_a12db816-8efc-4bb6-b437-4d7bc99749f1` (top level). Daniel c
 - Order: `tiny-sim-147-pets` (tiny fix), then P1 `first-claw-sooner`, P4 `readable-text`, P2 `new-games-mastery-quests`, P3 `coop-bot-at-once`, then P5 `sound-pack` (Daniel approves ids), P6 `hit-feel-haptics`, P9 `settings-panel`, P8 `play-with-friends`, then P7 `fair-claws` and P10 `pet-book-milestones` (Opus review).
 - Basket Toss and Tower Stack pay: `MatchScore` already logs the score. Daniel reads the live median before any payout change (Needs Human card at close-out).
 - Dev Pulse card 373 (R4 prize counter, low priority) is still open.
+- Built: `tiny-sim-147-pets` b75973c; P4 `readable-text` R-0079 (73553dc, 8fa2847); P2 `new-games-mastery-quests` R-0077 (8f964b9, e802fec). Daniel 2026-12-02: StartingTickets 40, sound candidate A then he listens, pity picked meter 4,000, Robux tickets fill it.
+- Next: P1, P3, P5, P6, P9, P8, P7, P10, then close-out. Hand-over: side-session-notes `local_77be546f-…/po10-state.md`.
 
 ## Audit wave (PO 9, Daniel 2026-12-02)
 

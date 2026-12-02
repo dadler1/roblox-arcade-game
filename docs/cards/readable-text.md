@@ -38,8 +38,8 @@ Lessons rows (`docs/quality-lessons.md`), by date and quote:
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-12-02: audit proposal approved; decisions in "Decisions 2026-12-02" |
-| Built (commit hash) | [ ] |
-| Code review (docs/reviews/readable-text-code.md) | [ ] |
+| Built (commit hash) | [x] 73553dc, fix 8fa2847 |
+| Code review (docs/reviews/readable-text-code.md) | [x] fixes in, PO checked |
 | Fixes re-reviewed | [ ] |
 | UI checked, if UI lane | [ ] |
 | Economy checked, if Economy lane (not applicable) | [x] |
