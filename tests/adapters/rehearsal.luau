@@ -2402,7 +2402,7 @@ P.living = {
 			else
 				ctx.check("ambience_active", false, "no CeilingDrift tag or no Memphis bar near the plaza on the client")
 			end
-			-- the sound beds: one manager, a few Sounds in one SoundGroup, every id loads, nothing loud, a doorway blends two
+			-- the sound beds: one manager, a few Sounds in the Mix SoundGroups, every id loads, nothing loud, a doorway blends two
 			local homeFolder = game:GetService("SoundService"):FindFirstChild("VenueBeds")
 			if spawnAt then
 				cam.CFrame = CFrame.new(spawnAt.Position + Vector3.new(0, 4, 0))
@@ -2412,6 +2412,9 @@ P.living = {
 				-- a doorway: just inside the lobby at the Arcade gate (z 130), where the mall and the arcade blend
 				cam.CFrame = CFrame.new(Vector3.new(spawnAt.Position.X, spawnAt.Position.Y + 4, 134))
 				task.wait(6)
+				-- R-0080: the beds play through a SoundGroup of client/Sfx (SoundService.Mix: Ambience, or Music for a music bed), not through
+				-- a group of their own inside VenueBeds; `groups` counts the beds routed to one of those.
+				local mixFolder = game:GetService("SoundService"):FindFirstChild("Mix")
 				local sounds, groups, names, loaded, loud = 0, 0, {}, 0, 0
 				for _, d in if homeFolder then homeFolder:GetDescendants() else {} do
 					if d:IsA("Sound") then
@@ -2419,14 +2422,15 @@ P.living = {
 						table.insert(names, ("%s=%.3f%s"):format(d.Name, d.Volume, if d.IsLoaded then "" else "(loading)"))
 						loaded += if d.IsLoaded and d.TimeLength > 5 then 1 else 0
 						loud += if d.Volume > 0.1 then 1 else 0
-					elseif d:IsA("SoundGroup") then
-						groups += 1
+						if d.SoundGroup ~= nil and mixFolder ~= nil and d.SoundGroup.Parent == mixFolder then
+							groups += 1
+						end
 					end
 				end
 				ctx.check(
 					"audio_beds",
-					lobbyUp and sounds >= 2 and sounds <= Cfg.VenueAudio.MaxBeds and groups == 1 and loaded == sounds and loud == 0,
-					("at the spawn the mall bed plays %s; at the arcade gate %d beds (budget %d) in %d SoundGroup, %d of %d loaded with a length over 5 s, none louder than 0.1: %s"):format(
+					lobbyUp and sounds >= 2 and sounds <= Cfg.VenueAudio.MaxBeds and groups == sounds and loaded == sounds and loud == 0,
+					("at the spawn the mall bed plays %s; at the arcade gate %d beds (budget %d), %d in the Mix SoundGroups, %d of %d loaded with a length over 5 s, none louder than 0.1: %s"):format(
 						tostring(lobbyUp),
 						sounds,
 						Cfg.VenueAudio.MaxBeds,
