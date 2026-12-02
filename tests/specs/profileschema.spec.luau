@@ -617,4 +617,38 @@ return function(t)
 		clean(raw)
 		t.equal("pity: the stored table is not changed", raw.points, -3)
 	end
+
+	-- Pet Book milestones (card pet-book-milestones, AC10): a new field with a default, no VERSION bump; reconcile, sanitize, round trip.
+	do
+		t.equal("petBookClaimed: VERSION stays 2", ProfileSchema.VERSION, 2)
+		t.deepEqual("petBookClaimed: a new profile has none", ProfileSchema.new().petBookClaimed, {})
+		t.deepEqual("petBookClaimed: a new player has none", ProfileSchema.newPlayer(20).petBookClaimed, {})
+		t.deepEqual("petBookClaimed: an old save gets {}", ProfileSchema.reconcile({ tickets = 5 }).petBookClaimed, {})
+		t.deepEqual("petBookClaimed: a value that is not a table gets {}", ProfileSchema.reconcile({ petBookClaimed = "m10" }).petBookClaimed, {})
+		local raw = { m10 = true, m25 = false, m50 = "yes", [7] = true, gone = true, [string.rep("x", 17)] = true }
+		local clean = ProfileSchema.reconcile({ petBookClaimed = raw }).petBookClaimed
+		t.deepEqual("petBookClaimed: only string ids set to true stay, unknown ids too", clean, { m10 = true, gone = true })
+		t.equal("petBookClaimed: the stored table is not changed", raw.m25, false)
+		local many = {}
+		for i = 1, 40 do
+			many["g" .. i] = true
+		end
+		local count = 0
+		for _ in ProfileSchema.reconcile({ petBookClaimed = many }).petBookClaimed do
+			count += 1
+		end
+		t.equal("petBookClaimed: at most 16 flags are kept", count, 16)
+		local p = ProfileSchema.newPlayer(10)
+		p.petBookClaimed = { m10 = true, m25 = true }
+		local stored = ProfileSchema.serialize(p, nil, {})
+		local data, status = ProfileSchema.migrate(stored)
+		t.equal("petBookClaimed: a current save migrates as current", status, "current")
+		t.deepEqual("petBookClaimed: serialize then reconcile keeps the flags", ProfileSchema.reconcile(data).petBookClaimed, { m10 = true, m25 = true })
+		t.check("petBookClaimed: it is not an extra field", ProfileSchema.extras(stored).petBookClaimed == nil)
+		local migrated = ProfileSchema.migrate({ tickets = 3, petBookClaimed = { m10 = true } })
+		t.deepEqual("petBookClaimed: a v1 save keeps its flags through migrate", ProfileSchema.reconcile(migrated).petBookClaimed, { m10 = true })
+		-- an older server (without this field) keeps it as an extra and writes it back unchanged
+		local oldKnown = ProfileSchema.new()
+		t.check("petBookClaimed: the field is known to this build", (oldKnown :: any).petBookClaimed ~= nil)
+	end
 end

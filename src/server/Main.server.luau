@@ -24,6 +24,7 @@ local AuraService = require(script.Parent.AuraService)
 local MasteryService = require(script.Parent.MasteryService)
 local QuestService = require(script.Parent.QuestService)
 local GiftService = require(script.Parent.GiftService)
+local PetMilestoneService = require(script.Parent.PetMilestoneService)
 local PerkService = require(script.Parent.PerkService)
 local SettingsService = require(script.Parent.SettingsService)
 local WheelShowcaseService = require(script.Parent.WheelShowcaseService)
@@ -55,6 +56,7 @@ TournamentService.start()
 QuestService.start()
 MasteryService.start() -- Mastery levels from counted finishes (prestige only; no tickets, no aura)
 GiftService.start()
+PetMilestoneService.start() -- the Pet Book goals' PetMilestoneClaim remote (R-0084): one-time tickets by pets owned
 PerkService.start()
 SettingsService.start() -- the settings panel's SaveSettings remote (R-0083): writes profile.settings only
 WheelShowcaseService.start() -- the prize pedestals beside the Prize Hall wheel

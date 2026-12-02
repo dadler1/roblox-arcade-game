@@ -48,7 +48,7 @@ Lessons (`docs/quality-lessons.md`):
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-12-02: audit proposal approved; decisions in "Decisions 2026-12-02" |
 | Mockup PNGs rendered from `docs/ui/pet-book-milestones.html` (the ui-designer had no browser) | [ ] |
-| Built (commit hash) | [ ] |
+| Built (commit hash) | [ ] build notes: `docs/reviews/pet-book-milestones-build.md` (the PO sets the hash) |
 | Code review (docs/reviews/pet-book-milestones-code.md), `code-reviewer` on Opus plus `roblox-dev:roblox-reviewer` | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (docs/reviews/pet-book-milestones-ui.md) | [ ] |
@@ -108,30 +108,30 @@ Tags: [spec] game-designer, [ui] UI brief, [economy] economy report. The R-0084 
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| AC1 ladder valid, below total | L1 | `lune run tests/run petmilestones` | `scripts/check.sh` output | todo |
-| AC2 next and progress | L1 | `lune run tests/run petmilestones` | check output | todo |
-| AC3 claimable, retired excluded | L1 | `lune run tests/run petmilestones` | check output | todo |
-| AC4 one addTickets call, amount, SKU | L2 | `lune run tests/run --layer L2 petmilestones` (`tests/scenarios/petmilestones.scenario.luau`) | check output | todo |
-| AC5 second claim refused | L2 | same scenario | check output | todo |
-| AC6 short, bad id, cannot save, rate limit | L2 | same scenario | check output | todo |
-| AC7 double claim in one frame pays once | L2 | same scenario | check output | todo |
-| AC8 rejoin then claim refused (receipt and data test) | L2 | same scenario (fake store join and leave, as `data.scenario`) | check output | todo |
-| AC9 pay failure rolls back | L1 | `lune run tests/run petmilestones` (claim with a failing pay) | check output | todo |
-| AC10 schema default, reconcile, sanitize, round trip, no VERSION step | L1 | `lune run tests/run profileschema` | check output | todo |
-| AC11 retired pet keeps claim | L1 | `lune run tests/run petmilestones` | check output | todo |
-| AC12 Pets door mark | L1 | `lune run tests/run cornermarks` | check output | todo |
-| AC13 no pressure words, text in Config | L1 | `lune run tests/run petmilestones` | check output | todo |
+| AC1 ladder valid, below total | L1 | `lune run tests/run petmilestones` | `scripts/check.sh` output | done 2026-12-02 (build) |
+| AC2 next and progress | L1 | `lune run tests/run petmilestones` | check output | done 2026-12-02 (build) |
+| AC3 claimable, retired excluded | L1 | `lune run tests/run petmilestones` | check output | done 2026-12-02 (build) |
+| AC4 one addTickets call, amount, SKU | L2 | `lune run tests/run --layer L2 petmilestones` (`tests/scenarios/petmilestones.scenario.luau`) | check output | done 2026-12-02 (build) |
+| AC5 second claim refused | L2 | same scenario | check output | done 2026-12-02 (build) |
+| AC6 short, bad id, cannot save, rate limit | L2 | same scenario | check output | done 2026-12-02 (build) |
+| AC7 double claim in one frame pays once | L2 | same scenario | check output | done 2026-12-02 (build) |
+| AC8 rejoin then claim refused (receipt and data test) | L2 | same scenario (fake store join and leave, as `data.scenario`) | check output | done 2026-12-02 (build) |
+| AC9 pay failure rolls back | L1 | `lune run tests/run petmilestones` (claim with a failing pay) | check output | done 2026-12-02 (build) |
+| AC10 schema default, reconcile, sanitize, round trip, no VERSION step | L1 | `lune run tests/run profileschema` | check output | done 2026-12-02 (build) |
+| AC11 retired pet keeps claim | L1 | `lune run tests/run petmilestones` | check output | done 2026-12-02 (build) |
+| AC12 Pets door mark | L1 | `lune run tests/run cornermarks` | check output | done 2026-12-02 (build) |
+| AC13 no pressure words, text in Config | L1 | `lune run tests/run petmilestones` | check output | done 2026-12-02 (build) |
 | AC14 header and rows fit on three devices | L4 | `scripts/studio/measure-ui.luau` on the Pet Book | `reports/<date>-pet-book-milestones/measure.json` | todo |
 | AC15 claim end to end | L4 | dev command `petmilestone` (own N pets, claim) and capture | `reports/<date>-pet-book-milestones/claim.png` | todo |
-| UI1, UI2, UI4, UI5 layout numbers | L1 + L4 | layout spec on `StyleMenuLayout` (`lune run tests/run stylemenulayout`), then `measure-ui.luau` at 750x381, 401x778, 1032x1375 | `reports/<date>-pet-book-milestones/measure.json` | todo |
+| UI1, UI2, UI4, UI5 layout numbers | L1 + L4 | layout spec on `StyleMenuLayout` (`lune run tests/run stylemenulayout`), then `measure-ui.luau` at 750x381, 401x778, 1032x1375 | `reports/<date>-pet-book-milestones/measure.json` | L1 done 2026-12-02 (build); Studio part todo |
 | UI3, UI8, UI14 centres, targets, overlaps | L4 | `measure-ui.luau` (centres, 44 px targets, overlap audit) | `reports/<date>-pet-book-milestones/measure.json` | todo |
-| UI6, UI7 meter and stub states | L1 + L4 | `lune run tests/run petmilestones` (view-model cases) and capture of each state | `reports/<date>-pet-book-milestones/` | todo |
-| UI9, UI10 copy and contrast | L1 | `lune run tests/run petmilestones` (words), contrast check from the brief | check output | todo |
+| UI6, UI7 meter and stub states | L1 + L4 | `lune run tests/run petmilestones` (view-model cases) and capture of each state | `reports/<date>-pet-book-milestones/` | L1 done 2026-12-02 (build); Studio part todo |
+| UI9, UI10 copy and contrast | L1 | `lune run tests/run petmilestones` (words), contrast check from the brief | check output | UI9 words done 2026-12-02 (build); UI10 contrast todo |
 | UI11, UI12 motion and reduced motion | L4 | Studio capture of the claim moment, reduced-motion on and off | `reports/<date>-pet-book-milestones/claim-*.png` | todo |
-| UI13 door badge | L1 + L4 | `lune run tests/run cornermarks`; capture on `hud-land`, `hud-port`, `hud-tab` | `reports/<date>-pet-book-milestones/` | todo |
+| UI13 door badge | L1 + L4 | `lune run tests/run cornermarks`; capture on `hud-land`, `hud-port`, `hud-tab` | `reports/<date>-pet-book-milestones/` | L1 done 2026-12-02 (build); Studio part todo |
 | UI15 all states on 3 devices | L4 | contact sheet of every state on three devices | `reports/<date>-pet-book-milestones/contact.png` | todo |
 | UI16 build matches mockup | L4 | `ui-reviewer` compare images | `docs/reviews/pet-book-milestones-ui.md` | todo |
-| E1 to E4 economy | Economy | `lune run tests/run economy` with the new lines; `economy-analyst` re-run after the build | `docs/reviews/pet-book-milestones-economy.md` | todo |
+| E1 to E4 economy | Economy | `lune run tests/run economy` with the new lines; `economy-analyst` re-run after the build | `docs/reviews/pet-book-milestones-economy.md` | spec lines done 2026-12-02 (build); economy-analyst re-run todo |
 | Risk high: code, data safety, remote | Review | `code-reviewer` on Opus, `roblox-dev:roblox-reviewer`, re-run of L2 and the data tests after fixes, re-review of the fix diff | `docs/reviews/pet-book-milestones-code.md` | todo |
 
 ## Verdict

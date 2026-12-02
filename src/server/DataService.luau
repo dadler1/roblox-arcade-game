@@ -175,6 +175,7 @@ function DataService.push(player: Player)
 		guide = guideStage(s, player), -- the first-session hint's stage: "cabinet", "arena", "claw" or nil
 		settings = p.settings, -- the settings panel (R-0083); the client applies it from the first push
 		pity = PityRules.view(p.pity), -- the pick meter (fair-claws): target, points, size and today's game points
+		petBookClaimed = p.petBookClaimed, -- the Pet Book goals claimed (R-0084): the rack and the Pets door "!" read it
 	})
 end
 

@@ -1662,6 +1662,7 @@ Config.RemoteGuard = {
 	EquipAnalytics = { PerSecond = 0.1, Burst = 3 }, -- the equip events a player can log: 3 at once, then one every 10 s (the custom-event budget is shared)
 	MaxPayloadValues = 1200, -- a MatchInput or ArcadeInput table holds at most this many values in all, nested ones too
 	MaxPayloadDepth = 4, -- and nests at most this deep
+	PetMilestoneClaim = { PerSecond = 1, Burst = 4 }, -- PetMilestoneClaim (R-0084): one tap a goal; 4 goals can be ready at once, so the burst is 4. Calls over it get no answer
 	PityTarget = { PerSecond = 2, Burst = 4 }, -- SetPityTarget (fair-claws): a tap in the picker, not a stream; calls over it get no answer
 	TelemetryReport = { PerSecond = 0.2, Burst = 4 }, -- a sampled client sends 1 report a minute (live telemetry P2); this cheap bucket runs after the flag and sample checks and before the shape checks
 }
@@ -2027,6 +2028,31 @@ Config.PetBook = {
 	EmptyButton = "Claws",
 	SlotLift = 0.18, -- how far a dark card's face is lifted from the card violet towards white, so the Ink shape reads at 3:1
 	SourceWords = { wheels = "Prize claws", starter = "Free pet", unknown = "?" }, -- the season word is Config.Season.name
+	-- Milestones (card pet-book-milestones, R-0084; numbers from docs/reviews/pet-book-milestones-economy.md): one-time ticket goals by
+	-- distinct pets owned, claimed with a button per goal in the book (shared/PetMilestones, server/PetMilestoneService). Ids are stable
+	-- and never reused: a changed threshold keeps its id, so a claimed goal stays claimed. Every `pets` value stays at least 10 under the
+	-- Pet Book total (148); no goal at the full count. 390 tickets in all, once a profile.
+	Milestones = {
+		{ id = "m10", pets = 10, tickets = 30 },
+		{ id = "m25", pets = 25, tickets = 60 },
+		{ id = "m50", pets = 50, tickets = 100 },
+		{ id = "m100", pets = 100, tickets = 200 },
+	},
+	MilestoneWords = { claim = "Claim", refusedFew = "Need more pets", refusedBusy = "Try again" }, -- the only words the goal rack adds
+	MilestoneToast = "+%d", -- the reward toast; the ticket icon carries the unit
+	ClaimTimeout = 3, -- seconds a pending Claim waits for the server's answer before it is ready again (with "Try again")
+	RefusedSeconds = 2, -- the refusal tag stays this long over its stub
+	StampSeconds = 0.25, -- the medallion's stamp into the tick
+	FlightSeconds = 0.6, -- each claimed ticket's flight to the HUD ticket corner
+	FlightStagger = 0.08,
+	FlightCount = 3,
+	FlightSize = 24, -- px
+	FlightTarget = { x = 40, y = 22 }, -- px from the top-left of the safe area: the HUD ticket readout's icon
+	ToastSeconds = 1.6,
+	PendingTransparency = 0.18, -- a pending stub shows at 82 percent (the same as DimPending)
+	RackWidth = 108, -- px: the goal rack's column beside the cards (phone held sideways and tablet)
+	StubHeight = 52, -- px: a stub on a phone (half a compact card row: 52 + 8 + 52 = 112)
+	TagTilt = -4, -- degrees: the refusal tag
 }
 
 -- Wins announced to the whole server. Only Legendary: Epic wins are common

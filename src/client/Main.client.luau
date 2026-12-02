@@ -13,6 +13,8 @@ local Net = require(Shared.Net)
 local ArcadeKit = require(Shared.ArcadeKit)
 local ToastQueue = require(Shared.ToastQueue)
 local CornerMarks = require(Shared.CornerMarks)
+local PetMilestones = require(Shared.PetMilestones)
+local Catalog = require(Shared.Catalog)
 local ArcadeLook = require(script.Parent.ArcadeLook)
 local AuraChip = require(script.Parent.AuraChip)
 local AuraTags = require(script.Parent.AuraTags)
@@ -175,7 +177,10 @@ local function refreshStyleMark()
 	if styleSeen == nil then
 		return
 	end
-	styleDoor.setBadge(CornerMarks.style(#CornerMarks.unseen(State.profile.inventory, styleSeen)))
+	-- R-0084: the same "!" also says a Pet Book goal is ready to claim. A push with no claimed flags (none yet) counts no goal.
+	local claimed = State.profile.petBookClaimed
+	local ready = if type(claimed) == "table" then #PetMilestones.claimable(PetMilestones.owned(Catalog.Items, State.profile.inventory), claimed) else 0
+	styleDoor.setBadge(CornerMarks.pets(#CornerMarks.unseen(State.profile.inventory, styleSeen), ready))
 end
 local function noteInventory()
 	if styleSeen == nil then

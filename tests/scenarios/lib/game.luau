@@ -28,6 +28,7 @@ Game.ORDER = {
 	"TournamentService",
 	"QuestService",
 	"GiftService",
+	"PetMilestoneService",
 	"BumperCarService",
 }
 

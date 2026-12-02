@@ -14,6 +14,7 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 local GiftRules = require(game.ReplicatedStorage.Shared.GiftRules)
 local MasteryRules = require(game.ReplicatedStorage.Shared.MasteryRules)
 local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
+local PetMilestones = require(game.ReplicatedStorage.Shared.PetMilestones)
 local PityRules = require(game.ReplicatedStorage.Shared.PityRules)
 local QuestRules = require(game.ReplicatedStorage.Shared.QuestRules)
 local SettingsRules = require(game.ReplicatedStorage.Shared.SettingsRules)
@@ -65,6 +66,7 @@ export type Profile = {
 	gift: any, -- the daily gift's state (GiftRules): last claimed step, claimed day, day of the last counted match
 	settings: any, -- the settings panel (R-0083, SettingsRules): music, sfx, ambience 0..1; calmMotion; cameraMode; haptics
 	pity: any, -- the pick meter (card fair-claws, PityRules): target pet id ("" none), points, UTC day and points from games that day
+	petBookClaimed: { [string]: boolean }, -- Pet Book milestones claimed (R-0084, PetMilestones): goal id -> true; a flag is never removed
 }
 
 export type Status = "new" | "current" | "migrated" | "newer"
@@ -165,6 +167,7 @@ function ProfileSchema.new(): Profile
 		gift = GiftRules.new(),
 		settings = SettingsRules.new(),
 		pity = PityRules.new(),
+		petBookClaimed = {},
 	}
 end
 
@@ -318,6 +321,9 @@ function ProfileSchema.reconcile(data: any): Profile
 	-- The pick meter (fair-claws): a save from before it gets the defaults; damaged values are cleaned and a target the player owns
 	-- or that no claw drops is cleared. After the inventory is final, so the owned test reads the real inventory.
 	p.pity = PityRules.sanitize(p.pity, p.inventory, os.time())
+	-- Pet Book milestones (R-0084): a save from before them gets {} (nothing claimed); only string ids set to true are kept, unknown
+	-- ids too. A veteran who owns 50 pets can then claim the goals up to 50, each one once. No VERSION step: a new field with a default.
+	p.petBookClaimed = PetMilestones.sanitize(p.petBookClaimed)
 	return p
 end
 

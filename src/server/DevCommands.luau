@@ -27,6 +27,7 @@
 --   dev:Invoke("regulars")                -- where each regular is and what it is doing
 --   dev:Invoke("quest", "match", "Snake", "done") -- the quest board: "state", "unlock", "reset", "day" (+1 UTC day), "match", "mog"
 --   dev:Invoke("uikit")                   -- opens the arcade kit gallery (client/UIKitGallery)
+--   dev:Invoke("petmilestone", "own", 10) -- Pet Book goals (R-0084): "own" n (the first n listed pets), "claim" id, "state", "reset"
 --   dev:Invoke("gift", "claim")          -- the daily gift: "state", "ready" (a counted match), "claim", "day" (+1 UTC day), "step" (n), "reset"
 --   dev:Invoke("tournament", "go")        -- opens the mog tournament, signs you up and closes sign-up ("open", "join", "close", "state")
 --   dev:Invoke("tournament", "auto")      -- ...and plays your own matches to the champion with server-made picks ("result", "rebind")
@@ -82,6 +83,9 @@ local ShopService = require(script.Parent.ShopService)
 local StationService = require(script.Parent.StationService)
 local QuestService = require(script.Parent.QuestService)
 local GiftService = require(script.Parent.GiftService)
+local PetMilestoneService = require(script.Parent.PetMilestoneService)
+local PetMilestones = require(game.ReplicatedStorage.Shared.PetMilestones)
+local PetBook = require(game.ReplicatedStorage.Shared.PetBook)
 local TournamentService = require(script.Parent.TournamentService)
 local WheelService = require(script.Parent.WheelService)
 
@@ -1033,6 +1037,44 @@ end
 
 function commands.cosmetics()
 	return table.concat(CosmeticAssets.report(Catalog.Items), "\n")
+end
+
+-- ("petmilestone", "state"): the Pet Book goals (R-0084). "own", n: the player owns exactly the first n listed pets (Catalog order;
+-- the worn pet stays owned). "claim", id: the real claim (no rate limit). "reset": no goal claimed. Saved to the test store.
+function commands.petmilestone(action: string?, a: any?, ...)
+	local player = pickPlayer(a, ...)
+	local p = player and DataService.get(player)
+	if not player or not p then
+		return "no player or profile"
+	end
+	if action == "own" then
+		local n = if type(a) == "number" then math.floor(a) else 10
+		local worn = p.equipped.Pet
+		for _, item in PetBook.pets(Catalog.Items) do
+			p.inventory[item.id] = nil
+		end
+		for i, item in PetBook.pets(Catalog.Items) do
+			if i <= n then
+				p.inventory[item.id] = true
+			end
+		end
+		if type(worn) == "string" and Catalog.get(worn) then
+			p.inventory[worn] = true
+		end
+		DataService.push(player)
+	elseif action == "claim" then
+		local tickets, why = PetMilestoneService.claim(player, a)
+		return if tickets then ("paid %d"):format(tickets) else "refused " .. tostring(why)
+	elseif action == "reset" then
+		p.petBookClaimed = {}
+		DataService.push(player)
+	end
+	local owned = PetMilestones.owned(Catalog.Items, p.inventory)
+	local parts = {}
+	for _, s in PetMilestones.state(owned, p.petBookClaimed) do
+		table.insert(parts, s.id .. "=" .. s.status)
+	end
+	return ("owned %d: %s"):format(owned, table.concat(parts, " "))
 end
 
 function commands.grant(itemId: string, ...)

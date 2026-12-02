@@ -50,6 +50,8 @@ Net.Events = {
 	"MasteryState", -- server -> client: my Mastery list (levels, titles, today's XP) and, after a match, what it just earned
 	"PlayTogether", -- client -> server: yes (true) or no (false) to "Play again together" after a two-human match; server -> client: { state = "partnerReady" | "waiting" | "start" | "ended" } (R-0082)
 	"SetPityTarget", -- client -> server: the pick meter's target (a Legendary pet id, or "" for none); the server checks it (fair-claws)
+	"PetMilestoneClaim", -- client -> server: claim a Pet Book goal (its id string only; the server counts the pets and decides the amount, R-0084)
+	"PetMilestoneResult", -- server -> client: { id, tickets } after a claim, or { id, refused = reason } ("claimed", "short", "id", "saving", "error")
 	"SaveSettings", -- client -> server: a settings patch { music, sfx, ambience, calmMotion, cameraMode, haptics } (SettingsRules; no answer)
 	"TelemetryReport", -- client -> server: a sampled client's device or perf numbers (live telemetry P2; ignored while Config.Telemetry.ClientReports is false)
 }

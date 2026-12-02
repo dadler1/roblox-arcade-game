@@ -181,6 +181,11 @@ function AnalyticsEvents.gift(kind: string): Reason
 	return { type = "Gameplay", sku = "Gift_" .. kind }
 end
 
+-- A Pet Book milestone (R-0084): the goal's id ("m10"). Earned tickets, like the gift: never marked as bought.
+function AnalyticsEvents.petBook(id: string): Reason
+	return { type = "Gameplay", sku = "PetBook_" .. id }
+end
+
 -- Every SKU the game can log, for the limits check.
 function AnalyticsEvents.allSkus(): { string }
 	local out: { string } = {}
@@ -194,6 +199,9 @@ function AnalyticsEvents.allSkus(): { string }
 	add(AnalyticsEvents.quest("Daily"))
 	add(AnalyticsEvents.quest("Weekly"))
 	add(AnalyticsEvents.gift("Daily"))
+	for _, goal in Config.PetBook.Milestones do
+		add(AnalyticsEvents.petBook(goal.id))
+	end
 	for key in Config.Products do
 		add(AnalyticsEvents.purchase(key))
 	end

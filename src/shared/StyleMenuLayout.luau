@@ -4,6 +4,13 @@
 -- relative to the window's body (the area under the title row; on a short screen the body is the whole content and the title row shares
 -- the right column). The shape: a rail of five section buttons down the left, then the card grid in the right column (on a narrow
 -- window a count row of its own sits over the grid). Only the grid scrolls, and only up and down.
+--
+-- The goal rack (card pet-book-milestones, R-0084, docs/ui/pet-book-milestones.md): four ticket stubs, one a Pet Book goal, in the
+-- right column. Three shapes, `rack.kind`:
+--  * "col" (a phone held sideways): a 108 px column right of the cards, stubs 52 high, two to a compact card row (52 + 8 + 52 = 112).
+--  * "row" (a tablet, a desktop): the same column, one stub a card row (136 high when the grid has room for four rows).
+--  * "two" (a phone held upright): a 2 x 2 block over the grid, under the count row; the grid starts under it.
+-- The rack never scrolls and keeps its four stubs in every state, so the layout never jumps.
 
 local Config = require(script.Parent.Config)
 
@@ -27,6 +34,8 @@ StyleMenuLayout.CompactRail = 124 -- px: icon and two lines side by side
 StyleMenuLayout.RailMin, StyleMenuLayout.RailMax = 116, 136 -- px: icon above two lines
 StyleMenuLayout.ButtonMin, StyleMenuLayout.ButtonMaxCompact, StyleMenuLayout.ButtonMax = 44, 56, 104
 StyleMenuLayout.ButtonStackedFrom = 72 -- a rail button this tall puts its icon above the words
+StyleMenuLayout.RackWidth = Config.PetBook.RackWidth -- px: the goal rack's column (R-0084)
+StyleMenuLayout.StubHeight = Config.PetBook.StubHeight -- px: a stub on a phone
 
 -- A screen shorter than this (a phone held sideways) is "compact": the rail takes the full height and the title shares the right
 -- column. The same threshold the games use (Config.UIKit.CompactHeight).
@@ -73,9 +82,53 @@ function StyleMenuLayout.resolve(w: number, h: number)
 	local wideHeader = contentW >= Config.Aura.HideChip.WideFrom
 	local top = if compact then L.TabRow + L.Gap elseif wideHeader then 0 else L.ChipHeight + L.Gap -- compact: the title row is the column's first row
 	local countRow = if wideHeader then nil else { x = colX, y = 0, w = colW, h = L.ChipHeight }
-	local gridY = top
-	local grid = { x = colX, y = gridY, w = colW, h = bodyH - gridY }
-	local inner = colW - L.ScrollBar
+	local stubs = #Config.PetBook.Milestones
+	local cardH = if compact then L.CompactCardHeight else L.CardHeight
+	local rack
+	local gridY, gridW = top, colW
+	if not compact and not wideHeader then
+		-- "two": 2 x 2 over the grid
+		local perRow = 2
+		local rowsOfStubs = math.ceil(stubs / perRow)
+		local stubW = (colW - (perRow - 1) * L.Gap) / perRow
+		local rackH = rowsOfStubs * L.StubHeight + (rowsOfStubs - 1) * L.Gap
+		rack = { kind = "two", x = colX, y = top, w = colW, h = rackH, stubW = stubW, stubH = L.StubHeight, perRow = perRow }
+		gridY = top + rackH + L.Gap
+	else
+		gridW = colW - L.Gap - L.RackWidth
+		local bodyLeft = bodyH - top
+		local stubH
+		if compact then
+			stubH = (cardH - L.Gap) / 2 -- "col": two stubs a card row
+		else
+			stubH = math.min(cardH, math.floor((bodyLeft - (stubs - 1) * L.Gap) / stubs)) -- "row": one stub a card row
+		end
+		local rackH = stubs * stubH + (stubs - 1) * L.Gap
+		rack = {
+			kind = if compact then "col" else "row",
+			x = colX + gridW + L.Gap,
+			y = top,
+			w = L.RackWidth,
+			h = rackH,
+			stubW = L.RackWidth,
+			stubH = stubH,
+			perRow = 1,
+		}
+	end
+	-- each stub's rect, top-left first, row by row
+	rack.stubs = {}
+	for i = 1, stubs do
+		local col = (i - 1) % rack.perRow
+		local row = math.floor((i - 1) / rack.perRow)
+		table.insert(rack.stubs, {
+			x = rack.x + col * (rack.stubW + L.Gap),
+			y = rack.y + row * (rack.stubH + L.Gap),
+			w = rack.stubW,
+			h = rack.stubH,
+		})
+	end
+	local grid = { x = colX, y = gridY, w = gridW, h = bodyH - gridY }
+	local inner = gridW - L.ScrollBar
 	local columns = math.clamp(math.floor((inner + L.Gap) / (L.TileMin + L.Gap)), 2, 6)
 	local cellW = math.floor((inner - (columns - 1) * L.Gap) / columns)
 
@@ -93,7 +146,8 @@ function StyleMenuLayout.resolve(w: number, h: number)
 		grid = grid,
 		columns = columns,
 		cellW = cellW,
-		cardH = if compact then L.CompactCardHeight else L.CardHeight,
+		cardH = cardH,
+		rack = rack,
 		artSize = if compact then L.CompactArtSize else Config.PetBook.ArtSize,
 	}
 end

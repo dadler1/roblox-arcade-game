@@ -690,4 +690,38 @@ return function(t)
 		local _, prize = PityRules.spin(s, Config.Wheels[1], { [pick] = true })
 		t.check("pity 14: an owned pick is never the meter prize (refund 0)", prize == nil)
 	end
+
+	-- Pet Book milestones (card pet-book-milestones, R-0084, E2 to E4; docs/reviews/pet-book-milestones-economy.md section 5): a small
+	-- one-time bonus, not a farm. Pay-back at most 10% of the cheapest spend that could earn it, the last goal at least 10 pets under
+	-- the book total, and the goals up to pet 50 at most 6% of 100 days of casual play income.
+	do
+		local PetBook = t.load("src/shared/PetBook.luau")
+		local M = Config.PetBook.Milestones
+		local cheapestSpin = math.huge
+		for _, wheel in Config.Wheels do
+			cheapestSpin = math.min(cheapestSpin, wheel.cost)
+		end
+		local bookTotal = PetBook.counts(Catalog.Items, {}).total -- 148: the claw pets and the starter
+		local cumulative, upToPet50 = 0, 0
+		for i, m in M do
+			cumulative += m.tickets
+			if i > 1 then
+				t.check("milestones rise in pets and in tickets", m.pets > M[i - 1].pets and m.tickets >= M[i - 1].tickets)
+			end
+			t.check(("milestone %d pays at most 10%% of the cheapest spend that earns it"):format(m.pets), cumulative <= 0.10 * (m.pets - 1) * cheapestSpin)
+			t.check(("milestone %d is at least 10 pets under the book total (%d)"):format(m.pets, bookTotal), m.pets <= bookTotal - 10)
+			if m.pets <= 50 then
+				upToPet50 = cumulative
+			end
+		end
+		t.equal("the ladder pays 390 tickets in all, once a profile", cumulative, 390)
+		local casual100 = 0
+		for _, v in Economy.simulate(Config, PayoutRules, Economy.PROFILES.casual, 100).perDay do
+			casual100 += v
+		end
+		t.check(
+			("milestones up to pet 50 stay under 6%% of 100 days of casual play income (%d of %d)"):format(upToPet50, casual100),
+			upToPet50 <= 0.06 * casual100
+		)
+	end
 end

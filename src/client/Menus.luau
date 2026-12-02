@@ -36,6 +36,7 @@ local UI = require(script.Parent.UI)
 local WheelMenu = require(script.Parent.WheelMenu)
 local WheelRules = require(Shared.WheelRules)
 local PityRules = require(Shared.PityRules)
+local PetMilestones = require(Shared.PetMilestones)
 
 local player = Players.LocalPlayer
 
@@ -51,9 +52,9 @@ local gui: ScreenGui = UI.make("ScreenGui", {
 
 local open: Frame? = nil
 local busySpinning = false
-local toast: (string) -> () = function(_message: string) end
+local toast: (string, number?, string?) -> () = function(_message: string, _seconds: number?, _icon: string?) end
 
-function Menus.setToast(fn: (string) -> ())
+function Menus.setToast(fn: (string, number?, string?) -> ())
 	toast = fn
 end
 
@@ -479,6 +480,25 @@ end
 
 local remembered = { section = nil } -- the section the book reopens on (this session only)
 
+-- Pet Book goals (R-0084): the server's answer to a claim. The open book takes it first (its stub settles, the claim moment plays);
+-- the "+N" toast shows either way, so a claim answered after the book closed still says what it paid.
+local milestoneHandler: ((any) -> ())? = nil
+Net.event("PetMilestoneResult").OnClientEvent:Connect(function(msg)
+	if type(msg) ~= "table" then
+		return
+	end
+	local handled = milestoneHandler ~= nil
+	if milestoneHandler then
+		milestoneHandler(msg)
+	end
+	if type(msg.tickets) == "number" then
+		if not handled then
+			Sfx.play("Collect")
+		end
+		toast(Config.PetBook.MilestoneToast:format(msg.tickets), Config.PetBook.ToastSeconds, "ticket")
+	end
+end)
+
 local styleOpenedEvent = Instance.new("BindableEvent")
 Menus.styleOpened = styleOpenedEvent.Event -- fires when the Pet Book opens: Main clears the Pets door's "!" (R-0052)
 
@@ -507,6 +527,9 @@ function Menus.openCustomize()
 	local colX = layout.colX
 	local alive = true
 	local connections = {}
+
+	local claimedNow: () -> { [string]: boolean } -- the goal rack's claimed flags (R-0084), set with the rack below
+	local paintCounts: () -> any
 
 	-- the title row's right group, beside the Close: the Hide aura chip, then the count pill (one row, laid out by construction)
 	local headerRight = UI.make("Frame", {
@@ -623,6 +646,39 @@ function Menus.openCustomize()
 		Text = "",
 		Parent = pillRow,
 	})
+	-- the ticket cell (R-0084): the prize at the end of the meter, there while a goal is unclaimed; lit gold while one is ready
+	local ticketCell = UI.make("Frame", {
+		Name = "TicketCell",
+		LayoutOrder = 3,
+		Size = UDim2.fromOffset(28, 32),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = pillRow,
+	})
+	UI.make("Frame", {
+		Name = "Divider",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.fromOffset(2, 20),
+		BackgroundColor3 = UI.Colors.Border,
+		BorderSizePixel = 0,
+		Parent = ticketCell,
+	})
+	local ticketGlyph: Frame? = nil
+	local ticketLit: boolean? = nil
+	local function paintTicketCell(lit: boolean)
+		if ticketLit == lit and ticketGlyph then
+			return
+		end
+		ticketLit = lit
+		if ticketGlyph then
+			ticketGlyph:Destroy()
+		end
+		local gold = UI.Colors.Accent
+		local glyph = DrawnIcons.draw(ticketCell, "ticket", 22, if lit then gold else gold:Lerp(UI.Colors.PanelLight, 0.3))
+		glyph.Position = UDim2.fromOffset(6, 5)
+		ticketGlyph = glyph
+	end
 	local meterTrack = UI.make("Frame", {
 		Name = "Meter",
 		Position = UDim2.new(0, 0, 1, -9),
@@ -758,7 +814,7 @@ function Menus.openCustomize()
 	local items = UI.make("ScrollingFrame", {
 		Name = "Items",
 		Position = UDim2.fromOffset(colX, layout.grid.y),
-		Size = UDim2.new(1, -colX, 1, -layout.grid.y),
+		Size = UDim2.new(0, layout.grid.w, 1, -layout.grid.y), -- the goal rack (layout.rack) takes the rest of the column
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = StyleMenuLayout.ScrollBar,
@@ -782,7 +838,7 @@ function Menus.openCustomize()
 		Name = "ScrollFade",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, colX, 1, 0),
-		Size = UDim2.new(1, -colX - StyleMenuLayout.ScrollBar, 0, P.FadeHeight),
+		Size = UDim2.fromOffset(layout.grid.w - StyleMenuLayout.ScrollBar, P.FadeHeight),
 		BackgroundColor3 = UI.Colors.Panel,
 		BorderSizePixel = 0,
 		Active = false,
@@ -1252,8 +1308,412 @@ function Menus.openCustomize()
 		emptyBlock = block
 	end
 
+	-- The goal rack (card pet-book-milestones, R-0084; docs/ui/pet-book-milestones.md): four ticket stubs in layout.rack, one a goal of
+	-- Config.PetBook.Milestones. A stub is "done" (a tick sticker), "ready" (coral, Claim), "next" (cyan rim, "7/10") or "later" (a dark
+	-- slot). Only a ready stub (its Claim button on a tablet) is a target. The client sends the goal id only; the server counts the pets
+	-- and pays (PetMilestoneService). The four stubs stay in every state, so the layout never jumps.
+	local W = Config.PetBook.MilestoneWords
+	local rackRect = layout.rack
+	local tall = rackRect.kind == "row" -- a tablet: the stub is a card, with a Claim button inside
+	local localClaimed = {} -- goals the server said are paid, before the push that carries the flag
+	local pending = {} -- [id] = token while a claim waits for its answer
+	local tags = {} -- [id] = { text, token } while a refusal tag shows
+	local stubs = {} -- [id] = { button, face, scale, rect }
+	local pendingToken = 0
+
+	function claimedNow(): { [string]: boolean }
+		local out = {}
+		local saved = State.profile.petBookClaimed
+		if type(saved) == "table" then
+			for id, flag in saved do
+				out[id] = flag
+			end
+		end
+		for id in localClaimed do
+			out[id] = true
+		end
+		return out
+	end
+
+	local rack = UI.make("Frame", {
+		Name = "GoalRack",
+		Position = UDim2.fromOffset(rackRect.x, rackRect.y),
+		Size = UDim2.fromOffset(rackRect.w, rackRect.h),
+		BackgroundTransparency = 1,
+		Parent = body,
+	})
+	local gold = UI.Colors.Accent
+	local dimGold = gold:Lerp(UI.Colors.PanelLight, 0.3) -- the reward of a goal that is not ready (5.5:1 on Trim)
+
+	local function label(parent: Instance, name: string, text: string, size: number, color: Color3, props: any?): TextLabel
+		local l = UI.make("TextLabel", {
+			Name = name,
+			Size = UDim2.fromOffset(0, size + 4),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Font = UI.Font,
+			Text = text,
+			TextSize = size,
+			TextColor3 = color,
+			Active = false,
+			Parent = parent,
+		})
+		for k, v in props or {} do
+			(l :: any)[k] = v
+		end
+		return l
+	end
+
+	-- one horizontal row: a ticket and the reward number
+	local function rewardRow(parent: Instance, order: number, goal: any, color: Color3, ticketColor: Color3, px: number): Frame
+		local row = UI.make("Frame", {
+			Name = "Reward",
+			LayoutOrder = order,
+			Size = UDim2.fromOffset(0, px + 4),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Active = false,
+			Parent = parent,
+		}, {
+			UI.make("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 4),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+		})
+		DrawnIcons.draw(row, "ticket", if tall then 22 else 18, ticketColor).LayoutOrder = 1
+		label(row, "Amount", tostring(goal.tickets), 20, color).LayoutOrder = 2
+		return row
+	end
+
+	-- the medallion: the goal's pet count on an Ink disc, or the tick sticker once claimed
+	local function medallion(parent: Instance, goal: any, status: string, px: number): Frame
+		local disc = UI.make("Frame", {
+			Name = "Medallion",
+			Size = UDim2.fromOffset(px, px),
+			BackgroundColor3 = UI.Colors.Ink,
+			Active = false,
+			Parent = parent,
+		}, { UI.corner(999), UI.stroke(if status == "next" then UI.Colors.Cyan else UI.Colors.Border, 2) })
+		if status == "done" then
+			local tick = DrawnIcons.draw(disc, "tick", px - 8, UI.Colors.Good, { outline = UI.Colors.Ink })
+			tick.AnchorPoint = Vector2.new(0.5, 0.5)
+			tick.Position = UDim2.fromScale(0.5, 0.5)
+		else
+			label(disc, "Pets", tostring(goal.pets), 16, if status == "later" then UI.Colors.Muted else UI.Colors.Text, {
+				Size = UDim2.fromScale(1, 1),
+				AutomaticSize = Enum.AutomaticSize.None,
+			})
+		end
+		return disc
+	end
+
+	local claimGoal -- set below
+
+	-- Builds the face of one stub for its state. Rebuilt only when the state changes (a signature), so idle frames do nothing.
+	local function paintStub(goal: any, status: string, owned: number)
+		local s = stubs[goal.id]
+		local isPending = pending[goal.id] ~= nil
+		local refusal = tags[goal.id]
+		local sig = status
+			.. (if isPending then "p" else "")
+			.. (if refusal then "t" .. refusal.text else "")
+			.. (if status == "next" then tostring(owned) else "")
+		if s.sig == sig then
+			return
+		end
+		s.sig = sig
+		local button = s.button
+		if s.face then
+			s.face:Destroy()
+		end
+		local readyFace = status == "ready" and not tall
+		button.BackgroundColor3 = if readyFace then UI.Colors.Primary elseif status == "later" then UI.Colors.Panel else UI.Colors.PanelLight
+		button.BackgroundTransparency = if isPending and readyFace then Config.PetBook.PendingTransparency else 0
+		local stroke = button:FindFirstChildOfClass("UIStroke")
+		stroke.Color = if readyFace
+			then UI.Colors.Ink
+			elseif status == "next" then UI.Colors.Cyan
+			elseif status == "done" then UI.Colors.Good
+			else UI.Colors.Border
+		stroke.Thickness = if readyFace then 3 else 2
+		button:SetAttribute("Status", status)
+		button.Selectable = status == "ready" and not tall
+		local face = UI.make("Frame", { Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Active = false, Parent = button })
+		s.face = face
+		local inkOn = readyFace -- words and the ticket in Ink on the coral face
+		local amountColor = if inkOn then UI.Colors.Ink elseif status == "ready" or status == "next" then gold else dimGold
+		if tall then
+			-- a tablet: medallion 44, reward row 24, a 44 zone (Claim, or the progress), centred as one block
+			local block = UI.make("Frame", {
+				Name = "Block",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(button.Size.X.Offset, 44 + 4 + 24 + 4 + 44),
+				BackgroundTransparency = 1,
+				Active = false,
+				Parent = face,
+			}, {
+				UI.make("UIListLayout", {
+					HorizontalAlignment = Enum.HorizontalAlignment.Center,
+					Padding = UDim.new(0, 4),
+					SortOrder = Enum.SortOrder.LayoutOrder,
+				}),
+			})
+			medallion(block, goal, status, 44).LayoutOrder = 1
+			rewardRow(block, 2, goal, amountColor, amountColor, 20)
+			local zone = UI.make("Frame", { Name = "Zone", LayoutOrder = 3, Size = UDim2.fromOffset(92, 44), BackgroundTransparency = 1, Parent = block })
+			if status == "ready" then
+				local claim = UI.chunkyButton(zone, { role = "primary", text = W.claim, size = UDim2.fromOffset(92, 44), maxTextSize = 20 })
+				claim.Name = "Claim"
+				if isPending then
+					UI.setButtonState(claim, "loading")
+				end
+				claim.Activated:Connect(function()
+					claimGoal(goal, claim)
+				end)
+			elseif status == "next" then
+				label(zone, "Progress", ("%d/%d"):format(owned, goal.pets), 16, UI.Colors.Text, {
+					Size = UDim2.fromScale(1, 1),
+					AutomaticSize = Enum.AutomaticSize.None,
+				})
+			end
+		else
+			-- a phone: medallion 32 on the left, then one or two lines centred in the stub
+			local m = medallion(face, goal, status, 32)
+			m.AnchorPoint = Vector2.new(0, 0.5)
+			m.Position = UDim2.new(0, 8, 0.5, 0)
+			local col = UI.make("Frame", {
+				Name = "Lines",
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 44, 0.5, 0),
+				Size = UDim2.new(1, -50, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				Active = false,
+				Parent = face,
+			}, {
+				UI.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
+			})
+			rewardRow(col, 1, goal, amountColor, amountColor, 20)
+			if status == "ready" then
+				if isPending then
+					local spinner = UI.icon("spinner", 20)
+					spinner.LayoutOrder = 2
+					UI.tintIcon(spinner, UI.Colors.Ink)
+					spinner.Parent = col
+				else
+					label(col, "Claim", W.claim, 20, UI.Colors.Ink).LayoutOrder = 2
+				end
+			elseif status == "next" then
+				label(col, "Progress", ("%d/%d"):format(owned, goal.pets), 16, UI.Colors.Text).LayoutOrder = 2
+			end
+		end
+		if refusal then
+			local t = UI.make("Frame", {
+				Name = "RefusedTag",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(0, 28),
+				AutomaticSize = Enum.AutomaticSize.X,
+				Rotation = Config.PetBook.TagTilt,
+				BackgroundColor3 = UI.Colors.Text,
+				Active = false,
+				ZIndex = 3,
+				Parent = face,
+			}, { UI.corner(8), UI.stroke(UI.Colors.Ink, 2), UI.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }) })
+			t:SetAttribute("IntendedOverlap", "refusal tag over stub")
+			label(t, "Reason", refusal.text, 16, UI.Colors.Ink, { ZIndex = 3, Size = UDim2.fromOffset(0, 28) })
+		end
+	end
+
+	-- loading (no profile push yet): grey stubs, no numbers, no tap
+	local function paintLoading()
+		for _, s in stubs do
+			if s.sig ~= "loading" then
+				s.sig = "loading"
+				if s.face then
+					s.face:Destroy()
+					s.face = nil
+				end
+				s.button.BackgroundColor3 = UI.Colors.PanelLight
+				s.button.BackgroundTransparency = 0
+				s.button.Selectable = false
+				s.button:SetAttribute("Status", "loading")
+				local stroke = s.button:FindFirstChildOfClass("UIStroke")
+				stroke.Color, stroke.Thickness = UI.Colors.Border, 2
+			end
+		end
+	end
+
+	local function paintRack()
+		if not State.loaded then
+			paintLoading()
+			return
+		end
+		local owned = PetMilestones.owned(Catalog.Items, ownedMap())
+		for _, entry in PetMilestones.state(owned, claimedNow()) do
+			paintStub(entry, entry.status, owned)
+		end
+	end
+
+	local function showRefusal(id: string, text: string)
+		pendingToken += 1
+		local mine = pendingToken
+		tags[id] = { text = text, token = mine }
+		task.delay(Config.PetBook.RefusedSeconds, function()
+			if tags[id] and tags[id].token == mine then
+				tags[id] = nil
+				if alive then
+					paintRack()
+				end
+			end
+		end)
+	end
+
+	-- the press: a squash and the pending look at once, then the claim; a missing answer settles after ClaimTimeout
+	function claimGoal(goal: any, _target: GuiObject?)
+		if pending[goal.id] or not State.loaded then
+			return
+		end
+		local owned = PetMilestones.owned(Catalog.Items, ownedMap())
+		local entry = nil
+		for _, e in PetMilestones.state(owned, claimedNow()) do
+			if e.id == goal.id then
+				entry = e
+			end
+		end
+		if not entry or entry.status ~= "ready" then
+			return
+		end
+		Sfx.play("BrickPop")
+		local s = stubs[goal.id]
+		if not UI.reducedMotion() then
+			s.scale.Scale = 0.94
+			TweenService:Create(s.scale, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+		pendingToken += 1
+		local mine = pendingToken
+		pending[goal.id] = mine
+		tags[goal.id] = nil
+		paintRack()
+		Net.event("PetMilestoneClaim"):FireServer(goal.id)
+		task.delay(Config.PetBook.ClaimTimeout, function()
+			if pending[goal.id] == mine then
+				pending[goal.id] = nil
+				if alive then
+					showRefusal(goal.id, W.refusedBusy)
+					paintRack()
+				end
+			end
+		end)
+	end
+
+	-- the claim moment: the medallion stamps into the tick, three tickets fly to the HUD ticket corner (the toast "+N" is Menus')
+	local function celebrate(id: string)
+		Sfx.play("Collect")
+		local s = stubs[id]
+		if not s or UI.reducedMotion() then
+			return
+		end
+		local face = s.face
+		local m = face and face:FindFirstChild("Medallion", true)
+		if m then
+			local stamp = UI.make("UIScale", { Scale = 1.4, Parent = m })
+			TweenService:Create(stamp, TweenInfo.new(Config.PetBook.StampSeconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+		local from = s.button.AbsolutePosition + s.button.AbsoluteSize / 2
+		local target = Config.PetBook.FlightTarget
+		local px = Config.PetBook.FlightSize
+		for i = 1, Config.PetBook.FlightCount do
+			task.delay((i - 1) * Config.PetBook.FlightStagger, function()
+				local flier = UI.make("Frame", {
+					Name = "ClaimTicket",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromOffset(from.X, from.Y),
+					Size = UDim2.fromOffset(px, px),
+					BackgroundTransparency = 1,
+					Active = false,
+					ZIndex = 50,
+					Parent = gui,
+				})
+				flier:SetAttribute("IntendedOverlap", "claim tickets in flight")
+				DrawnIcons.draw(flier, "ticket", px, gold)
+				local tween = TweenService:Create(
+					flier,
+					TweenInfo.new(Config.PetBook.FlightSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+					{ Position = UDim2.fromOffset(target.x, target.y) }
+				)
+				tween.Completed:Connect(function()
+					flier:Destroy()
+				end)
+				tween:Play()
+			end)
+		end
+	end
+
+	for i, goal in PetMilestones.list() do
+		local r = rackRect.stubs[i]
+		local button = UI.make("TextButton", {
+			Name = "Goal_" .. goal.id,
+			Position = UDim2.fromOffset(r.x - rackRect.x, r.y - rackRect.y),
+			Size = UDim2.fromOffset(r.w, r.h),
+			AutoButtonColor = false,
+			BackgroundColor3 = UI.Colors.PanelLight,
+			Text = "",
+			Selectable = false,
+			Parent = rack,
+		}, { UI.corner(12), UI.stroke(UI.Colors.Border, 2) })
+		local scale = UI.make("UIScale", { Scale = 1, Parent = button })
+		-- the ticket silhouette: two notches in the panel colour on the side edges
+		for side = 0, 1 do
+			local notch = UI.make("Frame", {
+				Name = "Notch",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(side, 0.5),
+				Size = UDim2.fromOffset(10, 10),
+				BackgroundColor3 = UI.Colors.Panel,
+				BorderSizePixel = 0,
+				Active = false,
+				ZIndex = 2,
+				Parent = button,
+			}, { UI.corner(999) })
+			notch:SetAttribute("IntendedOverlap", "ticket notch on stub edge")
+		end
+		if not tall then
+			button.Activated:Connect(function()
+				if button:GetAttribute("Status") == "ready" then
+					claimGoal(goal, button)
+				end
+			end)
+		end
+		stubs[goal.id] = { button = button, scale = scale, rect = r }
+	end
+
+	milestoneHandler = function(msg: any)
+		local id = msg.id
+		if type(id) ~= "string" or stubs[id] == nil then
+			return
+		end
+		pending[id] = nil
+		if type(msg.tickets) == "number" then
+			localClaimed[id] = true
+			paintRack()
+			paintCounts()
+			celebrate(id)
+		elseif msg.refused == "claimed" then
+			localClaimed[id] = true -- already paid: just the tick, no tag
+		elseif msg.refused ~= nil then
+			showRefusal(id, if msg.refused == "short" then W.refusedFew else W.refusedBusy)
+			Sfx.play("WallBounce", Config.PetBook.NoVolume) -- the book's soft knock, not a harsh buzz (as a dark card)
+		end
+		paintRack()
+		paintCounts()
+	end
+
 	-- Fills the counts: the pill, the meter and the rail.
-	local function paintCounts()
+	function paintCounts()
 		local counts = PetBook.counts(Catalog.Items, ownedMap())
 		if not State.loaded then
 			pill.Visible = false
@@ -1264,7 +1724,13 @@ function Menus.openCustomize()
 		end
 		pill.Visible = true
 		pillText.Text = PetBook.headerText(counts.owned, counts.total)
-		meterFill.Size = UDim2.fromScale(if counts.total > 0 then counts.owned / counts.total else 0, 1)
+		-- R-0084: the meter fills toward the next goal (full while one is ready), and to owned / total only after the last claim
+		local meter = PetMilestones.meter(counts.owned, claimedNow(), counts.total)
+		meterFill.Size = UDim2.fromScale(meter.fill, 1)
+		ticketCell.Visible = meter.ticket
+		if meter.ticket then
+			paintTicketCell(PetMilestones.anyReady(counts.owned, claimedNow()))
+		end
 		railButtons.Mine.count.Text = tostring(counts.mine)
 		for _, rarity in Config.Rarities do
 			railButtons[rarity].count.Text = ("%d/%d"):format(counts.rarity[rarity].owned, counts.rarity[rarity].total)
@@ -1334,6 +1800,7 @@ function Menus.openCustomize()
 			return
 		end
 		paintCounts()
+		paintRack()
 		if State.loaded ~= shownLoaded then
 			shownLoaded = State.loaded
 			setSection(PetBook.clean(remembered.section, PetBook.counts(Catalog.Items, ownedMap()).owned), nil)
@@ -1385,6 +1852,7 @@ function Menus.openCustomize()
 
 	-- Open: on the section kept this session, or on the section of a pet won this session, scrolled to it and lit until the book closes.
 	local counts = paintCounts()
+	paintRack()
 	local focusId: string? = nil
 	local startSection = PetBook.clean(remembered.section, counts.owned)
 	if State.loaded then
@@ -1411,6 +1879,7 @@ function Menus.openCustomize()
 	panel.Destroying:Connect(function()
 		alive = false
 		buildToken += 1
+		milestoneHandler = nil
 		State.clearNewPets() -- the highlight goes when the book closes
 		for _, conn in connections do
 			conn:Disconnect()

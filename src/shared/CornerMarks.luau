@@ -1,7 +1,8 @@
 --!nonstrict
 -- The corner mark on each HUD door (R-0052; docs/cards/hud-corner-marks.md): which door shows a red "!" or a green tick, and when.
 -- Pure rules, no Roblox services, so Lune can test them; the doors only draw what these return (client/Door setBadge).
--- Everything here is session-local: nothing is saved, so no profile field, remote or payout path is involved.
+-- The marks themselves are session-local: nothing here is saved. The one saved input is the Pet Book goals' claimed flags, which the
+-- caller turns into a count (CornerMarks.pets); this module never reads a profile, remote or payout path.
 
 local CornerMarks = {}
 
@@ -22,6 +23,16 @@ end
 -- Style: "!" while the player owns a cosmetic they have not seen this session.
 function CornerMarks.style(unseenCount: number): string?
 	if type(unseenCount) == "number" and unseenCount > 0 then
+		return "bang"
+	end
+	return nil
+end
+
+-- Pets (the Pet Book door): "!" while a pet the book has not shown yet is owned (the Style rule above) or a Pet Book goal can be
+-- claimed (R-0084, PetMilestones.claimable). Opening the book clears only the first cause; the second stays until the last ready
+-- goal is claimed. Nothing to claim and nothing unseen: no mark.
+function CornerMarks.pets(unseenCount: number, claimableCount: number): string?
+	if (type(unseenCount) == "number" and unseenCount > 0) or (type(claimableCount) == "number" and claimableCount > 0) then
 		return "bang"
 	end
 	return nil
