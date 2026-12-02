@@ -42,30 +42,42 @@ local function supported(): boolean
 	return supportCache :: boolean
 end
 
+local motorToken = 0
+
 local function play(strength: number, seconds: number)
-	-- HapticEffect first: a short pulse that fades out.
+	-- HapticEffect first: a short pulse that fades out. If anything throws after the parent is set, the effect is destroyed.
+	local effect: Instance? = nil
 	local ok = pcall(function()
-		local effect = Instance.new("HapticEffect")
-		effect.Type = (Enum :: any).HapticEffectType.Custom
-		effect.Waveform = NumberSequence.new({ NumberSequenceKeypoint.new(0, strength), NumberSequenceKeypoint.new(1, 0) })
-		effect.Looped = false
-		effect.Parent = Players.LocalPlayer
-		effect:Play()
-		task.delay(seconds + 0.05, function()
-			effect:Destroy()
-		end)
+		effect = Instance.new("HapticEffect")
+		local e: any = effect
+		e.Type = (Enum :: any).HapticEffectType.Custom
+		e.Waveform = NumberSequence.new({ NumberSequenceKeypoint.new(0, strength), NumberSequenceKeypoint.new(1, 0) })
+		e.Looped = false
+		e.Parent = Players.LocalPlayer
+		e:Play()
 	end)
-	if ok then
+	if ok and effect then
+		local made = effect
+		task.delay(seconds + 0.05, function()
+			made:Destroy()
+		end)
 		return
 	end
+	if effect then
+		effect:Destroy()
+	end
 	if supported() then
+		motorToken += 1
+		local mine = motorToken
 		pcall(function()
 			HapticService:SetMotor(Enum.UserInputType.Touch, Enum.VibrationMotor.Small, strength)
-			task.delay(seconds, function()
+		end)
+		task.delay(seconds, function()
+			if motorToken == mine then -- a newer tap owns the motor: do not cut it short
 				pcall(function()
 					HapticService:SetMotor(Enum.UserInputType.Touch, Enum.VibrationMotor.Small, 0)
 				end)
-			end)
+			end
 		end)
 	end
 end
