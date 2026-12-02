@@ -67,6 +67,7 @@ return {
 	minus = { drawn = "minus", color = "Text" },
 	add = { drawn = "plus", color = "Text" }, -- "plus" is the ticket shop's uploaded plus
 	phone = { drawn = "phone", color = "Text" },
+	invite = { drawn = "invite", color = "Text" }, -- the results card's Invite button (R-0082), tinted by the button
 	wheel = { glyph = "🎡", id = nil },
 	-- The prize wheel menu (docs/ui/wheel-engaging.md): a prize's kind when its picture is missing, the Odds
 	-- button and the way back. Art: Lucide / Tabler (MIT) white PNGs, once uploaded to the group.

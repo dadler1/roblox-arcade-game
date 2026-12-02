@@ -85,6 +85,7 @@ DrawnIcons.Kinds = {
 	"minus",
 	"plus",
 	"phone",
+	"invite",
 }
 
 -- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing. `style` is for
@@ -555,6 +556,12 @@ function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: C
 		bar("Button", 10, 15, 2.4, 2.4, 0, true)
 		bar("BuzzL", 2.6, 10, 2.4, 7)
 		bar("BuzzR", 17.4, 10, 2.4, 7)
+	elseif kind == "invite" then
+		-- Invite (R-0082): a head and shoulders with a bold plus at the upper right (add someone)
+		bar("Head", 7.6, 6.4, 7.4, 7.4, 0, true)
+		bar("Shoulders", 7.6, 15.2, 13.4, 7, 0, true)
+		bar("Across", 15.8, 6.8, 7.6, 3.6)
+		bar("Down", 15.8, 6.8, 3.6, 7.6)
 	end
 	return icon
 end

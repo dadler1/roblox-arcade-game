@@ -54,6 +54,8 @@ AnalyticsEvents.CUSTOM_EVENTS = {
 	DeviceInfo = true, -- live telemetry P2: the one device report of a sampled session: the short side in px; device class, input, screen word
 	PerfFps = true, -- live telemetry P2: average fps of a sampled player; context, device class, low-fps word
 	PerfMemory = true, -- live telemetry P2: client memory in MB of a sampled player; context, device class, memory word
+	PlayTogether = true, -- a "Play again together" vote closed (R-0082): game, accepted/declined/timeout/taken/left, playtime bucket (no ids)
+	JoinedFromInvite = true, -- a join carried the results-card invite tag (R-0082): playtime bucket only (never the inviter)
 }
 
 local GAME_TYPES = {}
@@ -135,6 +137,8 @@ AnalyticsEvents.FIELDS = {
 	DeviceInfo = { DEVICE_WORDS, INPUT_WORDS, SCREEN_WORDS },
 	PerfFps = { CONTEXTS, DEVICE_WORDS, FPS_WORDS },
 	PerfMemory = { CONTEXTS, DEVICE_WORDS, MEMORY_WORDS },
+	PlayTogether = { GAME_TYPES, { "accepted", "declined", "timeout", "taken", "left" }, BUCKETS },
+	JoinedFromInvite = { BUCKETS },
 } :: { [string]: any }
 
 -- Economy transaction types: Roblox's own names plus one custom ("Refund").

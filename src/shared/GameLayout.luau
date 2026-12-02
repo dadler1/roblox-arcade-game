@@ -116,6 +116,17 @@ local C = {
 		leaveW = 170,
 		doneW = 170,
 		buttonGap = 16,
+		-- "Play again together" and Invite (R-0082, docs/ui/play-with-friends.md): the primary is wider for its three words and the
+		-- partner chip; Leave beside it is narrower; Invite is the smallest and always last. A row that is wider than the card's
+		-- content (portrait) wraps onto a second row `rowGap` below.
+		playW = 240,
+		leaveTwoW = 120,
+		inviteW = 120,
+		rowGap = 8,
+		chip = 32, -- the partner face chip inside the primary
+		chipRight = 8, -- px from the chip's right edge to the button's right edge
+		chipTick = 16, -- the ready tick on the chip's corner
+		chipTextPad = 50, -- the primary's right text padding while it carries the chip (text never runs under the chip)
 		spacerMin = 4,
 		-- `opts.fit` (R-0061): the card takes the height of its content, and the Spin! meter's tag sits on the ring's lower edge
 		fitSpacer = 16, -- px between the last line and the buttons
@@ -1113,15 +1124,46 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 	local tap = math.ceil(C.TapMin / clamp(opts.scale or 1, 0.1, 4))
 	local headerH = if opts.header then math.max(K.header, tap) else K.header
 	local buttonH = math.max(K.buttonH, tap)
+	-- The buttons, in order, packed into rows: as many as fit the content width, then a new row (R-0082: Invite is last).
+	local items: { { name: string, w: number, role: string } } = {}
+	if opts.together then
+		table.insert(items, { name = "Play", w = K.playW, role = "primary" })
+		table.insert(items, { name = "Leave", w = K.leaveTwoW, role = "secondary" })
+	elseif opts.replay then
+		table.insert(items, { name = "Again", w = K.againW, role = "primary" })
+		table.insert(items, { name = "Leave", w = K.leaveW, role = "secondary" })
+	else
+		table.insert(items, { name = "Done", w = K.doneW, role = "primary" })
+	end
+	if opts.invite then
+		table.insert(items, { name = "Invite", w = K.inviteW, role = "secondary" })
+	end
+	local rowsOfButtons: { { any } } = { {} }
+	local rowW = 0
+	for _, item in items do
+		local row = rowsOfButtons[#rowsOfButtons]
+		local wide = if #row == 0 then item.w else rowW + K.buttonGap + item.w
+		if #row > 0 and wide > base.w - 2 * K.pad then
+			table.insert(rowsOfButtons, { item })
+			rowW = item.w
+		else
+			table.insert(row, item)
+			rowW = wide
+		end
+	end
+	local extraRows = (#rowsOfButtons - 1) * (buttonH + K.rowGap)
 	-- the red X and the buttons grow to `tap`; the card is as much taller as they are
-	local size = { w = base.w, h = base.h + (if opts.header then headerH - K.header else 0) + (buttonH - K.buttonH) + (opts.grown or 0) }
+	local size = {
+		w = base.w,
+		h = base.h + (if opts.header then headerH - K.header else 0) + (buttonH - K.buttonH) + extraRows + (opts.grown or 0),
+	}
 	local m = C.Margin[mode]
 	local detailLines = clamp(opts.detailLines or K.detailLines[mode], 1, 2)
 	local noteLines = clamp(opts.noteLines or 0, 0, 2)
 	if opts.fit then
 		local top = if opts.header then headerH else K.game
 		local content = K.pad * 2 + top + K.gap + K.title + K.gap + detailLines * K.detailLine + C.Gap + K.hero + K.heroGap
-		content += (if opts.best then K.best else 0) + noteLines * K.noteLine + K.fitSpacer + buttonH
+		content += (if opts.best then K.best else 0) + noteLines * K.noteLine + K.fitSpacer + buttonH + extraRows
 		size.h = math.min(content, safe.h - 2 * m)
 		-- A low or scaled phone: before a line is dropped, the card takes half of each margin (the least spacer stays).
 		-- It stays centred, so m / 4 or more is clear above and below it.
@@ -1180,7 +1222,7 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 		put(list, "Note", "ResultsCard", cx, cursor, cw, noteLines * K.noteLine, "text")
 		cursor += noteLines * K.noteLine
 	end
-	local buttonsY = cy + ch - buttonH
+	local buttonsY = cy + ch - buttonH - extraRows
 	local spacer = buttonsY - cursor
 	-- Not enough room for the lines (a note and the Mastery line with the best line): the card grows by the shortfall, as far as the
 	-- screen allows, so both lines keep their 16 px text instead of one being dropped (card 3252cc). The phone held sideways has no room.
@@ -1193,14 +1235,19 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 		end
 	end
 	put(list, "Spacer", "ResultsCard", cx, cursor, cw, math.max(spacer, 0), nil)
-	put(list, "Buttons", "ResultsCard", cx, buttonsY, cw, buttonH, nil)
-	if opts.replay then
-		local total = K.againW + K.buttonGap + K.leaveW
+	put(list, "Buttons", "ResultsCard", cx, buttonsY, cw, buttonH + extraRows, nil)
+	-- every row is centred as a group on the card
+	for r, row in rowsOfButtons do
+		local total = -K.buttonGap
+		for _, item in row do
+			total += K.buttonGap + item.w
+		end
 		local bx = cx + (cw - total) / 2
-		put(list, "Again", "Buttons", bx, buttonsY, K.againW, buttonH, "button", nil, { role = "primary" })
-		put(list, "Leave", "Buttons", bx + K.againW + K.buttonGap, buttonsY, K.leaveW, buttonH, "button", nil, { role = "secondary" })
-	else
-		put(list, "Done", "Buttons", cx + (cw - K.doneW) / 2, buttonsY, K.doneW, buttonH, "button", nil, { role = "primary" })
+		local rowY = buttonsY + (r - 1) * (buttonH + K.rowGap)
+		for _, item in row do
+			put(list, item.name, "Buttons", bx, rowY, item.w, buttonH, "button", nil, { role = item.role })
+			bx += item.w + K.buttonGap
+		end
 	end
 	local by = {}
 	for _, r in list do
@@ -1215,6 +1262,7 @@ function GameLayout.results(safe: Safe, optsIn: { [string]: any }?)
 		stub = { w = stubW, size = stubSize, text = text },
 		spacer = spacer,
 		fits = spacer >= K.spacerMin,
+		buttonRows = #rowsOfButtons,
 		hud = K.hud,
 		tap = tap,
 	}

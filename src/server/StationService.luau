@@ -15,6 +15,8 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local GameRegistry = require(Shared.GameRegistry)
 local GameCopy = require(Shared.GameCopy)
+local InviteRules = require(Shared.InviteRules)
+local MogTimeline = require(Shared.MogTimeline)
 local Analytics = require(script.Parent.Analytics)
 local Telemetry = require(script.Parent.Telemetry)
 local BoardService = require(script.Parent.BoardService)
@@ -83,8 +85,24 @@ local MatchResult = Net.event("MatchResult")
 local LeaveSeat = Net.event("LeaveSeat")
 local ArcadeFrame = Net.unreliable("ArcadeFrame")
 local ArcadeInput = Net.unreliable("ArcadeInput")
+local PlayTogether = Net.event("PlayTogether")
 
 local practiceNowAllowed -- defined with "Play with bot" below; sit() reads it
+local openPlayTogether -- defined with "Play again together" below; endMatch calls it
+local finishVote -- defined with "Play again together" below; sit() calls it
+
+-- An open "Play again together" vote (R-0082): the two players of a finished match, in match order, and their old seats.
+type Vote = {
+	station: any,
+	vote: any, -- MogTimeline.newRematchVote over the two UserIds
+	players: { Player },
+	seat: { [Player]: number },
+	calls: { [Player]: number }, -- PlayTogether calls each player sent in this vote (MaxVotes)
+	closesAt: number, -- os.clock()
+	closed: boolean,
+}
+local votes: { [Player]: Vote } = {} -- the open vote a player is in
+local stationVotes: { [any]: Vote } = {} -- the open vote at a station
 
 local function seatCount(station: Station): number
 	return Config.SeatsRequired[station.gameType] or 2
@@ -177,7 +195,7 @@ end
 
 -- Pays each player and shows their results. Returns each player's outcome
 -- and score for analytics. `botMatch` (Studio only, the bot seat) pays nothing: a human cannot farm tickets from the bot.
-local function payout(station: Station, result: any, players: { Player? }, botMatch: boolean?): ({ [number]: string }, { [number]: number })
+local function payout(station: Station, result: any, players: { Player? }, botMatch: boolean?, together: boolean?): ({ [number]: string }, { [number]: number })
 	local gameType = station.gameType
 	local cfg = (Config.Payouts :: any)[gameType]
 	local name = Config.GameNames[gameType]
@@ -401,6 +419,11 @@ local function payout(station: Station, result: any, players: { Player? }, botMa
 	for i, msg in messages do
 		local p = players[i]
 		if p and p.Parent then
+			-- "Play again together" (R-0082): the card offers it with the partner's name and id for the face chip (no other data).
+			local partner = if together then players[3 - i] else nil
+			if partner then
+				msg.together = { name = partner.DisplayName, userId = partner.UserId }
+			end
 			-- The scores above are the ones the server computed or replayed.
 			if scores[i] then
 				msg.best = BoardService.record(p, gameType, scores[i])
@@ -494,9 +517,30 @@ local function endMatch(station: Station, result: any)
 			players[i] = p
 		end
 	end
+	-- The seat each match index sat in, for "Play again together" (same seat index, D5).
+	local seatOf: { [number]: number } = {}
+	local rosterIndex: { [number]: number } = station.rosterIndex or {}
+	for seatIndex, matchIndex in rosterIndex do
+		seatOf[matchIndex] = seatIndex
+	end
+	local humansAtEnd = 0
+	for i in roster do
+		if players[i] then
+			humansAtEnd += 1
+		end
+	end
+	local together = SeatRules.playTogetherOffered({
+		gameType = station.gameType,
+		humans = humansAtEnd,
+		rosterSize = #roster,
+		botMatch = botMatch,
+		practice = station.practice == true,
+		forfeit = type(result) == "table" and result.forfeit == true,
+		leaver = if type(result) == "table" then result.leaver else nil,
+	})
 	station.roster = nil
 	station.rosterIndex = nil
-	local outcomes, scores = payout(station, result, players, botMatch)
+	local outcomes, scores = payout(station, result, players, botMatch, together)
 	station.inputs = nil
 	station.practice = nil
 	local key = analyticsKey(station.gameType, #roster)
@@ -541,6 +585,9 @@ local function endMatch(station: Station, result: any)
 	end
 	station.ending = false
 	setPrompts(station)
+	if together then
+		openPlayTogether(station, { players[1] :: Player, players[2] :: Player }, seatOf)
+	end
 end
 
 -- Match start -----------------------------------------------------------------
@@ -738,6 +785,78 @@ local function startPracticeNow(player: Player)
 	startMatch(station)
 end
 
+-- "Play again together" (R-0082) -------------------------------------------------------
+
+-- Takes a vote off the books (the remote ignores its players from now on). Returns false if it was already closed.
+local function closeVote(v: Vote): boolean
+	if v.closed then
+		return false
+	end
+	v.closed = true
+	for _, p in v.players do
+		if votes[p] == v then
+			votes[p] = nil
+		end
+	end
+	if stationVotes[v.station] == v then
+		stationVotes[v.station] = nil
+	end
+	return true
+end
+
+local function logVote(v: Vote, outcome: string)
+	for _, p in v.players do
+		if p.Parent then
+			Analytics.custom(p, "PlayTogether", 1, v.station.gameType, outcome, Analytics.bucket(p))
+		end
+	end
+end
+
+local function tellEnded(v: Vote)
+	for _, p in v.players do
+		if p.Parent then
+			PlayTogether:FireClient(p, { state = "ended" })
+		end
+	end
+end
+
+-- Ends a vote that did not start a match: both cards fall back to Done. `outcome` is declined, timeout, taken or left.
+finishVote = function(v: Vote, outcome: string)
+	if not closeVote(v) then
+		return
+	end
+	logVote(v, outcome)
+	tellEnded(v)
+end
+
+-- Whether `player` may still take part, and if not, the outcome word for analytics. Server state only.
+local function voteCheck(v: Vote, player: Player): (boolean, string?)
+	local station = v.station
+	local index = v.seat[player]
+	local root = player.Parent and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local distance = if root and index then (root.Position - station.seats[index].Position).Magnitude else nil
+	local now = os.clock()
+	local seatFree = index ~= nil and station.occupants[index] == nil and station.match == nil and not station.ending
+	local ok = SeatRules.playTogetherAllowed({
+		inVote = votes[player] == v,
+		now = now,
+		closesAt = v.closesAt,
+		distance = distance,
+		seated = seatedAt[player] ~= nil,
+		seatFree = seatFree,
+	})
+	if ok then
+		return true, nil
+	end
+	if now >= v.closesAt then
+		return false, "timeout"
+	end
+	if seatedAt[player] ~= nil or not seatFree then
+		return false, "taken"
+	end
+	return false, "left"
+end
+
 -- Sitting ----------------------------------------------------------------------
 
 -- `source` ("prompt", "playAgain" or "dev") is printed in Studio so an
@@ -760,6 +879,15 @@ local function sit(station: Station, index: number, player: Player, source: stri
 		print("[StationService] seating", player.Name, "at", station.model.Name, "via", source)
 	end
 	lastSolo[player] = nil
+	-- Sitting anywhere ends this player's "Play again together" vote; a third player taking a seat here ends the pair's vote.
+	local mine = votes[player]
+	if mine then
+		finishVote(mine, "taken")
+	end
+	local here = stationVotes[station]
+	if here then
+		finishVote(here, "taken")
+	end
 	seatedAt[player] = { station = station, index = index }
 	station.occupants[index] = player
 	setPrompts(station)
@@ -798,6 +926,136 @@ local function sit(station: Station, index: number, player: Player, source: stri
 		end
 	end
 	checkStart(station)
+end
+
+-- Both said yes: the server checks both players again, then seats only those two, each in their old seat. If either cannot sit,
+-- the other is stood up and both cards fall back to Done (D6). The vote is closed before seating, so sit() does not end it.
+local function startTogether(v: Vote)
+	for _, p in v.players do
+		local ok, why = voteCheck(v, p)
+		if not ok then
+			finishVote(v, why or "taken")
+			return
+		end
+	end
+	closeVote(v)
+	local station = v.station
+	for _, p in v.players do
+		sit(station, v.seat[p], p, "playTogether")
+	end
+	local seatedBoth = true
+	for _, p in v.players do
+		local entry = seatedAt[p]
+		if not entry or entry.station ~= station then
+			seatedBoth = false
+		end
+	end
+	if not seatedBoth then
+		for _, p in v.players do
+			local entry = seatedAt[p]
+			if entry and entry.station == station then
+				StationService.leave(p)
+			end
+		end
+		logVote(v, "taken")
+		tellEnded(v)
+		return
+	end
+	logVote(v, "accepted")
+	for _, p in v.players do
+		PlayTogether:FireClient(p, { state = "start" })
+	end
+end
+
+-- Opens the vote after endMatch stood the pair up. A watcher checks distance, seats and the window every CheckSeconds.
+openPlayTogether = function(station: Station, pair: { Player }, seatOf: { [number]: number })
+	for _, p in pair do
+		local old = votes[p]
+		if old then
+			finishVote(old, "taken")
+		end
+	end
+	local oldHere = stationVotes[station]
+	if oldHere then
+		finishVote(oldHere, "taken")
+	end
+	local v: Vote = {
+		station = station,
+		vote = MogTimeline.newRematchVote({ pair[1].UserId, pair[2].UserId }),
+		players = pair,
+		seat = { [pair[1]] = seatOf[1] or 1, [pair[2]] = seatOf[2] or 2 },
+		calls = {},
+		closesAt = os.clock() + Config.PlayTogether.Seconds,
+		closed = false,
+	}
+	v.vote:open(v.closesAt)
+	votes[pair[1]] = v
+	votes[pair[2]] = v
+	stationVotes[station] = v
+	task.spawn(function()
+		while not v.closed do
+			task.wait(Config.PlayTogether.CheckSeconds)
+			if v.closed then
+				return
+			end
+			for _, p in v.players do
+				local ok, why = voteCheck(v, p)
+				if not ok then
+					finishVote(v, why or "left")
+					return
+				end
+			end
+		end
+	end)
+end
+
+-- A client's answer: yes (true) or no (false). Ignored unless it is a boolean from a player in an open vote, and past MaxVotes
+-- calls in that vote. A repeat yes changes nothing; a no ends the vote for both.
+local function onPlayTogether(player: Player, yes: any)
+	if type(yes) ~= "boolean" then
+		return
+	end
+	local v = votes[player]
+	if not v or v.closed then
+		return
+	end
+	local calls = (v.calls[player] or 0) + 1
+	v.calls[player] = calls
+	if calls > Config.PlayTogether.MaxVotes then
+		return
+	end
+	if not yes then
+		finishVote(v, "declined")
+		return
+	end
+	if v.vote.votes[player.UserId] == true then
+		return -- already said yes
+	end
+	local ok, why = voteCheck(v, player)
+	if not ok then
+		finishVote(v, why or "left")
+		return
+	end
+	local answer = v.vote:cast(player.UserId, true, os.clock())
+	if answer == "pending" then
+		PlayTogether:FireClient(player, { state = "waiting" })
+		for _, other in v.players do
+			if other ~= player and other.Parent then
+				PlayTogether:FireClient(other, { state = "partnerReady" })
+			end
+		end
+	elseif answer == "start" then
+		startTogether(v)
+	else
+		finishVote(v, "timeout")
+	end
+end
+
+-- A join that carries the results-card invite tag logs one JoinedFromInvite, with no inviter id (R-0082 c4).
+function StationService.noteJoin(player: Player, joinData: any)
+	if InviteRules.fromInvite(joinData) then
+		Analytics.custom(player, "JoinedFromInvite", 1, Analytics.bucket(player))
+	end
 end
 
 -- Sits a player at a station's seat, as if they used its prompt. Used by
@@ -1000,7 +1258,13 @@ function StationService.start()
 		end
 	end)
 
+	PlayTogether.OnServerEvent:Connect(onPlayTogether)
+
 	Players.PlayerRemoving:Connect(function(player)
+		local v = votes[player]
+		if v then
+			finishVote(v, "left")
+		end
 		StationService.leave(player)
 		lastSolo[player] = nil
 		matchLimiter:clear(player)
@@ -1008,16 +1272,30 @@ function StationService.start()
 	end)
 
 	-- Dying (or respawning) while seated also leaves the seat.
+	local function onCharacterRemoving(player: Player)
+		local v = votes[player]
+		if v then
+			finishVote(v, "left")
+		end
+		StationService.leave(player)
+		lastSolo[player] = nil
+	end
+	-- The join data is read once, in a pcall: only its LaunchData tag is looked at (R-0082 c4).
+	local function joinData(player: Player): any
+		local ok, data = pcall(function()
+			return (player :: any):GetJoinData()
+		end)
+		return if ok then data else nil
+	end
 	Players.PlayerAdded:Connect(function(player)
+		StationService.noteJoin(player, joinData(player))
 		player.CharacterRemoving:Connect(function()
-			StationService.leave(player)
-			lastSolo[player] = nil
+			onCharacterRemoving(player)
 		end)
 	end)
 	for _, player in Players:GetPlayers() do
 		player.CharacterRemoving:Connect(function()
-			StationService.leave(player)
-			lastSolo[player] = nil
+			onCharacterRemoving(player)
 		end)
 	end
 end

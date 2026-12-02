@@ -25,6 +25,49 @@ function SeatRules.playAgainAllowed(entry: PlayAgainEntry?, now: number, distanc
 	return distance <= Config.PlayAgain.MaxDistance
 end
 
+-- "Play again together" (R-0082 D1): offered after a finished match of a listed game with two humans still seated at the end. Not
+-- after a forfeit or a partner who left (the result names a leaver), not with the Studio bot and not for a practice round.
+export type PlayTogetherMatch = {
+	gameType: string,
+	humans: number, -- players in the roster still seated at the end
+	rosterSize: number,
+	botMatch: boolean?,
+	practice: boolean?,
+	forfeit: boolean?,
+	leaver: number?,
+}
+function SeatRules.playTogetherOffered(m: PlayTogetherMatch): boolean
+	local cfg = Config.PlayTogether
+	if not cfg.Enabled or not cfg.Games[m.gameType] then
+		return false
+	end
+	if m.rosterSize ~= 2 or m.humans ~= 2 then
+		return false
+	end
+	return not m.botMatch and not m.practice and not m.forfeit and m.leaver == nil
+end
+
+-- Whether a player may still vote in, or be seated by, an open "Play again together" vote (D4, D6). Fed only from server state:
+-- `inVote` (the server opened a vote with this player in it), the clock and the window's end, the distance to the player's old
+-- seat (nil when the character is gone), whether the player sits at any station, and whether the old seat is free.
+export type PlayTogetherCheck = {
+	inVote: boolean,
+	now: number,
+	closesAt: number,
+	distance: number?,
+	seated: boolean,
+	seatFree: boolean,
+}
+function SeatRules.playTogetherAllowed(c: PlayTogetherCheck): boolean
+	if not c.inVote or c.seated or not c.seatFree or not c.distance then
+		return false
+	end
+	if c.now >= c.closesAt then
+		return false
+	end
+	return c.distance <= Config.PlayTogether.MaxDistance
+end
+
 -- A seat's occupant is allowed only if the station put that player there.
 function SeatRules.occupantAllowed(tracked: Player?, occupantPlayer: Player?): boolean
 	return occupantPlayer ~= nil and occupantPlayer == tracked

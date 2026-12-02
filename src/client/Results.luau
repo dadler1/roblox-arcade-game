@@ -19,8 +19,10 @@ local GameLayout = require(Shared.GameLayout)
 local Net = require(Shared.Net)
 local PoolLayout = require(Shared.PoolLayout)
 local ResultSounds = require(Shared.ResultSounds)
+local InviteRules = require(Shared.InviteRules)
 local GameStage = require(script.Parent.GameStage)
 local Haptics = require(script.Parent.Haptics)
+local Invite = require(script.Parent.Invite)
 local Sfx = require(script.Parent.Sfx)
 local UI = require(script.Parent.UI)
 
@@ -64,12 +66,18 @@ function Results.show(opts: { [string]: any }): Frame
 	-- The Mastery line goes under the note, so a finish after the pool is spent still shows what it earned (R-0048 AC4).
 	local xpLine = PoolLayout.xpLine(msg.xp)
 	local spentToday = msg.done == true and msg.tickets <= 0 -- never a "+0": the stub says Done
-	local function lay(noteLines: number, withBest: boolean): any
+	-- R-0082: "Play again together" after a two-human match (the server sends the partner's name and id), and Invite when Roblox
+	-- said this player may invite (a false or failed check hides it with no message).
+	local together = if type(msg.together) == "table" then msg.together else nil
+	local inviteShown = Invite.visible()
+	local function lay(noteLines: number, withBest: boolean, offer: boolean?): any
 		return GameLayout.results(stageParts.safe, {
 			gain = msg.tickets,
 			noteLines = noteLines,
 			best = withBest,
 			replay = msg.replay == true,
+			together = if offer == nil then together ~= nil else offer,
+			invite = inviteShown,
 			header = true, -- the window family's title row: the lime tab with the game's name and the red X
 			fit = true, -- as high as its content, with the meter's tag under the ring (R-0061)
 			scale = if fit then fit.Scale else 1, -- the stage is scaled to fit: the X and the buttons stay 44 px on the glass (V4)
@@ -117,11 +125,15 @@ function Results.show(opts: { [string]: any }): Frame
 			opts.onLand(1, 1)
 		end
 	end
+	local withdraw: (() -> ())? = nil -- set while a "Play again together" vote is open: closing the card says no (D4)
 	local function close()
 		if closed then
 			return
 		end
 		closed = true
+		if withdraw then
+			withdraw()
+		end
 		settle()
 		if panel.Parent then
 			panel:Destroy()
@@ -356,13 +368,199 @@ function Results.show(opts: { [string]: any }): Frame
 	end
 
 	-- The buttons.
-	local function button(rect: any, role: string, words: string, onClick: () -> ())
-		local made = UI.chunkyButton(panel, { role = role, text = words, size = UDim2.fromOffset(rect.w, rect.h), onClick = onClick })
+	local function button(rect: any, role: string, words: string, onClick: () -> (), icon: string?)
+		local made = UI.chunkyButton(panel, { role = role, text = words, icon = icon, size = UDim2.fromOffset(rect.w, rect.h), onClick = onClick })
 		made.Name = words
 		placeIn(made, rect, card)
 		return made
 	end
-	if msg.replay then
+	-- Invite (R-0082 D3): the last and smallest button. A tap opens Roblox's prompt (Invite.onTap, the only caller); the button
+	-- then rests for the cooldown with no number on it. Nothing is paid or counted for inviting.
+	local inviteButton: TextButton? = nil
+	local function buildInvite(rect: any)
+		if not rect then
+			return
+		end
+		local made = button(rect, "secondary", GameCopy.results.invite, function()
+			if Invite.onTap() then
+				Sfx.play("BrickPop")
+			end
+		end, "invite")
+		made.Name = "Invite"
+		inviteButton = made
+		local function rest()
+			if made.Parent then
+				UI.setButtonState(made, if Invite.ready() then "default" else "disabled")
+			end
+		end
+		rest()
+		local conn = Invite.promptChanged:Connect(function()
+			rest()
+			task.delay(Config.Invite.CooldownSeconds, rest)
+		end)
+		made.Destroying:Once(function()
+			conn:Disconnect()
+		end)
+	end
+
+	-- "Play again together" (R-0082 D4 to D9): a consent vote. My yes shows "Waiting for <name>" in calm violet; the partner's yes
+	-- lights the face chip with a tick; both yes closes the card and the server seats the pair. Any no, a close, a walk away or the
+	-- server's window ending shows Done on both cards. No countdown is shown.
+	local voteOpen = together ~= nil
+	local voteConn: RBXScriptConnection? = nil
+	local playButton: TextButton? = nil
+	local leaveButton: TextButton? = nil
+	local tick: GuiObject? = nil
+	local function endVoteHere()
+		voteOpen = false
+		withdraw = nil
+		if voteConn then
+			voteConn:Disconnect()
+			voteConn = nil
+		end
+	end
+	local function showDone()
+		if not panel.Parent then
+			return
+		end
+		endVoteHere()
+		-- the row falls back to Done (and Invite), laid out by the card without the offer and kept at the same distance from the
+		-- card's bottom edge
+		local lines = if noteText then (if string.find(noteText, "\n", 1, true) then 2 else 1) else 0
+		local after = lay(lines, bestLine ~= nil, false)
+		local function placeFromBottom(object: GuiObject, rect: any)
+			object.Position = UDim2.fromOffset(rect.x - after.card.x, card.h - (after.card.y + after.card.h - rect.y))
+			object.Size = UDim2.fromOffset(rect.w, rect.h)
+		end
+		for _, old in { playButton, leaveButton, inviteButton } do
+			if old then
+				old:Destroy()
+			end
+		end
+		playButton, leaveButton = nil, nil
+		local done = UI.chunkyButton(panel, { role = "primary", text = GameCopy.results.done, onClick = close })
+		done.Name = GameCopy.results.done
+		placeFromBottom(done, after.by.Done)
+		if after.by.Invite then
+			buildInvite(after.by.Invite)
+			if inviteButton then
+				placeFromBottom(inviteButton, after.by.Invite)
+			end
+		end
+	end
+	local function buildChip(parent: TextButton)
+		local K = GameLayout.C.Results
+		-- the text stops short of the chip; the inner rim keeps its 4 px inset on the button's edge
+		local pad = parent:FindFirstChildOfClass("UIPadding")
+		local grow = 0
+		if pad then
+			grow = K.chipTextPad - pad.PaddingRight.Offset
+			pad.PaddingRight = UDim.new(0, K.chipTextPad)
+		end
+		local rim = parent:FindFirstChild("Rim")
+		if rim and rim:IsA("GuiObject") then
+			rim.Size = rim.Size + UDim2.fromOffset(grow, 0)
+		end
+		local chip = UI.make("Frame", {
+			Name = "PartnerChip",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, K.chipTextPad - K.chipRight, 0.5, 0), -- the padded box's right edge is chipTextPad in from the button's
+			Size = UDim2.fromOffset(K.chip, K.chip),
+			BackgroundColor3 = C.PanelLight,
+			Active = false,
+			ZIndex = parent.ZIndex + 1,
+			Parent = parent,
+		}, { UI.corner(999), UI.stroke(C.Outline, 2) })
+		chip:SetAttribute("IntendedOverlap", "partner chip sits in the Play again button")
+		local face = UI.make("ImageLabel", {
+			Name = "Face",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ImageTransparency = 0.4, -- a faint face until the partner says yes
+			Active = false,
+			ZIndex = chip.ZIndex,
+			Parent = chip,
+		}, { UI.corner(999) })
+		task.spawn(function()
+			local ok, image = pcall(function()
+				return game:GetService("Players"):GetUserThumbnailAsync(together.userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+			end)
+			if ok and type(image) == "string" and face.Parent then
+				face.Image = image
+			end
+		end)
+		local mark = UI.icon("check", K.chipTick)
+		mark.Name = "ReadyTick"
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.new(1, -2, 1, -2)
+		mark.Visible = false
+		mark:SetAttribute("IntendedOverlap", "ready mark on the partner chip")
+		for _, part in mark:GetDescendants() do
+			if part:IsA("GuiObject") then
+				part.ZIndex = chip.ZIndex + 1
+			end
+		end
+		mark.ZIndex = chip.ZIndex + 1
+		mark.Parent = chip
+		tick = mark
+		return chip, face
+	end
+
+	if together then
+		local chip, face
+		local name = InviteRules.shortName(together.name)
+		playButton = button(by.Play, "primary", GameCopy.results.playTogether, function()
+			if not voteOpen or not playButton then
+				return
+			end
+			-- the swap is on the screen at once (optimistic); the server's "waiting" or "ended" follows
+			Sfx.play("BrickPop")
+			playButton:SetAttribute("Label", nil)
+			playButton.Text = GameCopy.waitingFor(name)
+			playButton:SetAttribute("Role", "secondary")
+			playButton.BackgroundColor3 = C.Secondary
+			playButton.TextColor3 = C.White
+			playButton.Active = false
+			Net.event("PlayTogether"):FireServer(true)
+		end)
+		local made = playButton :: TextButton
+		made.Name = "Play"
+		chip, face = buildChip(made)
+		leaveButton = button(by.Leave, "secondary", GameCopy.results.leave, close)
+		withdraw = function()
+			endVoteHere()
+			Net.event("PlayTogether"):FireServer(false)
+		end
+		voteConn = Net.event("PlayTogether").OnClientEvent:Connect(function(update)
+			local state = type(update) == "table" and update.state or nil
+			if not voteOpen then
+				return
+			end
+			if state == "partnerReady" then
+				face.ImageTransparency = 0
+				if tick then
+					tick.Visible = true
+				end
+				Sfx.play("Equip", 0.6) -- a soft pop (the coin "Point" is kept off the results card, R-0080)
+				if not UI.reducedMotion() then
+					local chipPop = UI.make("UIScale", { Scale = 0.7, Parent = chip })
+					TweenService:Create(chipPop, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+				end
+			elseif state == "start" then
+				endVoteHere()
+				Sfx.play("Collect")
+				close()
+			elseif state == "ended" then
+				showDone()
+			end
+		end)
+		-- A failsafe only: the server always ends the vote inside its window; a lost message cannot hold the card for ever.
+		task.delay(Config.PlayTogether.Seconds + 3, function()
+			if voteOpen and not closed then
+				showDone()
+			end
+		end)
+	elseif msg.replay then
 		button(by.Again, "primary", GameCopy.results.again, function()
 			close()
 			Net.event("PlayAgain"):FireServer()
@@ -371,7 +569,26 @@ function Results.show(opts: { [string]: any }): Frame
 	else
 		button(by.Done, "primary", GameCopy.results.done, close)
 	end
-	task.delay(Config.Hud.ResultsSeconds, close)
+	buildInvite(by.Invite)
+	panel.Destroying:Once(function()
+		if withdraw then
+			withdraw() -- a newer card or a new match took this card's place
+		end
+	end)
+
+	-- The card closes itself ResultsSeconds after it opened, but it waits while a vote is open or the Roblox invite prompt is open
+	-- (Decisions 2026-12-02), and then closes ResultsSeconds after that ends.
+	local closeAt = os.clock() + Config.Hud.ResultsSeconds
+	task.spawn(function()
+		while not closed and panel.Parent do
+			task.wait(0.25)
+			if voteOpen or Invite.isPromptOpen() then
+				closeAt = os.clock() + Config.Hud.ResultsSeconds
+			elseif os.clock() >= closeAt then
+				close()
+			end
+		end
+	end)
 	return panel
 end
 

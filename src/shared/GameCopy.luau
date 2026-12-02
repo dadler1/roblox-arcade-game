@@ -248,7 +248,14 @@ GameCopy.results = {
 	again = "Again",
 	leave = "Leave",
 	done = "Done",
+	playTogether = "Play again together", -- R-0082: three words on purpose (Decisions 2026-12-02: clear purpose over one word)
+	waitingFormat = "Waiting for %s", -- the partner's name, shortened by InviteRules.shortName
+	invite = "Invite",
 }
+
+function GameCopy.waitingFor(name: string): string
+	return GameCopy.results.waitingFormat:format(name)
+end
 
 -- The titles the server sends (StationService.payout), shown as they are. Listed so a spec can check they fit.
 GameCopy.serverTitles = {
@@ -449,6 +456,7 @@ function GameCopy.entries(): { { key: string, text: string, kind: string } }
 		["bottleSplash.doublesFormat"] = GameCopy.bottleSplash.doublesFormat:format(4),
 		["towerStack.floorsFormat"] = GameCopy.floors(23),
 		["towerStack.perfectsFormat"] = GameCopy.towerStack.perfectsFormat:format(4),
+		["results.waitingFormat"] = GameCopy.waitingFor("Maximili…"),
 	}
 	for _, group in
 		{

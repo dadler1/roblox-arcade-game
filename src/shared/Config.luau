@@ -269,6 +269,38 @@ Config.PlayAgain = {
 	EjectWaitSeconds = 1, -- how long to wait for a seat to finish seating before throwing the occupant out
 }
 
+-- "Play again together" (R-0082, docs/cards/play-with-friends.md D4 to D9): after a finished two-human match both results cards
+-- offer a consent vote. Both yes inside the window seats the pair again in the same seats; any no, a walk away or the window
+-- ending closes it. The window is a server cap and is never shown as a number. A rematch pays through recordPair as any match.
+Config.PlayTogether = {
+	Enabled = true,
+	Seconds = 12, -- the vote window (server only; no countdown on the card)
+	MaxDistance = 12, -- studs from the player's old seat
+	MaxVotes = 4, -- PlayTogether calls a player may send in one vote; more are ignored
+	CheckSeconds = 0.5, -- how often the server checks distance, seats and the window while a vote is open
+	-- The games that offer it with two humans (D1). Not after a forfeit, a partner who left, a bot, Mountain Racers or an aura battle.
+	Games = {
+		Checkers = true,
+		Mancala = true,
+		FourInRow = true,
+		SpellVolley = true,
+		BrickBuddies = true,
+		BottleSplash = true,
+		TowerStack = true,
+		SnackTray = true,
+	},
+}
+
+-- Invite on the results card (R-0082 D3): the Roblox invite prompt after a tap only, never by itself, with no custom message and no
+-- reward. CanSendGameInviteAsync runs in a pcall and is cached; false or an error hides the button with no message.
+Config.Invite = {
+	Enabled = true,
+	CooldownSeconds = 10, -- the button rests this long after a tap
+	CheckCacheSeconds = 300, -- how long one CanSendGameInviteAsync answer is used
+	LaunchData = "results", -- the fixed tag a join from the invite carries (JoinedFromInvite analytics; never an inviter id)
+	PromptHoldMaxSeconds = 60, -- the results card waits for the open prompt at most this long (a lost close event cannot hold it for ever)
+}
+
 -- The first-session hint (client/FirstHint): a beam and an arrow to the nearest
 -- free solo cabinet, then, once, to a regular for a tutorial mog. Only games
 -- that start at once (one seat, no lobby).

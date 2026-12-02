@@ -60,25 +60,25 @@ Names checked by Glob (no shell for `git ls-files`): the new files do not exist.
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
 | 1 Invite tap opens prompt | L4 | Studio: stub `SocialService.PromptGameInvite`, tap the button; real prompt checked by hand in a published test | `reports/<date>-play-with-friends/invite-prompt.json` | todo |
-| 2 hidden on false or error | L1 | `lune run tests/run invite` (`InviteRules.visible`) | `scripts/check.sh` output | todo |
-| 3 no auto prompt, no message, no reward | L1 + L0 | `lune run tests/run invite`; static spec: `PromptGameInvite` only inside `Invite.onTap` | `scripts/check.sh` output | todo |
-| 4 invite join logged | L2 | `lune run tests/run stations` "a join with the invite tag logs JoinedFromInvite" | `scripts/check.sh` output | todo |
-| 5 offered only after two-human finished match | L2 | `stations.scenario` pair results case | `scripts/check.sh` output | todo |
-| 6 both yes: same seats, new match | L2 + L5 | `stations.scenario`; L5 by hand, Studio Test tab, Local Server 2 players, Checkers and TowerStack | `reports/<date>-play-with-friends/l5-two-player.md` | todo |
-| 7 waiting and partner-ready states | L2 + L4 | `stations.scenario`; gate shots on 3 devices | `reports/<date>-play-with-friends/states/` | todo |
-| 8 every end path falls back to Done | L2 | `stations.scenario` one case per path | `scripts/check.sh` output | todo |
-| 9 no one seated without yes | L2 | `stations.scenario`; `seatrules.spec` `playTogetherAllowed` table | `scripts/check.sh` output | todo |
-| 10 bad remote calls ignored (Risk high) | L2 | `stations.scenario` "PlayTogether rejects non-boolean, stranger, flood" | `scripts/check.sh` output | todo |
-| 11 rematch pays at `recordPair` rate (Risk high) | L2 | `stations.scenario` via `DataService` | `scripts/check.sh` output | todo |
-| 12 phone landscape, centred | L4 | `scripts/studio/measure-ui.luau` on the card, 3 devices; `resultsinvite.spec` numbers | `reports/<date>-play-with-friends/measure-ui.json` | todo |
+| 2 hidden on false or error | L1 | `lune run tests/run invite` (`InviteRules.visible`) | `scripts/check.sh` output | L1 pass (invite.spec) |
+| 3 no auto prompt, no message, no reward | L1 + L0 | `lune run tests/run invite`; static spec: `PromptGameInvite` only inside `Invite.onTap` | `scripts/check.sh` output | L1 + L0 pass (invite.spec) |
+| 4 invite join logged | L2 | `lune run tests/run stations` "a join with the invite tag logs JoinedFromInvite" | `scripts/check.sh` output | L2 pass (stations, via StationService.noteJoin) |
+| 5 offered only after two-human finished match | L2 | `stations.scenario` pair results case | `scripts/check.sh` output | L2 pass; seatrules.spec offer table |
+| 6 both yes: same seats, new match | L2 + L5 | `stations.scenario`; L5 by hand, Studio Test tab, Local Server 2 players, Checkers and TowerStack | `reports/<date>-play-with-friends/l5-two-player.md` | L2 pass; L5 todo |
+| 7 waiting and partner-ready states | L2 + L4 | `stations.scenario`; gate shots on 3 devices | `reports/<date>-play-with-friends/states/` | L2 pass; L4 gate shots todo |
+| 8 every end path falls back to Done | L2 | `stations.scenario` one case per path | `scripts/check.sh` output | L2 pass (no, walk away, sit elsewhere, third player, window, leave) |
+| 9 no one seated without yes | L2 | `stations.scenario`; `seatrules.spec` `playTogetherAllowed` table | `scripts/check.sh` output | L2 pass; seatrules.spec pass |
+| 10 bad remote calls ignored (Risk high) | L2 | `stations.scenario` "PlayTogether rejects non-boolean, stranger, flood" | `scripts/check.sh` output | L2 pass |
+| 11 rematch pays at `recordPair` rate (Risk high) | L2 | `stations.scenario` via `DataService` | `scripts/check.sh` output | L2 pass (13, 13, 13, 6) |
+| 12 phone landscape, centred | L4 | `scripts/studio/measure-ui.luau` on the card, 3 devices; `resultsinvite.spec` numbers | `reports/<date>-play-with-friends/measure-ui.json` | resultsinvite.spec pass; measure-ui todo |
 Risk high adds Opus code review plus `roblox-dev:roblox-reviewer`, a re-review and a re-run of L1/L2 after fixes. L5 runs by hand (automated L5 not built). Compare Studio hashes with git before L3 to L5.
 
 ## Hand-off
-- Done: (builder fills)
-- Unverified: (builder fills)
-- Files held: (builder fills)
+- Done: server vote (`PlayTogether`), `SeatRules.playTogetherOffered` and `playTogetherAllowed`, `InviteRules`, `Invite.luau`, the Results row (Play again together, Waiting, partner ready, Done fall back, Invite), `GameLayout.results` rows. Notes: `docs/reviews/play-with-friends-build.md`.
+- Unverified: the real invite prompt (criterion 1), gate shots and `measure-ui` on 3 devices (criteria 7 and 12), L5 two-player run, the face headshot and the sounds.
+- Files held: none after the commit.
 - Next session needs: this pack, `docs/ui/play-with-friends.md`, `.html`
-- Outstanding items: (builder fills)
+- Outstanding items: L4 invite prompt check in a published test; L4 gate shots and measure-ui; L5 two-player run (Checkers, TowerStack); design.md lines (pack section "Proposed docs/design.md changes"); invite section in a review-policy file.
 
 ## Verdict
 Needs decisions (3 small ones), otherwise ready.
