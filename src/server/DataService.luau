@@ -20,6 +20,7 @@ local AuraRules = require(Shared.AuraRules)
 local Config = require(Shared.Config)
 local FirstSteps = require(Shared.FirstSteps)
 local Net = require(Shared.Net)
+local PityRules = require(Shared.PityRules)
 local PayoutRules = require(script.Parent.PayoutRules)
 local ProfileSchema = require(script.Parent.ProfileSchema)
 local ReceiptRules = require(script.Parent.ReceiptRules)
@@ -173,6 +174,7 @@ function DataService.push(player: Player)
 		pool = PayoutRules.poolView(p.arcadePool, os.time()), -- today's shared arcade pool (HUD bar, Earned today card)
 		guide = guideStage(s, player), -- the first-session hint's stage: "cabinet", "arena", "claw" or nil
 		settings = p.settings, -- the settings panel (R-0083); the client applies it from the first push
+		pity = PityRules.view(p.pity), -- the pick meter (fair-claws): target, points, size and today's game points
 	})
 end
 

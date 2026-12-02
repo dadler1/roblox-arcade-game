@@ -26,6 +26,7 @@ local GamePayouts = require(script.Parent.GamePayouts)
 local MasteryService = require(script.Parent.MasteryService)
 local QuestService = require(script.Parent.QuestService)
 local TicketService = require(script.Parent.TicketService)
+local WheelService = require(script.Parent.WheelService)
 local SeatRules = require(script.Parent.SeatRules)
 local RemoteGuard = require(script.Parent.RemoteGuard)
 local ZonePropDress = require(script.Parent.ZonePropDress)
@@ -568,6 +569,11 @@ local function endMatch(station: Station, result: any)
 				levels = if station.gameType == "BrickBuddies" then scores[i] else nil,
 				seconds = seconds,
 			})
+			-- The pick meter (fair-claws): a counted game adds play points, after the payout, so it changes no outcome. A bot
+			-- match (Studio only) adds none.
+			if not botMatch then
+				task.spawn(WheelService.onMatch, p, { outcome = outcomes[i] or "done", seconds = seconds })
+			end
 		elseif p.Parent then
 			Analytics.custom(p, "MatchFinished", seconds, key, "left", Analytics.bucket(p))
 		end

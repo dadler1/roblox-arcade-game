@@ -324,7 +324,7 @@ function Economy.simulate(Config: any, PayoutRules: any, profile: any, days: num
 	local cursor = 0
 	local skill = profile.skill or 1
 	local QA = Economy.QUEST_ASSUMPTIONS
-	local perDayQuests, perDayGift = {}, {}
+	local perDayQuests, perDayGift, perDayMatches = {}, {}, {}
 	local goalDays, weeklyPaidWeek, giftClaims = 0, 0, 0
 	local questTotal, giftTotal = 0, 0
 	-- The versus budget of the player, on the profile own clock (seconds since day 1 began).
@@ -332,6 +332,7 @@ function Economy.simulate(Config: any, PayoutRules: any, profile: any, days: num
 	for day = 1, days do
 		local dayTickets, dayQuests, dayGift = 0, 0, 0
 		local dayMinutes, questsDone, giftDone = 0, false, false
+		local dayMatches = 0
 		local week = (day - 1) // 7 + 1
 		local pool = PayoutRules.newPool() -- today's shared arcade pool (a UTC day: each simulated day starts at midnight)
 		local pairCounts: { [string]: number } = {}
@@ -345,6 +346,7 @@ function Economy.simulate(Config: any, PayoutRules: any, profile: any, days: num
 			end
 			minutesLeft -= minutes
 			playedMinutes += minutes
+			dayMatches += 1
 
 			local base = basePayout(Config, game, profile)
 			local amount
@@ -402,6 +404,7 @@ function Economy.simulate(Config: any, PayoutRules: any, profile: any, days: num
 		table.insert(perDay, dayTickets)
 		table.insert(perDayQuests, dayQuests)
 		table.insert(perDayGift, dayGift)
+		table.insert(perDayMatches, dayMatches)
 		questTotal += dayQuests
 		giftTotal += dayGift
 	end
@@ -411,6 +414,7 @@ function Economy.simulate(Config: any, PayoutRules: any, profile: any, days: num
 		perDay = perDay,
 		perDayQuests = perDayQuests,
 		perDayGift = perDayGift,
+		perDayMatches = perDayMatches, -- finished games a day (each counts for the pick meter, card fair-claws)
 		reachedAt = reachedAt,
 		grant = grant,
 		-- Quest tickets as a share of everything earned (play, quests and the gift): the
@@ -491,6 +495,53 @@ function Economy.catalogPace(Config: any, opts: any)
 		end
 	end
 	return reached
+end
+
+-- The pick meter (card fair-claws): the day a player first gets their pick, from income and finished games a day (no luck: the
+-- day is set by income). `sim` is an Economy.simulate result; its days are cycled. opts: daysPerWeek (default 7: the player plays
+-- on the first n days of each week), claw (a Config.Wheels entry, default the Epic claw), horizon (default 400), PityRules (the
+-- real module: play points go through PityRules.addPlay, so the daily cap is the game's). The player spends every ticket on the claw
+-- the moment the balance allows and always has a pick. Duplicate refunds are left out (they only make the day earlier).
+-- Returns { day, spent, played, legendariesPer1000 } (day nil when the horizon passes first).
+function Economy.pityPick(Config: any, sim: any, opts: any)
+	local P = Config.Pity
+	local PityRules = opts.PityRules
+	local claw = opts.claw
+	if not claw then
+		for _, wheel in Config.Wheels do
+			if wheel.id == "Epic" then
+				claw = wheel
+			end
+		end
+	end
+	local daysPerWeek = opts.daysPerWeek or 7
+	local horizon = opts.horizon or 400
+	local state = PityRules.new()
+	state.target = "model"
+	local balance, spent, played, active = 0, 0, 0, 0
+	local n = #sim.perDay
+	local DAY = 24 * 60 * 60
+	for day = 1, horizon do
+		if (day - 1) % 7 < daysPerWeek then
+			active += 1
+			local i = (active - 1) % n + 1
+			balance += sim.perDay[i] + sim.perDayQuests[i] + sim.perDayGift[i]
+			for _ = 1, sim.perDayMatches[i] do
+				played += PityRules.addPlay(state, day * DAY)
+			end
+			while balance >= claw.cost do
+				balance -= claw.cost
+				spent += claw.cost
+				state.points += claw.cost * P.PointsPerTicket
+				if state.points >= P.MeterSize then
+					local luck = spent / claw.cost * (claw.odds.Legendary or 0) / 100
+					local meter = (spent * P.PointsPerTicket + played) / P.MeterSize
+					return { day = day, spent = spent, played = played, legendariesPer1000 = (luck + meter) / spent * 1000 }
+				end
+			end
+		end
+	end
+	return { day = nil, spent = spent, played = played, legendariesPer1000 = 0 }
 end
 
 -- The most a solo player can earn in a day from the cabinets: the shared pool's Daily.

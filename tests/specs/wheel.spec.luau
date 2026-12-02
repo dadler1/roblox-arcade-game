@@ -353,4 +353,61 @@ return function(t)
 			end
 		end
 	end
+
+	-- The cost line and the announce gate (card fair-claws, criteria 1 and 3) -------------------------------------------------------
+	t.test("fair-claws cost line", function()
+		local byId = {}
+		for _, wheel in Config.Wheels do
+			byId[wheel.id] = wheel
+		end
+		t.equal("Basic: 10,000 tickets for a Legendary by luck", WheelRules.ticketsFor(byId.Basic, "Legendary"), 10000)
+		t.near("Epic: 3,333.3 exact", WheelRules.ticketsFor(byId.Epic, "Legendary"), 10000 / 3, 1e-6)
+		t.near("Super Epic: 2,083.3 exact", WheelRules.ticketsFor(byId.SuperEpic, "Legendary"), 25000 / 12, 1e-6)
+		t.equal("season (when open): 3,000", WheelRules.ticketsFor(WheelRules.seasonWheel(), "Legendary"), 3000)
+		t.equal("about: Basic 10,000", WheelRules.about(WheelRules.ticketsFor(byId.Basic, "Legendary")), 10000)
+		t.equal("about: Epic 3,300", WheelRules.about(WheelRules.ticketsFor(byId.Epic, "Legendary")), 3300)
+		t.equal("about: Super Epic 2,100", WheelRules.about(WheelRules.ticketsFor(byId.SuperEpic, "Legendary")), 2100)
+		t.equal("about: season 3,000", WheelRules.about(WheelRules.ticketsFor(WheelRules.seasonWheel(), "Legendary")), 3000)
+		local copy = table.clone(byId.Epic)
+		copy.odds = table.clone(copy.odds)
+		copy.odds.Legendary = 6
+		t.equal("a test copy with Epic Legendary odds 6% gives 1,700", WheelRules.about(WheelRules.ticketsFor(copy, "Legendary")), 1700)
+		local basic1 = table.clone(byId.Basic)
+		basic1.odds = { Common = 70, Rare = 25, Epic = 4, Legendary = 1 }
+		t.equal("a copy with Basic Legendary 1% gives 5,000", WheelRules.ticketsFor(basic1, "Legendary"), 5000)
+		t.equal("odds 0 gives nil", WheelRules.ticketsFor({ cost = 50, odds = { Legendary = 0 } }, "Legendary"), nil)
+		t.equal("no odds gives nil", WheelRules.ticketsFor({ cost = 50, odds = {} }, "Legendary"), nil)
+		t.equal("about(nil) is nil", WheelRules.about(nil), nil)
+		t.equal("the luck line reads its number from the odds", WheelRules.luckLine(byId.Epic), "About 3,300 tickets for a Legendary by luck alone")
+		t.equal("the luck line for Basic", WheelRules.luckLine(byId.Basic), "About 10,000 tickets for a Legendary by luck alone")
+		t.equal("commas", WheelRules.commas(1240), "1,240")
+	end)
+
+	t.test("fair-claws announce gate", function()
+		local byId = {}
+		for _, wheel in Config.Wheels do
+			byId[wheel.id] = wheel
+		end
+		local legendary = { id = "L", rarity = "Legendary" }
+		local epic = { id = "E", rarity = "Epic" }
+		t.equal("AnnounceMaxOdds is 3", Config.AnnounceMaxOdds, 3)
+		t.equal("a Basic Legendary announces", WheelRules.shouldAnnounce(byId.Basic, legendary, false), true)
+		t.equal("an Epic-claw Legendary announces", WheelRules.shouldAnnounce(byId.Epic, legendary, false), true)
+		t.equal("a Super Epic Legendary does not", WheelRules.shouldAnnounce(byId.SuperEpic, legendary, false), false)
+		t.equal("a season Legendary does not", WheelRules.shouldAnnounce(WheelRules.seasonWheel(), legendary, false), false)
+		for _, wheel in Config.Wheels do
+			t.equal(wheel.id .. ": an Epic-rarity item never announces", WheelRules.shouldAnnounce(wheel, epic, false), false)
+			t.equal(wheel.id .. ": a meter prize never announces", WheelRules.shouldAnnounce(wheel, legendary, true), false)
+		end
+		-- The Epic claw sits exactly on the limit (3 <= 3). If its Legendary odds rise above AnnounceMaxOdds, its wins stop announcing
+		-- with no error: this row names the change so it is a choice, not an accident.
+		t.check(
+			"the Epic claw's Legendary odds are within Config.AnnounceMaxOdds (raise AnnounceMaxOdds with them, or accept no Epic announcements)",
+			byId.Epic.odds.Legendary <= Config.AnnounceMaxOdds
+		)
+		local raised = table.clone(byId.Epic)
+		raised.odds = table.clone(raised.odds)
+		raised.odds.Legendary = 3.5
+		t.equal("a copy with Epic Legendary 3.5% stops announcing", WheelRules.shouldAnnounce(raised, legendary, false), false)
+	end)
 end

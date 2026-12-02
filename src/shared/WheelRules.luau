@@ -146,6 +146,62 @@ function WheelRules.prizeOdds(pool: Pool, odds: { [string]: number }): { RarityO
 	return out
 end
 
+-- The cost line (card fair-claws): the tickets a claw takes, on average, to give one `rarity` prize by luck alone
+-- (cost * 100 / odds). nil when the claw gives that rarity no odds. The pick meter does not change it.
+function WheelRules.ticketsFor(wheel: any, rarity: string): number?
+	local odds = if type(wheel) == "table" and type(wheel.odds) == "table" then wheel.odds[rarity] else nil
+	if type(odds) ~= "number" or odds ~= odds or odds <= 0 or type(wheel.cost) ~= "number" then
+		return nil
+	end
+	return wheel.cost * 100 / odds
+end
+
+-- A number rounded to two significant figures: 3,333.3 -> 3,300, 2,083.3 -> 2,100, 10,000 -> 10,000. nil stays nil.
+function WheelRules.about(n: number?): number?
+	if type(n) ~= "number" or n ~= n or n == math.huge then
+		return nil
+	end
+	if n <= 0 then
+		return 0
+	end
+	local unit = 10 ^ (math.floor(math.log10(n) + 1e-9) - 1)
+	return math.floor(n / unit + 0.5) * unit
+end
+
+-- A whole number with thousands separators: 10000 -> "10,000".
+function WheelRules.commas(n: number): string
+	local s = tostring(math.floor(n + 0.5))
+	local sign = ""
+	if s:sub(1, 1) == "-" then
+		sign, s = "-", s:sub(2)
+	end
+	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	if out:sub(1, 1) == "," then
+		out = out:sub(2)
+	end
+	return sign .. out
+end
+
+-- The claw's luck line for the meter's target rarity ("About 10,000 tickets for a Legendary by luck alone"), or nil when the claw
+-- gives that rarity no odds.
+function WheelRules.luckLine(wheel: any): string?
+	local about = WheelRules.about(WheelRules.ticketsFor(wheel, Config.Pity.TargetRarity))
+	if not about then
+		return nil
+	end
+	return Config.Pity.Copy.Luck:format(WheelRules.commas(about))
+end
+
+-- Whether a won `item` is announced to the whole server: its rarity is in Config.AnnounceRarities, the claw gives that rarity at most
+-- Config.AnnounceMaxOdds percent, and it did not come from the pick meter (`viaMeter`).
+function WheelRules.shouldAnnounce(wheel: any, item: any, viaMeter: boolean?): boolean
+	if viaMeter or type(item) ~= "table" or Config.AnnounceRarities[item.rarity] ~= true then
+		return false
+	end
+	local odds = if type(wheel) == "table" and type(wheel.odds) == "table" then wheel.odds[item.rarity] else nil
+	return type(odds) == "number" and odds <= Config.AnnounceMaxOdds
+end
+
 -- A percentage rounded to Config.OddsPlaces decimal places below its first
 -- non-zero digit, without trailing zeros: 70 / 16 -> "4.375",
 -- 25 / 12 -> "2.0833", 0.5 / 8 -> "0.0625", 14 -> "14".

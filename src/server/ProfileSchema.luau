@@ -14,6 +14,7 @@ local Config = require(game.ReplicatedStorage.Shared.Config)
 local GiftRules = require(game.ReplicatedStorage.Shared.GiftRules)
 local MasteryRules = require(game.ReplicatedStorage.Shared.MasteryRules)
 local MogMoves = require(game.ReplicatedStorage.Shared.MogMoves)
+local PityRules = require(game.ReplicatedStorage.Shared.PityRules)
 local QuestRules = require(game.ReplicatedStorage.Shared.QuestRules)
 local SettingsRules = require(game.ReplicatedStorage.Shared.SettingsRules)
 local PayoutRules = require(script.Parent.PayoutRules)
@@ -63,6 +64,7 @@ export type Profile = {
 	quests: any, -- the quest board's state (QuestRules): unlock, goals, swap day, weekly count, paid today
 	gift: any, -- the daily gift's state (GiftRules): last claimed step, claimed day, day of the last counted match
 	settings: any, -- the settings panel (R-0083, SettingsRules): music, sfx, ambience 0..1; calmMotion; cameraMode; haptics
+	pity: any, -- the pick meter (card fair-claws, PityRules): target pet id ("" none), points, UTC day and points from games that day
 }
 
 export type Status = "new" | "current" | "migrated" | "newer"
@@ -162,6 +164,7 @@ function ProfileSchema.new(): Profile
 		quests = QuestRules.new(),
 		gift = GiftRules.new(),
 		settings = SettingsRules.new(),
+		pity = PityRules.new(),
 	}
 end
 
@@ -312,6 +315,9 @@ function ProfileSchema.reconcile(data: any): Profile
 		p.equipped = table.clone(p.equipped)
 		ProfileSchema.grantStarterPet(p)
 	end
+	-- The pick meter (fair-claws): a save from before it gets the defaults; damaged values are cleaned and a target the player owns
+	-- or that no claw drops is cleared. After the inventory is final, so the owned test reads the real inventory.
+	p.pity = PityRules.sanitize(p.pity, p.inventory, os.time())
 	return p
 end
 

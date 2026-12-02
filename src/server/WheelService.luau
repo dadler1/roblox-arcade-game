@@ -1,11 +1,15 @@
 --!nonstrict
 -- Prize wheels. The server takes the cost, rolls the result and records it;
--- the client is only told which item to animate to.
+-- the client is only told which item to animate to. It also keeps the pick meter
+-- (card fair-claws, shared/PityRules): claw plays and counted games fill it, and the
+-- play that fills it gives the player's pick. Only the server decides a meter prize.
 
 local Shared = game.ReplicatedStorage.Shared
 local Catalog = require(Shared.Catalog)
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local PityRules = require(Shared.PityRules)
+local QuestRules = require(Shared.QuestRules)
 local VenueWheelRules = require(Shared.VenueWheelRules)
 local WheelRules = require(Shared.WheelRules)
 local Analytics = require(script.Parent.Analytics)
@@ -18,6 +22,7 @@ local WheelService = {}
 local spinning: { [Player]: boolean } = {}
 local lastVenueTurn: number? = nil -- when the lobby wheel last turned
 local forced: { [Player]: string } = {} -- Studio dev command: the next spin's rarity
+local lastPick: { [Player]: number } = {} -- os.clock of the player's last SetPityTarget (Config.Pity.PickGapSeconds)
 
 local rng = Random.new()
 
@@ -30,13 +35,17 @@ function WheelService.hasPrizes(season: string?): boolean
 end
 
 -- Grants a rolled item: new items go to the inventory, duplicates refund
--- tickets. Tells the client what to animate, and announces big wins.
-local function grant(player: Player, wheelId: string, item: Catalog.Item, paidUsed: number)
+-- tickets. Tells the client what to animate, and announces big wins. `viaMeter`:
+-- the item is the pick meter's prize (never a duplicate, never announced).
+local function grant(player: Player, wheel: any, item: Catalog.Item, paidUsed: number, viaMeter: boolean)
+	local wheelId = wheel.id
 	local p = DataService.get(player)
 	if not p then
 		return
 	end
 	local result = WheelRules.resolve(p.inventory, item)
+	-- The pick, won by luck or from the meter, is cleared; the points stay. Before the push below, so it carries the new meter.
+	PityRules.onPrize(p.pity, item.id)
 	if result.refund > 0 then
 		-- A refund from a spin paid with bought tickets stays bought.
 		DataService.addTickets(player, result.refund, AnalyticsEvents.refund(item.rarity, paidUsed))
@@ -49,6 +58,7 @@ local function grant(player: Player, wheelId: string, item: Catalog.Item, paidUs
 		itemId = item.id,
 		duplicate = result.duplicate,
 		refund = result.refund,
+		pity = if viaMeter then true else nil,
 	})
 	-- The lobby wheel turns for everyone, with no player or prize in the message.
 	local now = os.clock()
@@ -56,7 +66,8 @@ local function grant(player: Player, wheelId: string, item: Catalog.Item, paidUs
 		lastVenueTurn = now
 		Net.event("VenueWheelSpin"):FireAllClients()
 	end
-	if Config.AnnounceRarities[item.rarity] then
+	-- Only a rare win is announced (Config.AnnounceMaxOdds), and never a meter prize.
+	if WheelRules.shouldAnnounce(wheel, item, viaMeter) then
 		-- Sent after the client's spin animation so the reveal isn't spoiled.
 		task.delay(4, function()
 			local text = ("%s spun a %s %s!"):format(player.DisplayName, item.rarity, item.name)
@@ -115,15 +126,72 @@ local function spin(player: Player, wheelId: any): (boolean, string?)
 		return false, "No prizes yet."
 	end
 	spinning[player] = true
+	-- The pick meter, after every refusal: the play's points go in first, and the play that fills the meter gives the pick in place
+	-- of the roll (the reveal shows whatever the server decided). Bought and earned tickets count the same.
+	local _, prizeId = PityRules.spin(p.pity, wheel, p.inventory)
+	local prize = if prizeId then Catalog.get(prizeId) else nil
+	if prize then
+		item = prize
+	end
 	local paidBefore = p.paidTickets
 	DataService.addTickets(player, -wheel.cost, AnalyticsEvents.wheel(wheel.id, restricted))
-	grant(player, wheel.id, item, paidBefore - p.paidTickets)
+	grant(player, wheel, item, paidBefore - p.paidTickets, prize ~= nil)
 	Analytics.step(player, "FirstSpin")
 	-- Short cooldown roughly matching the client animation.
 	task.delay(3, function()
 		spinning[player] = nil
 	end)
 	return true, nil
+end
+
+-- A finished game (StationService, beside QuestService.onMatch; never for a bot match): a counted one (QuestRules.counts: a win,
+-- loss, draw or done of at least MinMatchSeconds) adds Config.Pity.PlayPoints, at most PlayDailyCap a UTC day. It reads the result
+-- only after the payout, so it changes no ticket, outcome or message. Nothing changes on a temporary profile.
+function WheelService.onMatch(player: Player, info: any)
+	if type(info) ~= "table" then
+		return
+	end
+	local p = DataService.get(player)
+	if not p or DataService.isTemporary(player) then
+		return
+	end
+	if not QuestRules.counts({ kind = "match", outcome = info.outcome, seconds = info.seconds }) then
+		return
+	end
+	if PityRules.addPlay(p.pity, os.time()) > 0 then
+		DataService.push(player)
+	end
+end
+
+-- SetPityTarget: the player's pick (a Legendary pet id they do not own, or "" for none). The client is never trusted: the id is
+-- checked here (PityRules.pickable), a loading or temporary profile is refused, and calls closer than PickGapSeconds are refused.
+-- The points stay whatever the pick. Every answer is a Profile push, so the client's busy tile settles; a refusal also says why.
+local function setTarget(player: Player, id: any)
+	local copy = Config.Pity.Copy
+	if type(id) ~= "string" or #id > Config.Pity.MaxTargetId then
+		return
+	end
+	local p = DataService.get(player)
+	if not p then
+		return
+	end
+	local now = os.clock()
+	local last = lastPick[player]
+	lastPick[player] = now
+	if DataService.isTemporary(player) then
+		Net.event("Notice"):FireClient(player, copy.Paused)
+		DataService.push(player)
+		return
+	end
+	if last and now - last < Config.Pity.PickGapSeconds then
+		Net.event("Notice"):FireClient(player, copy.RefusedWait)
+		DataService.push(player)
+		return
+	end
+	if not PityRules.setTarget(p.pity, id, p.inventory) then
+		Net.event("Notice"):FireClient(player, copy.RefusedPet)
+	end
+	DataService.push(player)
 end
 
 -- Studio dev command: make the player's next spin land on `rarity`.
@@ -135,9 +203,11 @@ end
 
 function WheelService.start()
 	Net.func("SpinWheel").OnServerInvoke = spin
+	Net.event("SetPityTarget").OnServerEvent:Connect(setTarget)
 	game:GetService("Players").PlayerRemoving:Connect(function(player)
 		spinning[player] = nil
 		forced[player] = nil
+		lastPick[player] = nil
 	end)
 end
 

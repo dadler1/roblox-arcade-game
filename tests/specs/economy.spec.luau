@@ -570,4 +570,124 @@ return function(t)
 			print("    WARN fair-first target not met yet: " .. target.label)
 		end
 	end
+
+	-- The pick meter (card fair-claws, R-0048 criterion 3): the 15 simulator rows of docs/reviews/fair-claws-economy.md -------------
+	do
+		local PityRules = t.load("src/shared/PityRules.luau")
+		local WheelRules = t.load("src/shared/WheelRules.luau")
+		local P = Config.Pity
+		local HORIZON = 28
+		local function variant(base, changes)
+			local out = table.clone(base)
+			for k, v in changes do
+				out[k] = v
+			end
+			return out
+		end
+		local casualQ = Economy.PROFILES.casualQuests
+		local sims = {
+			casualDaily = Economy.simulate(Config, PayoutRules, casualQ, HORIZON),
+			-- the report's 10-minute player plays 4 quick games a day: the solo cabinets
+			light = Economy.simulate(Config, PayoutRules, variant(casualQ, { minutesPerDay = 10, mix = Economy.PROFILES.newPlayerSolo.mix }), HORIZON),
+			slow = Economy.simulate(Config, PayoutRules, variant(casualQ, { skill = Economy.TARGETS.slowSkill }), HORIZON),
+			heavy = Economy.simulate(Config, PayoutRules, Economy.PROFILES.arcadeGrinderQuests, HORIZON),
+		}
+		local function first(simKey, daysPerWeek)
+			return Economy.pityPick(Config, sims[simKey], { PityRules = PityRules, daysPerWeek = daysPerWeek })
+		end
+		local casual = first("casualDaily", 7)
+		local casual4 = first("casualDaily", 4)
+		local light = first("light", 7)
+		local slow4 = first("slow", 4)
+		local heavy = first("heavy", 7)
+		-- Row 15: the report.
+		print(("    Pick meter (MeterSize %d, %d a game, %d a day, Epic claw):"):format(P.MeterSize, P.PlayPoints, P.PlayDailyCap))
+		local rows = {
+			{ "casual daily", casual },
+			{ "casual 4 days a week", casual4 },
+			{ "light 10 min", light },
+			{ "slow 0.6x, 4 days a week", slow4 },
+			{ "heavy (arcade grinder)", heavy },
+		}
+		for _, row in rows do
+			local r = row[2]
+			print(
+				("      %-26s first pick day %s, %d tickets spent, %.2f Legendaries per 1,000 tickets"):format(
+					row[1],
+					tostring(r.day),
+					r.spent,
+					r.legendariesPer1000
+				)
+			)
+		end
+		-- Row 1
+		local complete = true
+		for _, key in { "MeterSize", "PointsPerTicket", "PlayPoints", "PlayDailyCap" } do
+			complete = complete and type(P[key]) == "number" and P[key] > 0
+		end
+		t.check("pity 1: Config.Pity is complete and PlayDailyCap >= PlayPoints", complete and P.PlayDailyCap >= P.PlayPoints)
+		-- Row 2
+		for _, wheel in Config.Wheels do
+			t.check(("pity 2: a full meter lands on a %s play"):format(wheel.id), (P.MeterSize / P.PointsPerTicket) % wheel.cost == 0)
+		end
+		-- Row 3
+		local worst = P.MeterSize / P.PointsPerTicket
+		t.check("pity 3: one chosen Legendary costs at most MeterSize tickets", casual.spent <= worst and heavy.spent <= worst)
+		t.check("pity 3: the Robux ceiling (Medium rate) is at most 2,150 R$", worst * 150 / 350 <= 2150)
+		-- Rows 4 to 6
+		local function within(r, low, high)
+			return r.day ~= nil and r.day >= low and r.day <= high
+		end
+		t.check(("pity 4: casual daily first pick in 14..60 days (day %s)"):format(tostring(casual.day)), within(casual, 14, 60))
+		t.check(("pity 5: casual 4 days a week by day 60 (day %s)"):format(tostring(casual4.day)), within(casual4, 1, 60))
+		t.check(("pity 6: a 10-minute day by day 60 (day %s)"):format(tostring(light.day)), within(light, 1, 60))
+		t.check(("pity 6: 0.6x skill on 4 days a week by day 60 (day %s)"):format(tostring(slow4.day)), within(slow4, 1, 60))
+		-- Row 7: the best free player (solo pool, versus cap, quests, the biggest gift step) is not under 14 days.
+		local ceiling = Config.Payouts.ArcadePool.Daily
+			+ Config.Payouts.VersusDailyCap
+			+ Config.Quests.DailyCeiling
+			+ math.max(table.unpack(Config.DailyGift.Rewards))
+		t.equal("pity 7: the free income ceiling is 175 a day", ceiling, 175)
+		t.check("pity 7: the fastest free player takes at least 14 days", P.MeterSize / (ceiling + P.PlayDailyCap) >= 14)
+		t.check(("pity 7: the heavy profile is not under 14 days (day %s)"):format(tostring(heavy.day)), within(heavy, 14, math.huge))
+		-- Row 8
+		t.check("pity 8: play alone needs at least 60 days", P.MeterSize / P.PlayDailyCap >= 60)
+		-- Row 9: a 24-hour script earns at most PlayDailyCap play points in one UTC day.
+		local farm = Economy.simulate(Config, PayoutRules, Economy.PROFILES.scriptedFarm, 1)
+		local farmState = PityRules.new()
+		local farmPoints = 0
+		for _ = 1, farm.perDayMatches[1] do
+			farmPoints += PityRules.addPlay(farmState, 86400 * 100)
+		end
+		t.check(("pity 9: a 24-hour script (%d games) gets at most the cap"):format(farm.perDayMatches[1]), farmPoints <= P.PlayDailyCap)
+		-- Row 10
+		t.check(("pity 10: casual Legendaries per 1,000 tickets at most 0.8 (%.2f)"):format(casual.legendariesPer1000), casual.legendariesPer1000 <= 0.8)
+		-- Row 11
+		local legendary = { rarity = "Legendary" }
+		local announce = {}
+		for _, wheel in Config.Wheels do
+			announce[wheel.id] = WheelRules.shouldAnnounce(wheel, legendary, false)
+		end
+		t.check("pity 11: Basic and Epic announce, Super Epic does not", announce.Basic and announce.Epic and not announce.SuperEpic)
+		t.check("pity 11: the season claw does not announce", not WheelRules.shouldAnnounce(WheelRules.seasonWheel(), legendary, false))
+		t.check("pity 11: a meter prize never announces", not WheelRules.shouldAnnounce(Config.Wheels[1], legendary, true))
+		-- Row 12
+		local abouts = {}
+		for _, wheel in Config.Wheels do
+			table.insert(abouts, WheelRules.about(WheelRules.ticketsFor(wheel, "Legendary")))
+		end
+		t.deepEqual("pity 12: the cost line is 10,000 / 3,300 / 2,100", abouts, { 10000, 3300, 2100 })
+		-- Row 13
+		local clean = true
+		for _, product in Config.Products do
+			clean = clean and product.points == nil and product.pity == nil
+		end
+		t.check("pity 13: no product has a points or pity field", clean)
+		-- Row 14: a meter prize is never a duplicate, so it refunds 0.
+		local s = PityRules.new()
+		local pick = PityRules.choices({})[1].id
+		s.target, s.points = pick, P.MeterSize
+		local _, prize = PityRules.spin(s, Config.Wheels[1], { [pick] = true })
+		t.check("pity 14: an owned pick is never the meter prize (refund 0)", prize == nil)
+	end
 end

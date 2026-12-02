@@ -568,4 +568,53 @@ return function(t)
 		)
 		t.check("settings: settings is not an extra field", ProfileSchema.extras(stored).settings == nil)
 	end
+
+	-- The pick meter (card fair-claws, criterion 14): defaults, a round trip, cleaning of damaged values, no VERSION bump.
+	do
+		local PityRules = t.load("src/shared/PityRules.luau")
+		local Catalog = t.load("src/shared/Catalog.luau")
+		local P = Config.Pity
+		local defaults = { target = "", points = 0, playDay = 0, playToday = 0 }
+		local pick = PityRules.choices({})[1].id
+		local today = PityRules.day(os.time())
+		t.equal("pity: VERSION stays 2", ProfileSchema.VERSION, 2)
+		t.deepEqual("pity: a new profile has the defaults", ProfileSchema.new().pity, defaults)
+		t.deepEqual("pity: a save with no pity gets the defaults", ProfileSchema.reconcile({ tickets = 5 }).pity, defaults)
+		t.deepEqual("pity: a pity value that is not a table gets the defaults", ProfileSchema.reconcile({ pity = 12 }).pity, defaults)
+
+		local p = ProfileSchema.newPlayer(10)
+		p.pity = { target = pick, points = 1240, playDay = today, playToday = 30 }
+		local stored = ProfileSchema.serialize(p, nil, {})
+		local data, status = ProfileSchema.migrate(stored)
+		t.equal("pity: a current save migrates as current", status, "current")
+		local back = ProfileSchema.reconcile(data)
+		t.deepEqual("pity: a save round trip keeps the meter", back.pity, { target = pick, points = 1240, playDay = today, playToday = 30 })
+		t.check("pity: pity is not an extra field", ProfileSchema.extras(stored).pity == nil)
+		local v1 = table.clone(stored)
+		v1.schemaVersion = nil
+		local migrated = ProfileSchema.migrate(v1)
+		t.deepEqual("pity: a v1 save keeps its meter through migrate", ProfileSchema.reconcile(migrated).pity.points, 1240)
+
+		local function clean(raw, inventory)
+			return ProfileSchema.reconcile({ pity = raw, inventory = inventory or {} }).pity
+		end
+		t.equal("pity: NaN points become 0", clean({ points = 0 / 0 }).points, 0)
+		t.equal("pity: negative points become 0", clean({ points = -50 }).points, 0)
+		t.equal("pity: infinite points become 0", clean({ points = math.huge }).points, 0)
+		t.equal("pity: points over the meter stop at MeterSize", clean({ points = P.MeterSize * 3 }).points, P.MeterSize)
+		t.equal("pity: fractional points are whole", clean({ points = 12.7 }).points, 12)
+		t.equal("pity: an unknown target is cleared", clean({ target = "NoSuchPet", points = 10 }).target, "")
+		t.equal("pity: an owned target is cleared", clean({ target = pick }, { [pick] = true }).target, "")
+		t.equal("pity: an Epic target is cleared", clean({ target = Catalog.pool(nil).Epic[1].id }).target, "")
+		t.equal("pity: a non-string target is cleared", clean({ target = 5 }).target, "")
+		t.equal("pity: a valid target stays", clean({ target = pick }).target, pick)
+		local future = clean({ playDay = today + 3, playToday = 40 })
+		t.equal("pity: a future play day is cleared", future.playDay, 0)
+		t.equal("pity: its count is cleared", future.playToday, 0)
+		t.equal("pity: a count over the cap stops at the cap", clean({ playDay = today, playToday = 999 }).playToday, P.PlayDailyCap)
+		t.equal("pity: a NaN count is 0", clean({ playDay = today, playToday = 0 / 0 }).playToday, 0)
+		local raw = { target = pick, points = -3 }
+		clean(raw)
+		t.equal("pity: the stored table is not changed", raw.points, -3)
+	end
 end

@@ -2029,8 +2029,75 @@ Config.PetBook = {
 }
 
 -- Wins announced to the whole server. Only Legendary: Epic wins are common
--- enough that announcing them would advertise a paid random item.
+-- enough that announcing them would advertise a paid random item. A rarity in
+-- this list is announced only from a claw that gives it at most
+-- Config.AnnounceMaxOdds percent (WheelRules.shouldAnnounce), and a pick-meter
+-- prize is never announced (card fair-claws, R-0048).
 Config.AnnounceRarities = { Legendary = true }
+
+-- Percent: the highest odds of a rarity at which a win of it is still announced. 3 keeps the Basic (0.5) and Epic (3) claws and
+-- stops the Super Epic (12) and season (5) claws. The Epic claw sits exactly on the limit: a spec row pins it.
+Config.AnnounceMaxOdds = 3
+
+-- The pick meter (card fair-claws, R-0048 criterion 3; numbers from docs/reviews/fair-claws-economy.md, Daniel 2026-12-02). A player
+-- picks one Legendary pet they do not own. Each ticket spent on a ticket claw adds PointsPerTicket points and each counted finished
+-- game adds PlayPoints, at most PlayDailyCap a UTC day. The claw play that brings the points to MeterSize gives the pick, at the normal
+-- price; the rest stays. Rules in shared/PityRules; the word "pity" never shows to a player. No Robux product adds points.
+Config.Pity = {
+	MeterSize = 4000,
+	PointsPerTicket = 1,
+	PlayPoints = 10,
+	PlayDailyCap = 60,
+	TargetRarity = "Legendary",
+	PickGapSeconds = 1, -- seconds between two SetPityTarget calls
+	MaxTargetId = 64, -- characters: a longer item id is refused unread
+	-- The meter on screen (docs/ui/fair-claws.md). px.
+	UI = {
+		CapsuleW = 280, -- the meter in the window header (phone held sideways, tablet)
+		CapsuleMinW = 220, -- narrower than this, the meter is a block above the claws instead (phone held upright)
+		CapsuleH = 44,
+		Disc = 36,
+		ButtonW = 88,
+		BarH = 24,
+		HeaderGap = 16, -- the meter keeps this far from the title tab and from the Plus
+		BlockH = 68,
+		BlockGap = 12, -- between the block and the first claw
+		LuckH = 40, -- the claw card's luck line: two lines of 16 px
+		CardMeterH = 76, -- the meter card on top of the Prizes & odds list
+		TileW = 94,
+		TileH = 100,
+		TileArt = 52,
+		TopRow = 44,
+		ClearW = 104,
+		CountW = 64,
+		WaitSeconds = 3, -- a pick waits this long for the profile push before it shows the old state again
+		FillSeconds = 0.5,
+	},
+	-- Every word a player reads about the meter. %s numbers come from this table and Config.Wheels at run time.
+	Copy = {
+		Luck = "About %s tickets for a Legendary by luck alone",
+		RuleRows = {
+			"Pick a Legendary pet.",
+			"Each ticket you spend on a claw adds %s point.",
+			"Each finished game adds %s points, up to %s a day.",
+			"The play that reaches %s points gives your pick. Before that, the odds above apply.",
+		},
+		ThisPlay = "This play: %s 100%%.",
+		Pick = "Pick",
+		Change = "Change",
+		Clear = "Clear",
+		PickerTitle = "Pick a pet",
+		YourPick = "Your pick",
+		NoPick = "No pick yet",
+		PickLine = "Pick a Legendary pet.",
+		FullLine = "Meter full. Pick a Legendary pet.",
+		AllFound = "All Legendary pets found.",
+		Paused = "Meter paused.",
+		RefusedPet = "Pick another pet.",
+		RefusedWait = "Try again in a moment.",
+		Bar = "%s / %s",
+	},
+}
 
 -- Odds in each wheel's "Prizes & odds" list are rounded to this many decimal
 -- places below their first non-zero digit (Roblox's paid-random-items rule
