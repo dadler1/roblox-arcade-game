@@ -1653,7 +1653,7 @@
       "verbatim": false,
       "source": "Daniel in chat, 2026-11-18 (PO session); the original line reached the other PO session mid-turn",
       "lane": "ui",
-      "status": "clarified",
+      "status": "ticketed",
       "criteria": [
         {
           "text": "When a prize claw wins a cosmetic prize (pet, hat or back item), the capsule reveal is clearly bigger and flashier than the R-0074 reveal today (build-up before the crack, a rarity burst, a rarity sound sting), and grows with rarity, without changing odds, costs, payouts or the server result",
@@ -1668,11 +1668,13 @@
           "check": "spec on the flash rate and the reduced-motion path (`clawreveal`); `roblox-policy-compliance` note"
         },
         {
-          "text": "Readable at 750x381: the prize, its name and its rarity label are fully visible and centred on the card after the reveal",
+          "text": "Readable at 750x381: after the reveal the prize is fully visible and centred in the claw box, and its name and rarity label are fully visible and centred in their card row",
           "check": "`measure-ui.luau` at 750x381, 401x778 and 1375x1032; `ui-reviewer` R1 to R10"
         }
       ],
-      "tickets": [],
+      "tickets": [
+        "claw-reveal-flash"
+      ],
       "supporting": [
         "docs/cards/daily-gift.md"
       ],
@@ -2687,7 +2689,7 @@
       "status": "built",
       "criteria": [
         {
-          "text": "A settings panel sets music, sound and ambience volume through SoundGroups",
+          "text": "A settings panel sets sound and ambience volume through SoundGroups; the Music SoundGroup exists and its row shows only when something plays through Music (pack decision D3)",
           "check": "settings spec; measure-ui.luau"
         },
         {
@@ -2710,7 +2712,7 @@
         "docs/reviews/audit-2026-12-02-feel.md"
       ],
       "evidence": [],
-      "notes": "Audit proposal P9, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets. 2026-12-02 PO 11: Built a464c64 (data) + 4888833 (UI) + fix 1869b92 (settings-panel). Remote SaveSettings validated, rate-limited. Added a Vibration row (haptics). Reviews docs/reviews/settings-panel-code.md (fix first, re-review ready), -roblox.md. Open minor: shared bind name (finding 6). Not verified: A1, A3, A4, A12 to A14 in Studio. 2026-12-02 verifier (audit-wave): settings, settingslayout, settings.scenario and profileschema specs pass. Studio 750x381: panel 690x284 centred (off by 0.0, 0.0), 6 rows inside, three SoundGroups in Mix. NOT verified: criterion 1 names music volume, but the Music row is hidden by pack decision D3 (nothing plays through Music): PO must accept this or reword. measure-ui still prints no SETTINGS panel rows (two ScreenGuis are named Menus; card 498 fix misses the window). Evidence docs/reviews/audit-wave-verify/settings-750x381.jpg, docs/reviews/audit-wave-verify.md."
+      "notes": "Audit proposal P9, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets. 2026-12-02 PO 11: Built a464c64 (data) + 4888833 (UI) + fix 1869b92 (settings-panel). Remote SaveSettings validated, rate-limited. Added a Vibration row (haptics). Reviews docs/reviews/settings-panel-code.md (fix first, re-review ready), -roblox.md. Open minor: shared bind name (finding 6). Not verified: A1, A3, A4, A12 to A14 in Studio. 2026-12-02 verifier (audit-wave): settings, settingslayout, settings.scenario and profileschema specs pass. Studio 750x381: panel 690x284 centred (off by 0.0, 0.0), 6 rows inside, three SoundGroups in Mix. NOT verified: criterion 1 names music volume, but the Music row is hidden by pack decision D3 (nothing plays through Music): PO must accept this or reword. measure-ui still prints no SETTINGS panel rows (two ScreenGuis are named Menus; card 498 fix misses the window). Evidence docs/reviews/audit-wave-verify/settings-750x381.jpg, docs/reviews/audit-wave-verify.md. 2026-12-02 PO 13: criterion 1 reworded to match pack decision D3 (no music plays since R-0026, so the Music row stays hidden). Still open: measure-ui SETTINGS rows (card 498 reopened)."
     },
     {
       "id": "R-0084",
@@ -3397,6 +3399,13 @@
         "R-0083"
       ],
       "notes": "Tiny-fix lane (PO 13). Files: scripts/studio/measure-ui.luau. The SETTINGS rows look for a Frame named Settings and find none. Find the real window name in src/client and fix the lookup. Check: measure-ui at 750x381 prints the SETTINGS panel and card rows (verifier wave)."
+    },
+    "claw-reveal-flash": {
+      "pack": "docs/cards/claw-reveal-flash.md",
+      "requirements": [
+        "R-0053"
+      ],
+      "notes": "PO 13, 2026-12-02. UI lane, Risk normal. Design choices decided by PO 13; Daniel approves new sound ids by ear before the publish. Touches Config.luau, Sfx.luau, clawreveal spec: no parallel ticket on those files. Not dispatched yet."
     }
   }
 }
