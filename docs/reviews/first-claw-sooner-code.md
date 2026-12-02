@@ -85,3 +85,27 @@ The line names no shop and no key. This agrees with the pillars (fair economy, n
 | Spec: `clawHave` agrees with `TicketWallet.earned` (finding 3) | Minor | same | `lune run tests/run firststeps` |
 | PO decision: existing players get the claw hint one time (finding 4) | Product choice | same | decision recorded in the pack |
 | L3 arrow target and L4 phone capture | Needs Studio | same | `studio-rehearsal` beacon, `measure-ui.luau` |
+
+## Re-review: fix commit 92f564a (pass 2 of at most 2)
+
+**Verdict:** pass. The fix commit closes every finding, except code 4, which the PO accepted. I found no new Blocker, Major or Minor.
+
+**Checks:** `scripts/check.sh --summary`: all checks passed (271784 checks, 0 failed, 222 spec files).
+
+| Previous finding | Status | file:line |
+|---|---|---|
+| Code 1: hint stays after a claw play on a temporary profile | fixed | `src/server/DataService.luau:125` (`guideStage` returns nil when `s.temporary`); scenario "a temporary profile gets no hint" |
+| Code 2: literal `"ClawTier"` | fixed | `src/client/FirstHint.luau` `clawTarget` reads `ClawHallPlan.TagAttribute` |
+| Code 3: `clawHave` can drift from the server rule | fixed | `tests/specs/firststeps.spec.luau` (eight cases against `TicketWallet.earned`) |
+| Code 4: existing players get the claw hint one time | accepted (PO 11 decision, build notes "No change (PO decisions)") | no code change |
+| Roblox 1: loop polls after the hint ends | fixed | `src/client/FirstHint.luau` loop: `break` when `shownStage ~= nil` and `State.profile.guide == nil` |
+| Roblox 2: retarget every 0.25 s with no claw loaded | fixed | `src/client/FirstHint.luau` loop: `eager` is false in the claw stage while `claws` is empty |
+| Roblox 3: parts keyed by `GetFullName()` | fixed | `src/client/FirstHint.luau` `clawTarget`: `parts[candidate]` |
+| Roblox 4: temporary profile gets new-player hints | fixed | same as code 1 |
+
+**New lines checked:**
+- The temporary-profile gate does not hide the hint in Studio. With no data store in Studio, `load` does not set `temporary` (`DataService.luau:450`). Thus the L3 and L4 rows can still see the hint.
+- The loop `break` occurs only after a stage was on screen. The server sends `guide = nil` only for an end condition (a claw play, a prize, a mog, an offer from an earlier session). After the break, `hide()` runs. A dev `resetProfile` does not bring the hint back until the player rejoins. Only a developer can do this. It is not a finding.
+- `parts[candidate]` uses the table that `pickClaw` returns. `pickClaw` returns a candidate from the same list. The lookup is correct.
+
+**Outstanding items:** the L3 arrow target, the L4 phone capture and the L6 real `FirstSpin` minutes. These need Studio or a publish.
