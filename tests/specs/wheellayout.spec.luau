@@ -386,10 +386,10 @@ return function(t)
 		local list = WheelLayout.compute({ w = 750, h = 323 }, "list")
 		local names = named(list)
 		t.equal("short: the body", size(list.body), "710x215")
-		t.equal("short: a cabinet", size(names.Cab1), "171.5x198")
+		t.equal("short: a cabinet (fair-claws AC13)", size(names.Cab1), "171.5x202")
 		t.equal("short: four cabinets and three gaps fill the body", names.Cab4.x + names.Cab4.w - names.Cab1.x, list.body.w)
 		t.check("short: no scroll", not names.Cabinets.scroll)
-		t.check("short: the cabinets are at least 8 px from the body's top and bottom", names.Cab1.y - list.body.y >= 8)
+		t.check("short: the cabinets are at least 6 px from the body's top and bottom", names.Cab1.y - list.body.y >= 6)
 		t.equal("short: the pie", size(names.Pie1), "72x72")
 		t.equal("short: the cost stub", size(names.Stub1), "75.5x28")
 		t.equal("short: the Spin slot", size(names.Spin1), "83.5x44")
@@ -451,10 +451,10 @@ return function(t)
 		local tablet = WheelLayout.compute({ w = 1375, h = 974 }, "list")
 		names = named(tablet)
 		t.equal("tablet: the body", size(tablet.body), "936x564")
-		t.equal("tablet: a cabinet", size(names.Cab1), "228x410")
+		t.equal("tablet: a cabinet (12 px between cards, fair-claws)", size(names.Cab1), "225x410")
 		t.check("tablet: no scroll", not names.Cabinets.scroll)
 		t.equal("tablet: the pie", size(names.Pie1), "208x208")
-		t.equal("tablet: the Spin slot", size(names.Spin1), "116x52")
+		t.equal("tablet: the Spin slot", size(names.Spin1), "109x52")
 		t.equal("tablet: the Odds button", size(names.Odds1), "88x52")
 		t.equal("tablet: a chip", size(names.Chip1Common), "46x66")
 		t.check("tablet: the chips are 8 px above the buttons or more", names.Spin1.y - (names.Chip1Common.y + names.Chip1Common.h) >= 8)
@@ -705,4 +705,36 @@ return function(t)
 		t.check("the spin opens at the content's size", source:find("size = Vector2.new(layout.panel.w, layout.panel.h)", 1, true) ~= nil)
 		t.check("the card takes the layout's padding", source:find("UI.padding(rlayout.cardPad)", 1, true) ~= nil)
 	end
+
+	-- Card 503, R-0048 AC13 and AC14 (docs/ui/fair-claws.md, numbers 2 and 4).
+	t.test("fair claws: card height and the tablet block", function()
+		local U = Config.Pity.UI
+		local function named(result)
+			local names = {}
+			for _, r in result.rects do
+				names[r.name] = r
+			end
+			return names
+		end
+		local phone = named(WheelLayout.compute({ w = 750, h = 323 }, "list", { meter = true }))
+		t.equal("phone sideways: the card is 202 high", phone.Cab1.h, 202)
+		t.check("phone sideways: the row is at most 215", phone.Cab1.h <= 215)
+		t.check("phone sideways: no block (the meter is in the header)", phone.Meter == nil)
+		t.check(
+			"phone upright: the block is in the scroll, not a layout rect",
+			named(WheelLayout.compute({ w = 401, h = 720 }, "list", { meter = true })).Meter == nil
+		)
+		for _, safe in { { w = 1375, h = 974 }, { w = 1032, h = 1317 } } do
+			local layout = WheelLayout.compute(safe, "list", { meter = true })
+			local by = named(layout)
+			local label = safe.w .. "x" .. safe.h
+			t.equal(label .. ": the block is 936 x 76", by.Meter.w .. "x" .. by.Meter.h, "936x76")
+			t.equal(label .. ": 12 above the first card", by.Cab1.y - (by.Meter.y + by.Meter.h), U.BlockGap)
+			t.equal(label .. ": a card is 225 wide", by.Cab1.w, 225)
+			t.equal(label .. ": 12 between cards", by.Cab2.x - (by.Cab1.x + by.Cab1.w), 12)
+			t.check(label .. ": no scroll", not by.Cabinets.scroll)
+			local luck = U.LuckH + layout.sizes.cabGap
+			t.check(label .. ": the card keeps room for the luck line", by.Cab1.h + luck <= by.Cabinets.h)
+		end
+	end)
 end

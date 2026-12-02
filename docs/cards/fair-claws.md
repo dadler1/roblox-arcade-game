@@ -239,3 +239,36 @@ Fair claws (R-0048 criterion 3, audit P7). Risk high, Economy and UI lanes.
 ## Decisions 2026-12-02
 
 Daniel: "Picked meter (Recommended)" (4,000 meter, 1 point per ticket, 10 per finished game, 60 a day; about +147% casual Legendaries accepted with the choice). Daniel: "Yes (Recommended)": tickets bought with Robux fill the meter. PO: AnnounceMaxOdds 3; no Epic pets as the pick; no server message for a meter prize; the builder cuts the landscape copy to the text budget.
+
+## Fix 503 (card 503, R-0048, owner card503, 2026-12-02)
+
+The builder fixed the three failures of verifier pass 2. The builder measured them in Studio. A verifier must set `verified`.
+
+### Changes
+- AC7: `Config.Pity.Copy.ThisPlayShort` now has one percent sign, because the sticker shows the string without `:format`. The other copy strings with `%%` go through `:format`.
+- AC13: `Config.Pity.UI.CardShortH` = 202. The 4 px go between the card block and the buttons, thus the sticker is 7.5 px above the buttons.
+- AC14: `Config.Pity.UI.BlockGap` (12) now applies on phone portrait. The tablet shows the block (`BlockHWide` 76, button 112 x 52) above the cards, with 12 px between cards (`CardGapWide`).
+- Specs: `tests/specs/pity.spec.luau` (percent signs) and `tests/specs/wheellayout.spec.luau` (card height, tablet block).
+
+### Measured in Studio (px)
+Studio was equal to the working tree (`rig/sync-check.luau`: 0 differ, 323 scripts). The builder did not save or publish. The builder used `measure-ui.luau` through a temporary ModuleScript, because `loadstring` is not available in a playtest. The builder removed the module. State: 3,750 / 4,000 points, pick Arcade Dragon.
+
+| Device | Measure | Spec | Result |
+|---|---|---|---|
+| 750x381 | claw card | 171.5 x 202 | 171 x 202 (4 cards), row 215 |
+| 750x381 | sticker on Super Epic | "This play" / "100%" | "This play" / "100%" |
+| 750x381 | header capsule | 280 x 44 | 280 x 44 |
+| 401x778 | meter block | 361 x 68 | 361 x 68, button 88 x 44, bar 189 x 24 |
+| 401x778 | block to first card | 12 | 12 (80 + 68 = 148, card at 160) |
+| 1032x1375 | meter block | 936 x 76 | 936 x 76, button 112 x 52 |
+| 1032x1375 | cards and gaps | 225 wide, 12 | 225 x 462, 12 between, 12 under the block |
+| 1375x1032 | meter block | 936 x 76 | 936 x 76, button 112 x 52 |
+| 1375x1032 | cards and gaps | 225 wide, 12 | 225 x 462, 12 between, 12 under the block |
+
+Screenshots: `docs/reviews/card503/claws-<device>-nextplay.jpg`. The builder took the 401x778 data before the last change (cards start at the top under the tablet block). That change does not apply to a phone.
+
+`measure-ui.luau` found no button under 44 px and no text under 16 px. On 401x778 it lists cards below the fold as off-screen, because the list scrolls.
+
+### Not done
+- Tablet cabinet name "Season 1 Claw" uses two lines. Verifier pass 2 saw a related finding.
+- The builder did not run `overlap-audit.luau`.

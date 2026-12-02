@@ -274,4 +274,17 @@ return function(t)
 		t.check("docs/review-policy-odds.md has the pick meter row", row ~= nil)
 		t.check("the row is marked Done", row ~= nil and row:find("| Done", 1, true) ~= nil)
 	end)
+
+	-- Card 503: a copy string with "%%" must go through :format. A string that a screen sets as it is carries one percent sign.
+	t.test("percent signs in the copy", function()
+		for key, text in P.Copy do
+			if type(text) == "string" and text:find("%%%%") then
+				t.check(key .. ": has '%%', so it is a format string with a value", text:find("%%s") ~= nil)
+			end
+		end
+		t.equal("the sticker's words", P.Copy.ThisPlayShort, "This play\n100%")
+		t.equal("the luck tag's words after :format", P.Copy.ThisPlay:format("Arcade Dragon"), "This play: Arcade Dragon 100%.")
+		local menu = fs.readFile("src/client/WheelMenu.luau")
+		t.check("the sticker takes ThisPlayShort as it is", menu:find("sticker.Text = Config.Pity.Copy.ThisPlayShort", 1, true) ~= nil)
+	end)
 end

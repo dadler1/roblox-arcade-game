@@ -295,18 +295,25 @@ function WheelLayout.fitMessage(variants: { string }, maxTabW: number): string
 	return variants[#variants]
 end
 
+-- The pick meter's block on a tablet or desktop: Config.Pity.UI.BlockHWide high at the top of the body, BlockGap above the cards.
+-- Returns the room left for the cards and the height a card keeps for its luck line.
+local function underBlock(rects, body, S): ({ x: number, y: number, w: number, h: number }, number)
+	local U = Config.Pity.UI
+	add(rects, "Meter", "Body", body.x, body.y, body.w, U.BlockHWide, "bg")
+	local taken = U.BlockHWide + U.BlockGap
+	return { x = body.x, y = body.y + taken, w = body.w, h = body.h - taken }, U.LuckH + S.cabGap
+end
+
 -- `opts`: tickets (a stub in the header; default true: the header drops it on a phone held upright while the wheel
 -- turns so the wheel's name fits), perk (the reveal card shows a perk line), shut (list: { [cabinet index] = true } for the shut
--- cabinets, which have a "Coming soon" slot for Spin and a lock badge).
+-- cabinets, which have a "Coming soon" slot for Spin and a lock badge), meter (the list shows the pick meter: on a tablet or desktop
+-- a block over the cards; a phone held sideways has it in the header and a phone held upright in its scroll).
 function WheelLayout.compute(safe: { w: number, h: number }, view: string, opts: any?)
 	opts = opts or {}
 	local frameMode = WheelLayout.mode(safe) -- the device's mode: it sizes the panel and the header
 	local gap = WheelLayout.Gap
 	local panel, header, body = WheelLayout.frame(safe, view, opts)
 	local mode, S = frameMode, WheelLayout.Sizes[frameMode]
-	if view == "list" then
-		mode, S = WheelLayout.listFit(frameMode, body) -- the list may take another mode than the device's
-	end
 	local rects: { Rect } = {}
 	add(rects, "Panel", nil, panel.x, panel.y, panel.w, panel.h, "bg")
 	local headerRect = add(rects, "Header", "Panel", header.x, header.y, header.w, header.h, nil)
@@ -334,7 +341,12 @@ function WheelLayout.compute(safe: { w: number, h: number }, view: string, opts:
 
 	local cardPad = WheelLayout.Space.card
 	if view == "list" then
-		WheelLayout._list(rects, body, mode, S, opts.shut or {})
+		local room, extra = body, 0
+		if opts.meter and frameMode == "wide" then
+			room, extra = underBlock(rects, body, S)
+		end
+		mode, S = WheelLayout.listFit(frameMode, room, extra) -- the list may take another mode than the device's
+		WheelLayout._list(rects, room, mode, S, opts.shut or {}, room ~= body)
 	else
 		cardPad = WheelLayout._spin(rects, body, mode, S, view == "reveal", opts)
 	end
@@ -351,22 +363,24 @@ end
 -- the tablet's pie shrinks on a low body and, when the four tap chips no longer fit side by side, the cabinets stack as on a
 -- phone held upright. On a phone held sideways the pie leaves the chip grid its width, and a low screen closes the gap
 -- under the name. Cabinets too narrow for the buttons get a narrower Odds, a smaller Spin word and, on the narrowest,
--- less padding (`cabPad`).
-function WheelLayout.listFit(mode: string, body: { w: number, h: number }): (string, any)
+-- less padding (`cabPad`). The phone's card is Config.Pity.UI.CardShortH high: the room over its parts goes above the buttons.
+-- `extra` is the height a tablet card keeps free under its parts (the luck line), taken from the pie.
+function WheelLayout.listFit(mode: string, body: { w: number, h: number }, extra: number?): (string, any)
 	local S = table.clone(WheelLayout.Sizes[mode])
 	S.cabPad = WheelLayout.CabPad
+	S.listGap = if mode == "wide" then Config.Pity.UI.CardGapWide else WheelLayout.Gap -- between two cards
 	if mode == "narrow" then
 		return mode, S
 	end
 	local gap, pad = WheelLayout.Gap, WheelLayout.CabPad
 	local n = WheelLayout.Cabinets
-	local iw = (body.w - (n - 1) * gap) / n - 2 * pad
+	local iw = (body.w - (n - 1) * S.listGap) / n - 2 * pad
 	if mode == "wide" then
 		if iw < 4 * S.chipW + 3 * gap then -- the four tap chips stay 8 px apart
 			return WheelLayout.listFit("narrow", body)
 		end
 		local rest = 2 * pad + WheelLayout.NameRow + S.disc + 4 + S.pct + S.spinH + 3 * S.cabGap
-		S.pie = math.floor(math.min(S.pie, body.h - rest))
+		S.pie = math.floor(math.min(S.pie, body.h - rest - (extra or 0)))
 	else
 		local short = WheelLayout.Short
 		local tight = short.tight
@@ -383,14 +397,17 @@ function WheelLayout.listFit(mode: string, body: { w: number, h: number }): (str
 		S.pie = math.min(S.pie, math.floor(iw - gap - (2 * S.chipW + S.chipGap)))
 		local full = 2 * pad + short.nameH + short.nameGap + short.block + S.cabGap + S.spinH
 		S.nameGap = math.clamp(short.nameGap - (full - body.h), 2, short.nameGap)
+		local parts = 2 * pad + short.nameH + S.nameGap + short.block + S.spinH
+		S.cabGap = math.max(S.cabGap, math.min(Config.Pity.UI.CardShortH, body.h) - parts)
 	end
 	return mode, S
 end
 
 -- The cabinets (WheelLayout.Cabinets of them): side by side on a phone held sideways and on a tablet, stacked on a phone held
 -- upright, where they scroll up and down when they are taller than the body.
-function WheelLayout._list(rects, body, mode, S, shut)
-	local gap = WheelLayout.Gap
+-- `fromTop`: the cards start at the room's top (under the meter's block) and are not centred in it.
+function WheelLayout._list(rects, body, mode, S, shut, fromTop: boolean?)
+	local gap = S.listGap
 	local pad = S.cabPad
 	local n = WheelLayout.Cabinets
 	local short = WheelLayout.Short
@@ -414,7 +431,7 @@ function WheelLayout._list(rects, body, mode, S, shut)
 		view.scroll = true
 		view.contentH = contentH
 	end
-	local top = body.y + math.max(0, (body.h - contentH) / 2)
+	local top = body.y + (if fromTop then 0 else math.max(0, (body.h - contentH) / 2))
 	for i = 1, n do
 		local cx = if stacked then body.x else body.x + (i - 1) * (cabW + gap)
 		local cy = if stacked then top + (i - 1) * (cabH + gap) else top

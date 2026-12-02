@@ -570,7 +570,7 @@ end
 -- The pick meter (card fair-claws, docs/ui/fair-claws.md) ----------------------------------------------------------------------------
 -- A player picks a Legendary pet; claw plays and finished games fill one meter (shared/PityRules, Config.Pity); the play that fills
 -- it gives the pick. The meter shows the pick as a picture, a bar with "points / size" and a Pick / Change button. It is a capsule
--- in the window header (phone held sideways, tablet), a block above the claws (phone held upright) or a card on top of the Prizes &
+-- in the window header (phone held sideways), a block above the claws (phone held upright, tablet) or a card on top of the Prizes &
 -- odds list. Nothing here sells anything: no Plus, no Robux, no countdown, no loss word; the word "pity" never shows.
 
 -- The meter as the last Profile push sent it, or nil before the first push.
@@ -611,14 +611,16 @@ local function meterLine(view: any?, item: any?, choices: number): string
 	return copy.PickLine
 end
 
--- Builds the meter into `parent`. kind: "capsule" (w wide, Config.Pity.UI.CapsuleH high), "block" (full width) or "card" (the
--- odds list). Keeps itself up to date from State until it is destroyed. Returns the frame.
+-- Builds the meter into `parent`. kind: "capsule" (w wide, Config.Pity.UI.CapsuleH high), "block" (full width), "blockWide" (the
+-- tablet's block, higher and with a larger button) or "card" (the odds list). Keeps itself up to date from State until it is destroyed. Returns the frame.
 function WheelMenu.meter(parent: Instance, host: any, kind: string, w: number?): Frame
 	local U = Config.Pity.UI
 	local copy = Config.Pity.Copy
 	local capsule = kind == "capsule"
-	local height = if capsule then U.CapsuleH elseif kind == "block" then U.BlockH else U.CardMeterH
+	local wide = kind == "blockWide"
+	local height = if capsule then U.CapsuleH elseif wide then U.BlockHWide elseif kind == "block" then U.BlockH else U.CardMeterH
 	local disc = if capsule then U.Disc else 52
+	local buttonW = if wide then U.ButtonWWide else U.ButtonW
 	local root = UI.make("Frame", {
 		Name = "PickMeter",
 		Size = if capsule then UDim2.fromOffset(w or U.CapsuleW, height) else UDim2.new(1, if kind == "card" then -8 else 0, 0, height),
@@ -638,8 +640,8 @@ function WheelMenu.meter(parent: Instance, host: any, kind: string, w: number?):
 	list(root, { fill = Enum.FillDirection.Horizontal, gap = 8, v = Enum.VerticalAlignment.Center })
 
 	local discSlot = frame(root, "Pick", UDim2.fromOffset(disc, disc), { LayoutOrder = 1 })
-	local buttonH = if capsule then U.CapsuleH else Config.UIKit.MinTap
-	local middle = frame(root, "Middle", UDim2.new(1, -(disc + U.ButtonW + 16 + (if capsule then 4 else 8)), 1, 0), { LayoutOrder = 2 })
+	local buttonH = if capsule then U.CapsuleH elseif wide then U.ButtonHWide else Config.UIKit.MinTap
+	local middle = frame(root, "Middle", UDim2.new(1, -(disc + buttonW + 16 + (if capsule then 4 else 8)), 1, 0), { LayoutOrder = 2 })
 	list(middle, { gap = 4, v = Enum.VerticalAlignment.Center })
 	local line: TextLabel? = nil
 	if not capsule then
@@ -682,7 +684,7 @@ function WheelMenu.meter(parent: Instance, host: any, kind: string, w: number?):
 	local button = UI.chunkyButton(root, {
 		role = "secondary",
 		text = copy.Pick,
-		size = UDim2.fromOffset(U.ButtonW, buttonH),
+		size = UDim2.fromOffset(buttonW, buttonH),
 		maxTextSize = 20,
 		onClick = function()
 			Sfx.play("BrickPop", 0.5)
@@ -1016,8 +1018,7 @@ local function luckSticker(art: Frame, wheel: any, width: number): () -> ()
 	return refresh
 end
 
--- Where the meter sits on the claw list: the width of the header capsule when the header has room beside the title tab (phone held
--- sideways, tablet), else nil (the block above the claws). `reserve` is the stub and the Plus with their gaps.
+-- The width of the header capsule on a phone held sideways when the header has room beside the title tab, else nil. `reserve` is the stub and the Plus with their gaps.
 local function capsuleWidth(host: any, title: string, reserve: number): number?
 	local U = Config.Pity.UI
 	local safe = host.gui.AbsoluteSize
@@ -1036,12 +1037,12 @@ function WheelMenu.openList(host: any)
 	for order, item in listed do
 		shutAt[order] = item.shut
 	end
-	local layout = layoutOf(host, "list", { plus = plus, shut = shutAt })
+	local layout = layoutOf(host, "list", { plus = plus, shut = shutAt, meter = true })
 	local S, mode = layout.sizes, layout.mode
 	-- the plus beside the balance leaves a phone held upright little room: the tab says "Claws" there
 	local title = if plus and layout.frameMode == "narrow" then "Claws" else "Prize Claws"
-	-- The pick meter: a capsule in the header where it fits, else a block above the claws (fair-claws).
-	local meterW = capsuleWidth(host, title, WheelLayout.rightReserve(true, plus))
+	-- The pick meter (fair-claws): a capsule in the header on a phone held sideways, else a block above the claws.
+	local meterW = if layout.frameMode == "short" then capsuleWidth(host, title, WheelLayout.rightReserve(true, plus)) else nil
 	local panel, body, _, parts = openPanel(host, title, { plus = plus, meterW = meterW })
 	local view = rectNamed(layout, "Cabinets")
 	local U = Config.Pity.UI
@@ -1050,7 +1051,12 @@ function WheelMenu.openList(host: any)
 	-- cards scroll.
 	local luckExtra = U.LuckH + S.cabGap
 	local withLuck = mode ~= "short" and (view.scroll or rectNamed(layout, "Cab1").h + luckExtra <= view.h)
-	local withBlock = meterW == nil and view.scroll == true
+	local wideBlock = layout.frameMode == "wide" -- the tablet's block stands over the cards (the layout's Meter rect)
+	local withBlock = not wideBlock and meterW == nil and view.scroll == true -- a phone held upright: the block scrolls with the cards
+	local viewTop = view.y - layout.body.y
+	if wideBlock then
+		WheelMenu.meter(body, host, "blockWide")
+	end
 	local cabinets
 	if view.scroll then
 		-- Stacked cabinets scroll up and down only. The frame starts a rim above and beside the body, so the cabinets'
@@ -1058,31 +1064,32 @@ function WheelMenu.openList(host: any)
 		local rim = WheelLayout.Finish.RimEdge
 		cabinets = UI.make("ScrollingFrame", {
 			Name = "Cabinets",
-			Position = UDim2.fromOffset(-rim, -rim),
-			Size = UDim2.new(1, 2 * rim, 1, rim),
+			Position = UDim2.fromOffset(-rim, viewTop - rim),
+			Size = UDim2.new(1, 2 * rim, 1, rim - viewTop),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ScrollBarThickness = 0,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
 			CanvasSize = UDim2.fromOffset(
 				0,
-				view.contentH + 2 * rim + (if withLuck then #listed * luckExtra else 0) + (if withBlock then U.BlockH + WheelLayout.Gap else 0)
+				view.contentH + 2 * rim + (if withLuck then #listed * luckExtra else 0) + (if withBlock then U.BlockH + U.BlockGap else 0)
 			),
 			Parent = body,
 		}, { UI.padding(rim) })
 		cabinets:SetAttribute("LayoutRegion", "Cabinets")
 	else
-		cabinets = frame(body, "Cabinets", UDim2.fromScale(1, 1))
+		cabinets = frame(body, "Cabinets", UDim2.new(1, 0, 1, -viewTop), { Position = UDim2.fromOffset(0, viewTop) })
 	end
 	list(cabinets, {
 		fill = if mode == "narrow" then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal,
-		gap = WheelLayout.Gap,
+		gap = S.listGap,
 		h = Enum.HorizontalAlignment.Center,
-		v = if view.scroll then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Center,
+		v = if view.scroll or wideBlock then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Center, -- 12 under the tablet's block
 	})
 	if withBlock then
-		local block = WheelMenu.meter(cabinets, host, "block")
-		block.LayoutOrder = 0
+		-- the slot holds the part of BlockGap that the list's own gap does not give
+		local slot = frame(cabinets, "MeterSlot", UDim2.new(1, 0, 0, U.BlockH + U.BlockGap - S.listGap), { LayoutOrder = 0 })
+		WheelMenu.meter(slot, host, "block")
 	end
 	local entries = {}
 	local busy = false
