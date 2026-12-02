@@ -898,12 +898,21 @@ function Catalog.isRetired(id: any): boolean
 	return item ~= nil and item.retired == true
 end
 
+-- Whether a claw of `season` (nil: the ticket claws) can drop `item`: the one filter of Catalog.pool, also used by the pick meter
+-- (PityRules.pickable). The starter pet is never in a pool (R-0067), and neither is a retired item (R-0070).
+function Catalog.inPool(item: Item, season: string?): boolean
+	return item.season == season
+		and (item.rarity == "Common" or item.rarity == "Rare" or item.rarity == "Epic" or item.rarity == "Legendary")
+		and item.starter ~= true
+		and item.retired ~= true
+end
+
 -- Items a wheel can drop, grouped by rarity. season = nil for ticket wheels. The starter pet is never in a pool (R-0067), and
 -- neither is a retired item (R-0070), so every wheel draws pets only.
 function Catalog.pool(season: string?): { [string]: { Item } }
 	local pool: { [string]: { Item } } = { Common = {}, Rare = {}, Epic = {}, Legendary = {} }
 	for _, item in items do
-		if item.season == season and pool[item.rarity] and item.starter ~= true and item.retired ~= true then
+		if Catalog.inPool(item, season) then
 			table.insert(pool[item.rarity], item)
 		end
 	end

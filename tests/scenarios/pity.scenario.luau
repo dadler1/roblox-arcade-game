@@ -206,6 +206,13 @@ return function(t)
 		spin(w, "Ann", "Basic")
 		local result = w:lastEvent(ann, "WheelResult").args[1]
 		w:expectEqual("the prize is the exact pick", result.itemId, target)
+		local logged = false
+		for _, e in w:require("src/server/Analytics.luau").recent() do
+			if e.kind == "custom" and e.args.name == "WheelPrize" and e.args.fields.CustomField03 == "meter" then
+				logged = true
+			end
+		end
+		w:expect("WheelPrize logs the meter prize as meter (review finding 4)", logged)
 		w:expectEqual("pity = true", result.pity, true)
 		w:expectEqual("not a duplicate", result.duplicate, false)
 		w:expectEqual("no refund", result.refund, 0)
@@ -270,6 +277,8 @@ return function(t)
 		refused("an owned pet", other)
 		Game.profile(w, ann).inventory[other] = nil
 		-- Two calls inside PickGapSeconds: the second is refused.
+		w:advance(Config.Pity.NoticeGapSeconds)
+		w:clearEvents()
 		w:fire("Ann", "SetPityTarget", other)
 		w:fire("Ann", "SetPityTarget", "")
 		w:advance(0.1)
@@ -309,6 +318,52 @@ return function(t)
 		local Wheel = w:require("src/server/WheelService.luau")
 		Wheel.onMatch(ann, { outcome = "win", seconds = 60 })
 		w:expectEqual("a temporary profile gets no play points", Game.profile(w, ann).pity.points, 0)
+	end)
+
+	scenario(t, "a flood of SetPityTarget calls gets one push and at most one toast (RemoteGuard, review finding 1)", { isStudio = true }, function(w)
+		local Config, PityRules = boot(w)
+		local ann = Game.join(w, "Ann")
+		local choices = PityRules.choices(Game.profile(w, ann).inventory)
+		w:advance(2)
+		w:clearEvents()
+		for i = 1, 50 do
+			w:fire("Ann", "SetPityTarget", choices[(i % 2) + 1].id)
+			w:advance(0.02)
+		end
+		w:advance(0.1)
+		w:expectEqual("50 calls in one second give one push (the one real change)", #w:events(ann, "Profile"), 1)
+		w:expect("and at most one toast", #w:events(ann, "Notice") <= 1)
+		w:expectEqual("the first call's pick is kept", meter(w, "Ann").target, choices[2].id)
+		-- The same pick again is no change: no push.
+		w:advance(Config.Pity.NoticeGapSeconds)
+		w:clearEvents()
+		w:fire("Ann", "SetPityTarget", choices[2].id)
+		w:advance(0.1)
+		w:expectEqual("setting the same pick sends no push", #w:events(ann, "Profile"), 0)
+	end)
+
+	scenario(t, "a play whose charge fails moves no meter and grants nothing (review roblox 3)", { isStudio = true }, function(w)
+		local Config, PityRules = boot(w)
+		local ann = Game.join(w, "Ann")
+		local target = PityRules.choices(Game.profile(w, ann).inventory)[1].id
+		pick(w, "Ann", target)
+		Game.profile(w, ann).tickets = 1000
+		meter(w, "Ann").points = Config.Pity.MeterSize - 50
+		local Data = Game.data(w)
+		local real = Data.addTickets
+		Data.addTickets = function()
+			return false
+		end
+		w:clearEvents()
+		local ok = spin(w, "Ann", "Basic")
+		Data.addTickets = real
+		w:expectEqual("the play is refused", ok, false)
+		w:expectEqual("the meter did not move", meter(w, "Ann").points, Config.Pity.MeterSize - 50)
+		w:expectEqual("the pick stays", meter(w, "Ann").target, target)
+		w:expect("no prize was sent", w:lastEvent(ann, "WheelResult") == nil)
+		w:expect("the pet is not owned", Game.profile(w, ann).inventory[target] ~= true)
+		local again = spin(w, "Ann", "Basic")
+		w:expectEqual("the next play works (the spin lock was freed)", again, true)
 	end)
 
 	-- Criterion 15 ---------------------------------------------------------------------------------------------------------------

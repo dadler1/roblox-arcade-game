@@ -10,6 +10,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local PityRules = require(Shared.PityRules)
 local QuestRules = require(Shared.QuestRules)
+local RemoteGuard = require(script.Parent.RemoteGuard)
 local VenueWheelRules = require(Shared.VenueWheelRules)
 local WheelRules = require(Shared.WheelRules)
 local Analytics = require(script.Parent.Analytics)
@@ -22,7 +23,9 @@ local WheelService = {}
 local spinning: { [Player]: boolean } = {}
 local lastVenueTurn: number? = nil -- when the lobby wheel last turned
 local forced: { [Player]: string } = {} -- Studio dev command: the next spin's rarity
-local lastPick: { [Player]: number } = {} -- os.clock of the player's last SetPityTarget (Config.Pity.PickGapSeconds)
+local lastPick: { [Player]: number } = {} -- os.clock of the player's last accepted SetPityTarget (Config.Pity.PickGapSeconds)
+local lastNotice: { [Player]: number } = {} -- os.clock of the last refusal toast (Config.Pity.NoticeGapSeconds)
+local pickLimiter = RemoteGuard.limiter(Config.RemoteGuard.PityTarget)
 
 local rng = Random.new()
 
@@ -52,7 +55,7 @@ local function grant(player: Player, wheel: any, item: Catalog.Item, paidUsed: n
 	else
 		DataService.push(player)
 	end
-	Analytics.custom(player, "WheelPrize", 1, wheelId, item.rarity, if result.duplicate then "duplicate" else "new")
+	Analytics.custom(player, "WheelPrize", 1, wheelId, item.rarity, if viaMeter then "meter" elseif result.duplicate then "duplicate" else "new")
 	Net.event("WheelResult"):FireClient(player, {
 		wheel = wheelId,
 		itemId = item.id,
@@ -126,15 +129,19 @@ local function spin(player: Player, wheelId: any): (boolean, string?)
 		return false, "No prizes yet."
 	end
 	spinning[player] = true
-	-- The pick meter, after every refusal: the play's points go in first, and the play that fills the meter gives the pick in place
+	local paidBefore = p.paidTickets
+	-- Charge first: a play that was not paid moves no meter and grants nothing.
+	if not DataService.addTickets(player, -wheel.cost, AnalyticsEvents.wheel(wheel.id, restricted)) then
+		spinning[player] = nil
+		return false, "Still loading your profile."
+	end
+	-- The pick meter, once the play is paid: the play's points go in first, and the play that fills the meter gives the pick in place
 	-- of the roll (the reveal shows whatever the server decided). Bought and earned tickets count the same.
 	local _, prizeId = PityRules.spin(p.pity, wheel, p.inventory)
 	local prize = if prizeId then Catalog.get(prizeId) else nil
 	if prize then
 		item = prize
 	end
-	local paidBefore = p.paidTickets
-	DataService.addTickets(player, -wheel.cost, AnalyticsEvents.wheel(wheel.id, restricted))
 	grant(player, wheel, item, paidBefore - p.paidTickets, prize ~= nil)
 	Analytics.step(player, "FirstSpin")
 	-- Short cooldown roughly matching the client animation.
@@ -165,8 +172,22 @@ end
 
 -- SetPityTarget: the player's pick (a Legendary pet id they do not own, or "" for none). The client is never trusted: the id is
 -- checked here (PityRules.pickable), a loading or temporary profile is refused, and calls closer than PickGapSeconds are refused.
--- The points stay whatever the pick. Every answer is a Profile push, so the client's busy tile settles; a refusal also says why.
+-- The points stay whatever the pick. Calls over the RemoteGuard limit get no answer. A refusal sends no push and at most one toast
+-- in NoticeGapSeconds (the client's tile settles on its own after Config.Pity.UI.WaitSeconds). Only a real change is pushed.
+local function refuse(player: Player, text: string)
+	local now = os.clock()
+	local last = lastNotice[player]
+	if last and now - last < Config.Pity.NoticeGapSeconds then
+		return
+	end
+	lastNotice[player] = now
+	Net.event("Notice"):FireClient(player, text)
+end
+
 local function setTarget(player: Player, id: any)
+	if not pickLimiter:allow(player, os.clock()) then
+		return
+	end
 	local copy = Config.Pity.Copy
 	if type(id) ~= "string" or #id > Config.Pity.MaxTargetId then
 		return
@@ -175,23 +196,25 @@ local function setTarget(player: Player, id: any)
 	if not p then
 		return
 	end
+	if DataService.isTemporary(player) then
+		refuse(player, copy.Paused)
+		return
+	end
 	local now = os.clock()
 	local last = lastPick[player]
-	lastPick[player] = now
-	if DataService.isTemporary(player) then
-		Net.event("Notice"):FireClient(player, copy.Paused)
-		DataService.push(player)
-		return
-	end
 	if last and now - last < Config.Pity.PickGapSeconds then
-		Net.event("Notice"):FireClient(player, copy.RefusedWait)
-		DataService.push(player)
+		refuse(player, copy.RefusedWait)
 		return
 	end
+	local before = p.pity.target
 	if not PityRules.setTarget(p.pity, id, p.inventory) then
-		Net.event("Notice"):FireClient(player, copy.RefusedPet)
+		refuse(player, copy.RefusedPet)
+		return
 	end
-	DataService.push(player)
+	lastPick[player] = now
+	if p.pity.target ~= before then
+		DataService.push(player)
+	end
 end
 
 -- Studio dev command: make the player's next spin land on `rarity`.
@@ -208,6 +231,8 @@ function WheelService.start()
 		spinning[player] = nil
 		forced[player] = nil
 		lastPick[player] = nil
+		lastNotice[player] = nil
+		pickLimiter:clear(player)
 	end)
 end
 

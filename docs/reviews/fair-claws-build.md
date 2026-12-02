@@ -50,3 +50,11 @@ Economy model, first pick on the Epic claw: casual daily day 33, casual 4 days a
 5. Feedback polish: "+n" float, `Collect` on the gold bar, rule-card icons.
 6. `PityLayout` pure module with a layout spec for the numbers that must hold.
 7. Code review (Opus plus `roblox-dev:roblox-reviewer`) and the post-build economy check.
+
+## Fix pass (review findings)
+- Code 1 and roblox 1, 2: `SetPityTarget` runs behind a `RemoteGuard` limiter (`Config.RemoteGuard.PityTarget`). A refused call sends no push and at most one toast in `NoticeGapSeconds`. Only a real change is pushed. `lastPick` changes only on an accepted call. L2 flood row added.
+- Code 2: on 750x381 each open claw card shows a sticker "About" over "10,000" on the cabinet art. It shows "This play" over "100%" in gold when the next play gives the pick.
+- Code 3: while this play gives the pick, the Prizes & odds list shows "The odds below apply from the next play." and dims the rarity rows.
+- Code 4: `WheelPrize` logs `meter` for a meter prize.
+- Roblox 3: the server charges first. The meter and the prize follow only when `DataService.addTickets` returns true. L2 row added.
+- Roblox 4: `Catalog.inPool` is the one filter of `Catalog.pool` and `PityRules.pickable`. A spec row checks that they agree.

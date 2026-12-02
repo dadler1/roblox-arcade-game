@@ -1662,6 +1662,7 @@ Config.RemoteGuard = {
 	EquipAnalytics = { PerSecond = 0.1, Burst = 3 }, -- the equip events a player can log: 3 at once, then one every 10 s (the custom-event budget is shared)
 	MaxPayloadValues = 1200, -- a MatchInput or ArcadeInput table holds at most this many values in all, nested ones too
 	MaxPayloadDepth = 4, -- and nests at most this deep
+	PityTarget = { PerSecond = 2, Burst = 4 }, -- SetPityTarget (fair-claws): a tap in the picker, not a stream; calls over it get no answer
 	TelemetryReport = { PerSecond = 0.2, Burst = 4 }, -- a sampled client sends 1 report a minute (live telemetry P2); this cheap bucket runs after the flag and sample checks and before the shape checks
 }
 
@@ -2051,6 +2052,7 @@ Config.Pity = {
 	TargetRarity = "Legendary",
 	PickGapSeconds = 1, -- seconds between two SetPityTarget calls
 	MaxTargetId = 64, -- characters: a longer item id is refused unread
+	NoticeGapSeconds = 3, -- a refused pick sends at most one toast in this long
 	-- The meter on screen (docs/ui/fair-claws.md). px.
 	UI = {
 		CapsuleW = 280, -- the meter in the window header (phone held sideways, tablet)
@@ -2063,6 +2065,8 @@ Config.Pity = {
 		BlockH = 68,
 		BlockGap = 12, -- between the block and the first claw
 		LuckH = 40, -- the claw card's luck line: two lines of 16 px
+		StickerH = 36, -- the luck sticker on a phone held sideways: two lines of 16 px on the cabinet art
+		DimOdds = 0.5, -- text transparency of the rarity rows while this play gives the pick
 		CardMeterH = 76, -- the meter card on top of the Prizes & odds list
 		TileW = 94,
 		TileH = 100,
@@ -2083,6 +2087,9 @@ Config.Pity = {
 			"The play that reaches %s points gives your pick. Before that, the odds above apply.",
 		},
 		ThisPlay = "This play: %s 100%%.",
+		OddsLater = "The odds below apply from the next play.", -- under the 100% line on the Prizes & odds list
+		LuckShort = "About\n%s", -- the claw card on a phone held sideways: a sticker on the cabinet art (text budget)
+		ThisPlayShort = "This play\n100%%",
 		Pick = "Pick",
 		Change = "Change",
 		Clear = "Clear",

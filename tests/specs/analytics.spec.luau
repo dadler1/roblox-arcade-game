@@ -137,6 +137,7 @@ return function(t)
 		t.check("names can't go in fields", not pcall(AnalyticsEvents.custom, "WheelPrize", 1, "Basic", "Legendary", "DicePup"))
 		-- The seasonal wheel (A3c) logs its prize under the season's id, which is a listed wheel value.
 		t.check("a seasonal prize is logged", pcall(AnalyticsEvents.custom, "WheelPrize", 1, Config.Season.id, "Epic", "new"))
+		t.check("a pick-meter prize is logged as meter (fair-claws)", pcall(AnalyticsEvents.custom, "WheelPrize", 1, "Basic", "Legendary", "meter"))
 		local seasonSpin = AnalyticsEvents.economy(-Config.Season.cost, 0, AnalyticsEvents.wheel(Config.Season.id))
 		t.equal("a season spin is a sink of its price", seasonSpin.amount, Config.Season.cost)
 		t.equal("a season spin has its own sku", seasonSpin.sku, "Wheel_" .. Config.Season.id)

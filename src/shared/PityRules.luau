@@ -46,8 +46,8 @@ function PityRules.pickable(id: any, inventory: any): (boolean, string?)
 	if item.season ~= nil then
 		return false, "season"
 	end
-	if item.starter == true or item.retired == true then
-		return false, "pool"
+	if not Catalog.inPool(item, nil) then
+		return false, "pool" -- the filter of Catalog.pool(nil): a starter or retired item, which no claw drops
 	end
 	if type(inventory) == "table" and inventory[id] == true then
 		return false, "owned"

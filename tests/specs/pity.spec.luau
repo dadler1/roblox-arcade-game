@@ -183,6 +183,18 @@ return function(t)
 		t.equal("the meter is kept", raced.points, P.MeterSize)
 	end)
 
+	-- Review finding roblox 4: pickable and Catalog.pool(nil) share one filter, so the pickable pets are the pool's Legendary pets.
+	t.test("pickable equals the ticket claws' Legendary pool", function()
+		local inPool = {}
+		for _, item in pool[P.TargetRarity] do
+			inPool[item.id] = true
+		end
+		for _, item in Catalog.Items do
+			local ok = PityRules.pickable(item.id, {})
+			t.equal(item.id .. ": pickable exactly when it is a pool Legendary pet", ok == true, inPool[item.id] == true and item.kind == "Pet")
+		end
+	end)
+
 	-- Criterion 13 (pure part): what can be a pick.
 	t.test("pickable", function()
 		local function reason(id, inv)

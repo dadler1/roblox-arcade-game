@@ -244,3 +244,120 @@ The builder adds `Economy.pityPick(Config, profile, opts)` in `tests/lib/economy
 | Legendary supply of +103% to +147% for a casual is acceptable | Design decision | Pet Book Legendary share at day 28 and day 90, and day-7 and day-28 return before and after P2 |
 
 New events for P2 (so the numbers above can be replaced): `PityPoints { source: spin|play, amount }` on each change, `PityGrant { wheel, spentSinceLast, daysSinceFirstPoint }` on each meter prize, `PityPick { action: set|change|clear }`.
+
+---
+
+# Post-build (2026-12-02): commits 94551c3 and cfa6cb3
+
+Agent: economy-analyst. I did not change `src/`, `Config.luau` or any committed test. I ran a scratch spec (400 simulated players per case, real `PityRules`, real `Config.Wheels` and `DuplicateRefunds`, 19 Legendary pets in `Catalog.pool(nil)`) and deleted it. Trend brief `docs/trends/economy-analyst.md` is current (review by 2026-12-31). Three trends changed my checks: "model spending as weak" (payer at 1 and 2 Medium packs a week), "count return days" (4 days a week), "model any pity rule as a published probability modifier" (the rule and numbers are on the odds list; policy row is Done). Quality lessons: no economy-analyst row touches this task.
+
+## Verdict
+
+**Pass. No Blocker, no Major.**
+
+- Meets fair-first targets: **yes.** The meter changes no odds until it is full, so the first Basic spin (2 to 6 minutes in the simulator) does not move. Casual first pick is day 33, and day 57 on 4 days a week.
+- Safe against farming: **yes.** Play points stop at 60 a UTC day. No ticket ceiling moved. Pets and points cannot move between accounts.
+- Robux fill is not pay-to-win pressure: **yes, with two watch items** (Findings 3 and 5).
+
+Runs: `lune run tests/run economy` passes (495 checks). `lune run tests/run pity` passes (114 spec checks, 96 scenario checks).
+
+## Days to first pick
+
+Spec rows (`economy.spec`, Epic claw, `Economy.pityPick`) and my own run at the design-time incomes. Limit: 60 days for casual and slow, not under 14 days for any free player.
+
+| Profile | Design report | Spec row now | My run (design income) | Limit |
+| --- | --- | --- | --- | --- |
+| Casual, every day (64 a day, 6 games) | 33 | 33 | 33 (2,100 tickets spent) | 14 to 60: pass |
+| Casual, 4 days a week | 57 | 57 | 57 | at most 60: pass |
+| Light, 10 minutes | 42 | 29 | not run | at most 60: pass (see note) |
+| Slow 0.6x, 4 days a week | 60 | 60 | **64** at 52 a day | at most 60: edge (Finding 2) |
+| Heavy | 18 (171 a day) | 24 (arcade grinder, about 110 a day) | 18 | at least 14: pass |
+| Best free player (175 a day) | 17 | not a row (spec row 7 is the formula, 4,000 / 235 = 17) | 17 | at least 14: pass |
+| Casual + 1 Medium pack a week | 32 (at 5,000) | not a row | 24 | n/a |
+| Casual + 2 Medium packs a week | 26 (at 5,000) | not a row | 19 | n/a |
+
+Note: the spec "light" and "heavy" rows use other income profiles than the design report (light plays solo cabinets, so it earns more; the grinder earns about 110 a day, not 171). The change is in the profile, not in the meter. At the design incomes the numbers match.
+
+## Legendaries per 1,000 tickets
+
+Counted from all Legendary wins, luck and meter, with duplicates. Epic claw unless noted.
+
+| Case | No meter | Meter | Change |
+| --- | --- | --- | --- |
+| Casual daily, 180 days | 0.31 | 0.70 | +126% |
+| Casual daily, 365 days | 0.31 | 0.73 | +135% |
+| Casual 4 days a week, 180 days | 0.31 | 0.73 | +135% |
+| Heavy, 180 days | 0.31 | 0.61 | +97% (the cap and the pool stop the gain) |
+| Basic claw only, casual | 0.10 | 0.49 | +390% |
+| Super Epic claw only, casual | 0.47 | 0.86 | +83% |
+| Spec row 10 (closed form) | n/a | 0.79 | limit 0.8 |
+
+- Daniel accepted about +147%. The measured gain is +126% to +135% for a casual, so it is inside what he accepted. The closed-form spec figure (0.79) is 7% above the real rate because it ignores duplicates and wins by luck of the pick.
+- New Legendary pets for a casual by day 180: 3.4 → 7.7. By day 365: 6.4 → 15.3 of 19.
+- The Basic claw is now only 1.8 times worse than the Super Epic claw for a Legendary (was 4.7 times). This closes audit finding 5.
+
+## Farming and abuse
+
+| Attack | Result |
+| --- | --- |
+| Game points | `PityRules.addPlay` stores `playDay` and `playToday` and stops at `PlayDailyCap` 60 a UTC day. A 24-hour script gets 60 a day, which fills 4,000 in 67 days. Spec row 9 and scenario pass. Bot matches add 0 (`StationService` skips `botMatch`). Counted rule is `QuestRules.counts` (15 s minimum). |
+| Alt accounts | Each alt gets its own cap and its own ticket ceilings. The code has no trade, no gift and no pet transfer (grep of `Net.luau` and `src/server`), so a pet or point on an alt cannot reach the main account. No value moves. |
+| Refund loop | A spin never pays back its price. If a player owns every item, the average refund is 19% (Basic), 18% (Epic) and 13.5% (Super Epic). So a point costs at least 0.81 tickets net. No loop pays. |
+| Pick swapping | Free, points stay, all 19 Legendaries have equal odds. The 1 s gap limits spam. |
+| Robux product adds points | No. Points come only from `PityRules.spin` (ticket price) and `PityRules.addPlay`. `ShopService` and `Config.Products` have no reference. Spec row 13 and scenario 16 pass. |
+| Season claw | Adds 0 points (`spinPoints`). It is closed (`Season.Open = false`). |
+
+## Robux fill and the young-audience check
+
+My run: a payer who buys Medium packs (350 tickets, 150 R$) and spins the Epic claw.
+
+| Case, 180 days | New Legendaries, no meter → meter | R$ spent | R$ per extra Legendary, no meter → meter |
+| --- | --- | --- | --- |
+| Free casual | 3.4 → 7.7 | 0 | n/a |
+| 1 Medium pack a week | 5.8 → 12.6 | about 3,750 | 1,560 → 765 |
+| 2 Medium packs a week | 7.8 → 15.3 | about 7,650 | 1,740 → 1,005 |
+
+- The worst case for one chosen Legendary stays at 4,000 tickets, 1,714 R$ at the Medium rate (1,800 R$ in whole packs). Before the meter it averaged 63,300 tickets with no limit.
+- Robux now buys Legendaries about twice as cheaply as before. The free casual gains by the same factor, so the gap between payer and free player does not widen: 1.7 times before, 1.6 times after (1 pack a week); 2.3 times before, 2.0 times after (2 packs a week). A free casual gets a chosen pet in 33 days.
+- Bought and earned tickets give the same points, as Daniel chose. There is no bonus for Robux.
+- Robux saves 9 to 14 days on the first pick and no more. It does not touch a match, a score or a leaderboard.
+
+## Ethics check (player-motivation, step 5)
+
+| Line | Result |
+| --- | --- |
+| No loss-framed pressure | Pass. Points never expire, nothing resets when a pick changes, copy has no countdown and no loss word (`Config.Pity.Copy` read in full). |
+| No grinding to exhaustion | Pass. Cap of 60 game points a day. The bar shows "points / 4,000" only. |
+| Purchases separate from play | Pass with a watch item. The meter has no buy prompt, no "tickets to go" and no Robux text (`WheelMenu` comment at line 574 and the Copy table). The existing balance Plus sits in the same header, 16 px from the meter capsule (`Config.Pity.UI.HeaderGap`). Restricted players see no Plus (`host.shopAllowed()`). The reveal screen has no shop link. |
+| No pay-to-win | Pass. No match, score or leaderboard effect (scenario checks meter on and off). |
+| Paid random items | Pass. The rule, its numbers and "This play: <pet> 100%." show before every play. The odds list keeps the published odds for other plays. Restricted players spin earned tickets only. No trading. |
+| Social pressure positive | Pass. A meter prize is never announced. Super Epic and season wins stop announcing (Basic 0.10 and Epic 0.30 per 1,000 tickets stay). Spec row 11 and the wheel spec pin Epic at exactly 3. |
+| Works for a 9-year-old with no Robux | Pass. A free casual who picks on day 1 has a guaranteed pet by day 33 (day 57 on 4 days a week). |
+
+## Findings
+
+1. **Minor: spec row 10 has 0.01 of headroom** (0.79 against a limit of 0.8). A small change to size, cap or odds fails the run. That is the purpose of the row, but the next change will need an on-purpose edit. No action now.
+2. **Minor: the slowest child is at the edge.** 0.6x skill on 4 days a week takes 60 days in the spec and 64 days at 52 tickets a day (the whole-spin step costs 1 to 2 active days). The limit is 60. I do not recommend a change now: the child still gets a first spin on day 1, and play alone then needs 67 days at a cap of 60. If Daniel wants margin, a higher `PlayDailyCap` is the dial. I did not run it, so I give no number.
+3. **Minor: the goal-gradient pull to buy.** A bar at 90% (3,600 points) is 400 tickets from the pick, about 171 R$ in a Medium pack. The copy does not say so, which is correct. Keep it that way. Do not add a "buy to finish" button or a "tickets to go" line to the meter, and do not move the Plus next to the Spin button.
+4. **Info: Legendary pet runway.** A casual owns 15.3 of 19 Legendary pets by day 365 and a heavy player owns all 19 (16.3 at day 180). After that the points have nothing to buy (the UI says "All Legendary pets found." and the points stop at 4,000). New Legendary pets are needed within a year. The planned pet batches (trend brief) help. Re-run this report when the Legendary pet count changes.
+5. **Info: points above 4,000 are dropped when no pick is set.** A casual who never picks loses about 56 points a day and gets the published odds (0.31, no uplift). Picking later gives the pet on the very next play, so the player loses only the surplus. The UI line "Meter full. Pick a Legendary pet." covers it.
+6. **Info: net cost of the 4,000 points is lower than gross.** Refunds take 5% to 10% off a typical player's spend (49 to 101 tickets per 1,000 in my run). The Robux ceiling of 1,714 R$ is a gross figure and stays a safe upper bound.
+7. **Info: analytics are not built.** No `PityPoints`, `PityGrant` or `PityPick` event exists in `src/server`. The model guesses below stay guesses until they do.
+
+## Recommended Config changes
+
+None. `MeterSize` 4,000, `PlayPoints` 10, `PlayDailyCap` 60 and `AnnounceMaxOdds` 3 produce the results above. `ENFORCE_FAIR_FIRST` is already `true` in `tests/specs/economy.spec.luau`.
+
+## Assumptions this rests on
+
+| Guess | Event that replaces it |
+| --- | --- |
+| A player sets a pick on day 1 and sets the next at once | `PityPick { action }` and the share of players with a pick, and at a full meter with no pick |
+| Games a day (6 casual) and that the cap binds | `MatchFinished` count per UTC day per player |
+| Income a day (64 casual, 52 slow, 171 heavy) | tickets per day per player from `day_return` |
+| Payer buys 1 or 2 Medium packs a week at most (trend brief) | `purchase` events and share of spend in the first 10 minutes |
+| Legendary uplift stays near +130% in real play | `PityGrant { wheel, spentSinceLast, daysSinceFirstPoint }` and Legendaries per 1,000 tickets, retune if 25% above the model |
+| Pets cannot be traded or sent | Re-check if a gift or trade card appears |
+| Robux to USD rate | Roblox price page |
+
+Next step: build the three events of finding 7 before launch (a card for the main session). Then compare the live Legendaries per 1,000 tickets and the share of plays paid with bought tickets to this report.

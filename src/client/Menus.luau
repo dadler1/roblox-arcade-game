@@ -257,7 +257,7 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 	local pityCopy = Config.Pity.Copy
 	local meterOn = not wheel.season
 	if meterOn then
-		WheelMenu.meter(s, wheelHost, "card").LayoutOrder = -3
+		WheelMenu.meter(s, wheelHost, "card").LayoutOrder = -4
 	end
 	local luck = WheelRules.luckLine(wheel)
 	if luck then
@@ -272,7 +272,7 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 			TextScaled = false,
 			TextSize = 16,
 			TextWrapped = true,
-			LayoutOrder = -2,
+			LayoutOrder = -3,
 			Parent = s,
 		})
 	end
@@ -284,10 +284,27 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		MaxTextSize = 20,
+		LayoutOrder = -2,
+		Visible = false,
+		Parent = s,
+	})
+	-- Review finding 3: while this play gives the pick, the rarity odds below are for the next play: one line says so, and they dim.
+	local oddsLater = UI.label({
+		Name = "OddsLater",
+		Size = UDim2.new(1, -8, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Text = pityCopy.OddsLater,
+		TextColor3 = UI.Colors.Muted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Font = UI.BodyFont,
+		TextScaled = false,
+		TextSize = 16,
+		TextWrapped = true,
 		LayoutOrder = -1,
 		Visible = false,
 		Parent = s,
 	})
+	local oddsRows: { TextLabel } = {}
 	if meterOn then
 		local P = Config.Pity
 		local card = UI.make("Frame", {
@@ -325,7 +342,7 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 	local picked = if meterOn then WheelMenu.pickedItem() else nil
 	for i, r in WheelRules.prizeOdds(pool, wheel.odds) do
 		if r.odds > 0 then
-			UI.label({
+			local row = UI.label({
 				Size = UDim2.new(1, -8, 0, 24),
 				Text = ("%s · %s%% · %d %s"):format(r.rarity, tostring(r.odds), r.count, if r.count == 1 then "prize" else "prizes"),
 				TextColor3 = Config.RarityColors[r.rarity],
@@ -334,16 +351,20 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 				LayoutOrder = i * 3,
 				Parent = s,
 			})
-			UI.label({
-				Size = UDim2.new(1, -8, 0, 18),
-				Text = if r.count > 0 then ("Each prize: %s%%"):format(WheelRules.formatPercent(r.each)) else "Coming soon",
-				TextColor3 = UI.Colors.Muted,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Font = UI.BodyFont,
-				MaxTextSize = 16,
-				LayoutOrder = i * 3 + 1,
-				Parent = s,
-			})
+			table.insert(oddsRows, row)
+			table.insert(
+				oddsRows,
+				UI.label({
+					Size = UDim2.new(1, -8, 0, 18),
+					Text = if r.count > 0 then ("Each prize: %s%%"):format(WheelRules.formatPercent(r.each)) else "Coming soon",
+					TextColor3 = UI.Colors.Muted,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					Font = UI.BodyFont,
+					MaxTextSize = 16,
+					LayoutOrder = i * 3 + 1,
+					Parent = s,
+				})
+			)
 			local grid = UI.make(
 				"Frame",
 				{ Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = i * 3 + 2, Parent = s }
@@ -423,6 +444,10 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 		local fills = item ~= nil and PityRules.nextPlay(view, wheel)
 		thisPlay.Visible = fills
 		thisPlay.Text = if fills then pityCopy.ThisPlay:format(item.name) else ""
+		oddsLater.Visible = fills
+		for _, label in oddsRows do
+			label.TextTransparency = if fills then Config.Pity.UI.DimOdds else 0
+		end
 		local need = wheel.cost - State.spinnable()
 		if not available then
 			spinButton.Text = "Coming soon"

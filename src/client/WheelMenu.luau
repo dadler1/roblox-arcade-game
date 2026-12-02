@@ -975,6 +975,47 @@ local function luckTag(parent: Instance, wheel: any, height: number): (TextLabel
 	return tag, refresh
 end
 
+-- The luck sticker on a phone held sideways (review finding 2, PO ruling): "About" over "10,000" on the lower edge of the cabinet art,
+-- or "This play" over "100%" in gold when this claw's next play fills the meter. The full sentence is on the Prizes & odds list.
+-- An art object's part (an intended overlap); it takes no taps, so the art still opens the odds. Returns a refresh function.
+local function luckSticker(art: Frame, wheel: any, width: number): () -> ()
+	local U = Config.Pity.UI
+	local sticker = UI.make("TextLabel", {
+		Name = "LuckSticker",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 1, -math.floor(U.StickerH / 2)),
+		Size = UDim2.fromOffset(width, U.StickerH),
+		BackgroundColor3 = UI.Colors.Ink,
+		Font = UI.Font,
+		TextSize = 16,
+		TextScaled = false,
+		TextWrapped = false,
+		TextColor3 = UI.Colors.Text,
+		LineHeight = 0.95,
+		Text = "",
+		Active = false,
+		ZIndex = 4,
+		Parent = art,
+	}, { UI.corner(8), UI.stroke(UI.Colors.Accent, 2) })
+	sticker:SetAttribute("IntendedOverlap", "luck sticker on cabinet art")
+	local about = WheelRules.about(WheelRules.ticketsFor(wheel, Config.Pity.TargetRarity))
+	local function refresh()
+		local view = pityView()
+		if pickedItem(view) and PityRules.nextPlay(view, wheel) then
+			sticker.Text = Config.Pity.Copy.ThisPlayShort
+			sticker.BackgroundColor3 = UI.Colors.Accent
+			sticker.TextColor3 = UI.Colors.OnAccent
+		else
+			sticker.Text = if about then Config.Pity.Copy.LuckShort:format(WheelRules.commas(about)) else ""
+			sticker.BackgroundColor3 = UI.Colors.Ink
+			sticker.TextColor3 = UI.Colors.Text
+		end
+		sticker.Visible = sticker.Text ~= ""
+	end
+	refresh()
+	return refresh
+end
+
 -- Where the meter sits on the claw list: the width of the header capsule when the header has room beside the title tab (phone held
 -- sideways, tablet), else nil (the block above the claws). `reserve` is the stub and the Plus with their gaps.
 local function capsuleWidth(host: any, title: string, reserve: number): number?
@@ -1004,8 +1045,9 @@ function WheelMenu.openList(host: any)
 	local panel, body, _, parts = openPanel(host, title, { plus = plus, meterW = meterW })
 	local view = rectNamed(layout, "Cabinets")
 	local U = Config.Pity.UI
-	-- The luck line under each card's chips (not on a phone held sideways: no room, and the PO cut that copy to the text budget;
-	-- there the full line is on the Prizes & odds list, one tap away). Only when every card still fits, or the cards scroll.
+	-- The luck line under each card's chips. On a phone held sideways there is no row for it: a short sticker on the cabinet art says
+	-- "About 10,000" (PO ruling, text budget) and the full line is on the Prizes & odds list. Only when every card still fits, or the
+	-- cards scroll.
 	local luckExtra = U.LuckH + S.cabGap
 	local withLuck = mode ~= "short" and (view.scroll or rectNamed(layout, "Cab1").h + luckExtra <= view.h)
 	local withBlock = meterW == nil and view.scroll == true
@@ -1205,6 +1247,8 @@ function WheelMenu.openList(host: any)
 		if withLuck then
 			local _, refreshLuck = luckTag(cab, wheel, U.LuckH)
 			entry.luck = refreshLuck
+		elseif mode == "short" and not shut then
+			entry.luck = luckSticker(pie, wheel, S.pie)
 		end
 
 		-- The button row: Spin (or the goal bar, or "Coming soon") and Odds.
