@@ -97,3 +97,32 @@ Skills: the brief asks for `roblox-security-economy` and `roblox-datastore-persi
 | `economy-analyst` re-run after the build | Not run yet | same | `docs/reviews/pet-book-milestones-economy.md` |
 | PO decision on Conflict 2 (header reading of C2) | Not recorded in the decisions | same | A line in "Decisions" |
 | `roblox-dev:roblox-reviewer` second opinion | Not run by this agent | same | Its report |
+
+## Re-review (e7b0133)
+Code review: pet-book-milestones, fix commit e7b0133 (re-review pass 1 of 2). Lane: Risk high · Risk: high · Trends brief: current (review by 2026-12-31).
+
+**Verdict** — pass. The fix closes all findings and adds no new finding.
+
+**Checks** — `scripts/check.sh --summary`: all checks passed (275132 checks, 0 failed, 234 spec files). `lune run tests/run pet`: 2366 checks, 0 failed (`petmilestones` 164, `petmilestones.scenario` 45). Selene and StyLua are clean on the four touched code files.
+
+| Previous finding | Status | file:line |
+|---|---|---|
+| Code 1 (Minor): `Destroying` clears the handler of a new book | fixed | `src/client/Menus.luau:1697-1718` (a local `myHandler`), `src/client/Menus.luau:1887-1889` (clears only when `milestoneHandler == myHandler`) |
+| Code 2 (Minor): `sanitize` cut can drop a real claimed flag | fixed | `src/shared/PetMilestones.luau:167-198` (configured goal ids sort first, then unknown ids in sorted order); spec `tests/specs/petmilestones.spec.luau:163-180` (goals fit in `MaxSaved`, 40 unknown ids that sort before `m10` do not push out a goal id) |
+| Roblox Low 1: `pickPlayer(a, ...)` in `petmilestone` | fixed | `src/server/DevCommands.luau:1045` |
+| Roblox Low 2: `celebrate` delays add frames after close | fixed | `src/client/Menus.luau:1617` and `1631-1633` (`alive` is the book's local from `Menus.luau:528`) |
+| Roblox Low 3: service sanitizes only a non-table field | correctly deferred (no fix needed) | `reconcile` cleans the field at load, `ProfileSchema.luau:326` |
+| Open item: PO decision on Conflict 2 | closed | `docs/cards/pet-book-milestones.md` AC14 and "Decisions 2026-12-02" |
+
+**New findings** — none. What I checked on the changed lines:
+- Ticket safety and double claim: `claim` and the payment path do not change. The new sort comparator is a strict order (known ids by Config index, unknown ids by name), so `table.sort` cannot fail at load.
+- Data migration: both callers (`ProfileSchema.luau:326`, `PetMilestoneService.luau:41`) call `sanitize(value)` without `cfg`, so `goals(nil)` uses `Config.PetBook`. An old save keeps every configured flag. Only unknown ids past 16 can drop, and those ids pay nothing.
+- Server authority: the remote and the handler do not change. The `DevCommands` change is Studio only.
+- Client: the handler guard works with deferred `Destroying`. A closed book can no longer clear the handler of a new book.
+
+**Risk checks** — value safety, remote abuse and persistence: run on the changed lines, no issue. Receipts and purchases: not touched.
+
+**Outstanding items** (the same as in the first review):
+- The Studio pass: AC14, AC15, UI3, UI8, UI10 to UI16.
+- The mockup render and the `ui-reviewer` compare (UI16).
+- The `economy-analyst` re-run, if `docs/reviews/pet-book-milestones-economy.md` does not close it.
