@@ -33,3 +33,13 @@ Simulator first Basic Claw minute with grant 40: mixed 6, solo 3, 0.6x slow 7, 0
 - L3 arrow target (`FirstHintTarget` beacon) at 31 and at 50 tickets: needs Studio.
 - L4 line fit at 750x381 and the hint gone after a claw play on screen: needs Studio.
 - L6 real `FirstSpin` minutes: needs a publish.
+
+## Fix pass (review findings)
+- Code 1 and roblox 4: `guideStage` returns nil for a temporary profile. Scenario "a temporary profile gets no hint".
+- Code 2: `FirstHint` reads the tier with `ClawHallPlan.TagAttribute`.
+- Code 3: `firststeps.spec` checks that `clawHave` equals `TicketWallet.earned` on eight cases.
+- Roblox 1: the hint loop stops when the server sends no stage after a stage was on screen.
+- Roblox 2: with no claw cabinet loaded, the claw stage retargets only every `RetargetSeconds`.
+- Roblox 3: `clawTarget` keys the prompt parts by the candidate, not by the full name.
+- No change (PO decisions): code 4, roblox 5 and roblox 6.
+- Checks: `firststeps` 127 checks, `firsthint` 36 checks, `data` 136 checks, all PASS.

@@ -122,6 +122,11 @@ end
 -- ArenaOffered is never written then (R-0076). Old profiles need no default:
 -- a missing key reads as "not offered yet".
 local function guideStage(s: Session, player: Player): string?
+	if s.temporary then
+		-- An outage profile is a blank default: a veteran would get the new-player hints, and Analytics.step logs
+		-- nothing for it, so the FirstSpin push that ends the claw stage never comes. No hint at all.
+		return nil
+	end
 	local p = s.profile
 	local onboarding = p.onboarding
 	local seen = if type(onboarding) == "table" and type(onboarding.seen) == "table" then onboarding.seen else nil

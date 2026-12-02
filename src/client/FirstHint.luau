@@ -22,6 +22,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Shared = game.ReplicatedStorage.Shared
+local ClawHallPlan = require(Shared.ClawHallPlan)
 local CloseLayout = require(Shared.CloseLayout)
 local Config = require(Shared.Config)
 local FirstSteps = require(Shared.FirstSteps)
@@ -268,26 +269,28 @@ local function clawTarget(from): BasePart?
 		local _, seat = nearestCabinet(from)
 		return seat
 	end
+	-- Keyed by the Instance, so two cabinets with the same name never overwrite each other; `name` is only the tie-break.
 	local candidates, parts = {}, {}
 	for model in claws do
 		local promptPart = model:FindFirstChild("PromptPart")
 		local prompt = promptPart and promptPart:FindFirstChild("ClawPrompt")
 		if promptPart and promptPart:IsA("BasePart") and prompt and prompt:IsA("ProximityPrompt") then
 			local at = promptPart.Position
-			local tier = model:GetAttribute("ClawTier")
-			table.insert(candidates, {
+			local tier = model:GetAttribute(ClawHallPlan.TagAttribute)
+			local candidate = {
 				name = model:GetFullName(),
 				tier = if type(tier) == "string" then tier else nil,
 				x = at.X,
 				y = at.Y,
 				z = at.Z,
 				enabled = prompt.Enabled,
-			})
-			parts[model:GetFullName()] = promptPart
+			}
+			table.insert(candidates, candidate)
+			parts[candidate] = promptPart
 		end
 	end
 	local pick = FirstSteps.pickClaw(candidates, from)
-	return if pick then parts[pick.name] else nil
+	return if pick then parts[pick] else nil
 end
 
 -- Keeps `set` current from the tag's signals, so it stays right while parts of the venue stream in and out.
@@ -390,6 +393,9 @@ function FirstHint.start()
 	task.spawn(function()
 		local since = 0
 		while not (mogged or dismissed or FirstSteps.arenaExpired(arenaShown)) do
+			if shownStage ~= nil and State.profile.guide == nil then
+				break -- the server ended the hint (a claw play, a prize, a mog): it never comes back this session
+			end
 			local stage = currentStage()
 			if stage and wanted() and ensureWorld() then
 				gui.Enabled = true
@@ -403,7 +409,10 @@ function FirstHint.start()
 					pitchShown += 0.25
 				end
 				since += 0.25
-				if since >= Config.FirstSteps.RetargetSeconds or not targetSeat then
+				-- With no target, try again each tick; but in the claw stage with no claw streamed in, only every
+				-- RetargetSeconds (the tag signal fills `claws`, and the next timed retarget picks it up).
+				local eager = not targetSeat and not (stage == "claw" and next(claws) == nil)
+				if since >= Config.FirstSteps.RetargetSeconds or eager then
 					since = 0
 					retarget(stage)
 				end

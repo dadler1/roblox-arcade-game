@@ -95,6 +95,22 @@ return function(t)
 		w:expect("and is noted", type(s[FirstSteps.CLAW_OFFERED_KEY]) == "number")
 	end)
 
+	-- Review finding 1 (and roblox 4): an outage profile is a blank default, and Analytics logs no FirstSpin for it, so the
+	-- claw stage could never end. It gets no hint at all.
+	scenario(t, "a temporary profile gets no hint", { isStudio = true }, function(w)
+		local Config = boot(w)
+		w.datastore:seed("PlayerData_studio", "u_37", { schemaVersion = 2, tickets = 321 })
+		w.datastore:failNext("UpdateAsync", 4)
+		local ann = Game.join(w, "Ann", { userId = 37, settle = 15 })
+		w:expect("a temporary profile", Game.data(w).isTemporary(ann))
+		w:expectEqual("no hint on the first push", guide(w, ann), nil)
+		finishFirstMatch(w, ann)
+		w.svc.DataService.push(ann)
+		w:expectEqual("no claw stage after a match either", guide(w, ann), nil)
+		Game.data(w).addTickets(ann, Config.Wheels[1].cost, "test")
+		w:expectEqual("nor once the player can pay", guide(w, ann), nil)
+	end)
+
 	scenario(t, "with battles live the arena stage comes first and the claw waits", { isStudio = true }, function(w)
 		local _, FirstSteps = boot(w, true)
 		local ann = Game.join(w, "Ann", { userId = 36 })

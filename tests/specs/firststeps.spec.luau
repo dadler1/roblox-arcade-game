@@ -201,6 +201,19 @@ return function(t)
 			line:lower():find("shop", 1, true) == nil and line:lower():find("press", 1, true) == nil
 		)
 	end
+	-- The hint's "have" is the server's spend rule (review finding 3): restricted counts TicketWallet.earned, the same
+	-- number WheelService checks against the cost; unrestricted counts every ticket.
+	local TicketWallet = t.load("src/server/TicketWallet.luau")
+	for _, case in { { 0, 0 }, { 40, 0 }, { 31, 0 }, { 80, 40 }, { 60, 60 }, { 50, 10 }, { 120, 70 }, { 10, 30 } } do
+		local tickets, paid = case[1], case[2]
+		t.equal(
+			("restricted have at %d/%d is TicketWallet.earned"):format(tickets, paid),
+			FirstSteps.clawHave(tickets, paid, true),
+			TicketWallet.earned(tickets, paid)
+		)
+		t.equal(("unrestricted have at %d/%d is every ticket"):format(tickets, paid), FirstSteps.clawHave(tickets, paid, false), tickets)
+	end
+
 	-- The line follows Config: another claw wheel changes the name and the cost.
 	Config.FirstSteps.ClawWheel = "Epic"
 	t.equal("the line follows Config.FirstSteps.ClawWheel", (FirstSteps.clawLine(62, 0, true)), "Epic Claw: 100 tickets, you have 62. Play to earn 38 more!")
