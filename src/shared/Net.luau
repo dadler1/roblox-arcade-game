@@ -23,7 +23,7 @@ Net.Events = {
 	"VenueWheelWin", -- server -> all: Legendary win text for the lobby wheel sign
 	"Notice", -- server -> client: short toast
 	"SnackUsed", -- server -> client: play the eat/drink sound
-	"PlayAgain", -- client -> server, no payload: sit back down at the last single-player cabinet; while seated alone at a co-op practice game it is "Play with bot" (R-0078: start practice now)
+	"PlayAgain", -- client -> server: no payload sits back down at the last single-player cabinet; Net.PracticeNow while seated alone at a co-op practice game is "Play with bot" (R-0078: start practice now)
 	"BoardData", -- server -> client: the cabinet score boards (today and all-time top lists)
 	"MogChallenge", -- client -> server: challenge a player (their UserId)
 	"MogRespond", -- client -> server: answer a challenge (challenger UserId, accept)
@@ -63,6 +63,10 @@ Net.Functions = {
 	"BuyProduct", -- client -> server: prompts a purchase
 	"BuySnack", -- client -> server: buy a snack bar item with tickets
 }
+
+-- The one argument the waiting panel sends with PlayAgain for "Play with bot" (R-0078). A results card's Play Again sends none, so
+-- an old card tapped while seated cannot start practice.
+Net.PracticeNow = "practiceNow"
 
 local folder: Folder
 

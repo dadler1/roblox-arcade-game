@@ -142,7 +142,7 @@ function WaitingPanel.show(parent: GuiBase2d, data: any, onLeave: () -> ()): Fra
 				if button.Active then
 					button.Active = false
 					button.TextTransparency = 0.35 -- sent: the round starts in a moment
-					Net.event("PlayAgain"):FireServer()
+					Net.event("PlayAgain"):FireServer(Net.PracticeNow)
 				end
 			end,
 		})

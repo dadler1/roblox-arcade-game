@@ -18,7 +18,7 @@ A lone player at Tower Stack, Bottle Splash or Snack Tray Tilt sees "Play with b
   - A match runs or ends there, or a dev bot holds a seat.
   - The station has fewer than 2 seats, or the wait already took a request.
 - `StationService` builds `s` from server state only. The station is the one the server seated the player at. The client sends nothing.
-- Once-per-wait guard: `station.practiceNowToken` takes the `lobbyToken` of the wait. The rule refuses a second request in the same wait. `startMatch` also sets `station.match` at once, so later requests see a running match.
+- Once-per-wait guard: The server sets `station.practiceNowUsed` before `startMatch`. A new wait or an empty station clears it. The rule refuses a second request in the same wait, also when `startMatch` raised an error.
 - The server sends `botOffer` in the waiting `StationState` only when the same rule allows the request.
 
 ## Client
@@ -37,3 +37,9 @@ No payout field changed. Practice still pays half from the `CoopPractice` key, w
 - Studio solo start at the three games (L4).
 - Button placement with `scripts/studio/measure-ui.luau` at 750x381, and a capture that a person opened (L4).
 - The L2 scenarios use Brick Buddies as the sample game (with practice switched on for the test), as the older coop scenarios do.
+
+## Fix pass (review `docs/reviews/coop-bot-at-once-code.md`)
+- Finding 1: the waiting panel sends `Net.PracticeNow` ("practiceNow") with `PlayAgain`. The server starts practice for a seated player only with this argument. An old results card sends no argument. Thus it starts nothing. `Results.luau` did not change.
+- Finding 2: the flag `practiceNowUsed` replaces the token stamp. It does not change when `startMatch` changes `lobbyToken`.
+- New L2 scenarios: an old results card tap while seated, and a round whose `new()` raises an error (5 taps run `startMatch` once).
+- `lune run tests/run coop`: 174 checks, 0 failed.

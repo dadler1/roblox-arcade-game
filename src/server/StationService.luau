@@ -65,7 +65,7 @@ type Station = {
 	botSeat: number?, -- Studio only (seatBot): the seat a scripted bot holds until the match ends
 	inputs: { [number]: number }?, -- valid inputs the server counted for each match seat this round (the co-op idle gate)
 	practice: boolean?, -- a co-op round with one player (R-0073): it pays from the CoopPractice pool key
-	practiceNowToken: number?, -- the lobbyToken of the wait that took a "Play with bot" request (R-0078): one start a wait
+	practiceNowUsed: boolean?, -- this wait took a "Play with bot" request (R-0078): one start a wait; a new wait or an empty station clears it
 }
 
 local StationService = {}
@@ -697,6 +697,9 @@ function StationService.leave(player: Player)
 			station.lobbyEndsAt = nil
 			station.lobbyToken += 1
 		end
+		if next(station.occupants) == nil then
+			station.practiceNowUsed = nil
+		end
 	end
 end
 
@@ -717,20 +720,21 @@ practiceNowAllowed = function(station: Station, player: Player): boolean
 			seats = seatCount(station),
 			matchRunning = station.match ~= nil or station.ending,
 			botSeat = station.botSeat,
-			used = station.practiceNowToken ~= nil and station.practiceNowToken == station.lobbyToken,
+			used = station.practiceNowUsed == true,
 		})
 	)
 end
 
 -- A lone player at a co-op practice game asks to start now with no 20 s wait. The request carries nothing; the station is the
--- one the server seated the player at. The token stamp makes a spam of requests start one round only.
+-- one the server seated the player at. The flag is set before startMatch, so a spam of requests starts one round only, even when
+-- startMatch raises an error before it sets station.match.
 local function startPracticeNow(player: Player)
 	local entry = seatedAt[player]
 	local station = entry and entry.station
 	if not station or not practiceNowAllowed(station, player) then
 		return
 	end
-	station.practiceNowToken = station.lobbyToken
+	station.practiceNowUsed = true
 	startMatch(station)
 end
 
@@ -770,6 +774,7 @@ local function sit(station: Station, index: number, player: Player, source: stri
 	local coopWait = if CoopRules.canPractice(station.gameType) and seatCount(station) > 1 then Config.CoopPractice.WaitSeconds else nil
 	lobby = lobby or coopWait
 	if lobby and not station.lobbyEndsAt then
+		station.practiceNowUsed = nil -- a new wait takes one new "Play with bot" request
 		station.lobbyEndsAt = workspace:GetServerTimeNow() + lobby
 		station.lobbyToken += 1
 		local token = station.lobbyToken
@@ -942,10 +947,12 @@ function StationService.start()
 		StationService.leave(player)
 	end)
 
-	Net.event("PlayAgain").OnServerEvent:Connect(function(player)
-		-- A seated player is not asking to sit again: at a co-op practice game it is "Play with bot" (R-0078).
+	Net.event("PlayAgain").OnServerEvent:Connect(function(player, practiceNow)
+		-- A seated player is not asking to sit again. With Net.PracticeNow it is "Play with bot" (R-0078); an old results card sends none.
 		if seatedAt[player] then
-			startPracticeNow(player)
+			if practiceNow == Net.PracticeNow then
+				startPracticeNow(player)
+			end
 			return
 		end
 		local entry = lastSolo[player]
