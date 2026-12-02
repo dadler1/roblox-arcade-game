@@ -2624,7 +2624,7 @@
       "verbatim": true,
       "source": "Daniel in chat 2026-12-02 (PO 9 session local_77be546f). Audit docs/reviews/audit-2026-12-02-summary.md. Daniel approved this proposal in AskUserQuestion: \"P8 Play with friends\"",
       "lane": "game-design",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "After results, a player can invite a friend to the game",
@@ -2644,7 +2644,7 @@
         "docs/reviews/audit-2026-12-02-ui.md"
       ],
       "evidence": [],
-      "notes": "Audit proposal P8, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets."
+      "notes": "Audit proposal P8, approved by Daniel 2026-12-02. Not ticketed yet. Next: po-tickets. 2026-12-02 PO 11: Built 1c3694d + fix d5143ff (play-with-friends). Remote PlayTogether, boolean only; a no always ends the vote; recordPair still pays 13, 13, 13, 6. Reviews docs/reviews/play-with-friends-code.md (ready, re-review ready), -roblox.md. Open minor: MaxVotes comment and criterion 10 now rarely apply (Backlog). Not verified: real invite prompt (published test), L5 two-player run, card states at 3 sizes."
     },
     {
       "id": "R-0083",

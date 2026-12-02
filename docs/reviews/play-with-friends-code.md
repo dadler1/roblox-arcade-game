@@ -88,3 +88,25 @@ All criteria have a row. All L0, L1 and L2 rows exist and pass.
 | Finding 3: bot, practice and race L2 cases | reviewer does not edit tests | docs/cards/play-with-friends.md | new stations scenario cases pass |
 | Finding 4: `IsDescendantOf` in Results | Minor convention | docs/cards/play-with-friends.md | code change, check.sh green |
 | Criteria 1, 6 (L5), 7 (card), 12 | need Studio | docs/cards/play-with-friends.md | L4 gate shots, measure-ui, L5 two-player run |
+
+## Re-review: fix commit d5143ff (re-review pass 1 of 2)
+**Verdict**: ready. No Blocker and no Major is open.
+
+**Checks**: `scripts/check.sh --summary`: "273892 checks, 0 failed, 230 spec files. All checks passed."
+
+| Previous finding | Status | file:line |
+|---|---|---|
+| Code 2: no L2 case for the D6 rollback, false "gaveUp" log | fixed | StationService.luau:957 clears `satAt[p]`; scenario "if one of the pair cannot sit" checks the seats, both "ended", the "taken" log and no `SeatWaited` |
+| Code 3: no L2 case for bot and practice, race named in the title | fixed | scenario "a bot match and a practice round pass their flags and get no offer"; the old title no longer names a race |
+| Code 4: `.Parent` used as a liveness check | fixed | Results.luau:138, 392, 423, 488, 585 use `IsDescendantOf(game)` |
+| Roblox 1 (Medium): a no after 4 yes taps was ignored | fixed | StationService.luau:1024-1035 handles a no before the count and does not count a repeat yes; Results.luau:512-517 `voted` flag; scenario "a no after many yes taps still ends the vote" |
+| Roblox 2: no `noteJoin` for players present at start | fixed | StationService.luau:1299 |
+| Roblox 5: an error from `CanSendGameInviteAsync` stays cached | fixed | Invite.luau:36-37 sets `checkedAt` to nil on an error |
+
+**New findings on the changed lines**
+
+| # | Severity | file:line | Problem | Failure scenario | Fix |
+|---|---|---|---|---|---|
+| 6 | Minor | src/server/StationService.luau:1031-1035 | The server now counts only a new yes. A player can send a new yes only once, because a no closes the vote. The `MaxVotes` cap is now almost never reached. | No player can cause harm: the server ignores a repeat yes and a closed vote. But `Config.PlayTogether.MaxVotes` and criterion 10 promise a cap that has no effect. | Change the Config comment and criterion 10 to say "the server counts each player's yes once". The alternative is to remove `MaxVotes`. |
+
+Code findings 1 and 5 stay open as Minor items for the PO (see Outstanding items above).
