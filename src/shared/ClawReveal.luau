@@ -410,7 +410,7 @@ function ClawReveal.cues(plan: any): { { t: number, sound: string, volume: numbe
 		table.insert(out, { t = plan.extra.from, sound = C.Sounds.Legendary, volume = C.Volumes.Legendary })
 	end
 	for _, cue in ClawReveal.finalCues(plan.rarity) do
-		if cue.sound ~= C.Sounds.Legendary then -- the Legendary stinger already played at the extra
+		if not (cue.sound == C.Sounds.Legendary and plan.extra) then -- the Legendary stinger already played at the extra (if the plan has none, it plays with the pop, as Skip does)
 			table.insert(out, { t = pop.from, sound = cue.sound, volume = cue.volume })
 		end
 	end

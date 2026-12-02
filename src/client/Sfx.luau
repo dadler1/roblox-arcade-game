@@ -3,6 +3,7 @@
 -- Roblox's licensed Pro Sound Effects library and the free, self-made
 -- Daily Sounds set on the Creator Store.
 
+local Debris = game:GetService("Debris")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
@@ -144,6 +145,7 @@ function Sfx.play(name: string, volume: number?, pitch: number?, opts: { rise: b
 	s.Ended:Once(function()
 		s:Destroy()
 	end)
+	Debris:AddItem(s, 15) -- a clip that never loads or is moderated never ends: remove it anyway (the longest clip is 5.9 s)
 	return s
 end
 

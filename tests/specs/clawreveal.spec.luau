@@ -335,6 +335,7 @@ return function(t)
 		t.check("the second motor run stops at the end of the carry", near(cues[3].stopAt, ClawReveal.step(plan, "carry").to))
 		t.check("Skip and calm motion play the pop and the stinger", #ClawReveal.finalCues("Epic") == 2 and #ClawReveal.finalCues("Rare") == 1)
 		t.equal("Legendary's final cues end on the stinger", ClawReveal.finalCues("Legendary")[2].sound, "LegendaryStinger")
+		t.check("every Legendary plan has an extra, so cues and finalCues agree on the stinger", ClawReveal.plan("Legendary", 1).extra ~= nil)
 		t.check("the fade is 0.15 s or less", C.MotorFadeSeconds <= 0.15)
 		-- criterion 8: Skip and close stop the motor, and the window keeps no motor Sound
 		local wheel = fs.readFile("src/client/WheelMenu.luau")

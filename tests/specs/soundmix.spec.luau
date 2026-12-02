@@ -71,6 +71,7 @@ return function(t)
 		"Sfx reads the ceiling and the gap from Config",
 		sfx:find("Config.Sound.BaseVolume", 1, true) ~= nil and sfx:find("Config.Sound.MinGap", 1, true) ~= nil
 	)
+	t.check("a clone that never ends is removed by Debris", sfx:find("Debris:AddItem(s,", 1, true) ~= nil)
 	t.check("Sfx.stop exists for the claw motor", sfx:find("function Sfx.stop", 1, true) ~= nil)
 
 	-- criterion 1: the ten names
