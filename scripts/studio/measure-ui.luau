@@ -204,4 +204,107 @@ do
 	end
 end
 
+-- Readable text rows (R-0079, docs/ui/readable-text.md): the toast, the Pet Book cards, every pet name, the claw Skip against the jump zone.
+do
+	local TextService = game:GetService("TextService")
+	local Shared = game.ReplicatedStorage.Shared
+	local Config = require(Shared.Config)
+	local function fits(label)
+		return label.TextBounds.X <= label.AbsoluteSize.X + 1 and label.TextBounds.Y <= label.AbsoluteSize.Y + 1
+	end
+	local function row2(ok, name, note)
+		out[#out + 1] = ("ROW %s %s%s"):format(if ok then "pass" else "FAIL", name, note and (" " .. note) or "")
+	end
+	-- the toast: text 16 px or more, fits, box 40/56/72/80 tall
+	local toasts = pg:FindFirstChild("Toasts")
+	local toast = toasts and toasts:FindFirstChild("Toast")
+	local toastText = toast and toast:FindFirstChild("Text")
+	if toastText and visible(toast) then
+		row2(toastText.TextSize >= 16, ("toast text size %d px"):format(toastText.TextSize))
+		row2(
+			fits(toastText),
+			("toast text fits (%dx%d in %dx%d)"):format(toastText.TextBounds.X, toastText.TextBounds.Y, toastText.AbsoluteSize.X, toastText.AbsoluteSize.Y),
+			"'" .. toastText.Text:sub(1, 30) .. "'"
+		)
+		local h = toast.AbsoluteSize.Y
+		row2(
+			h == 40 or h == 56 or h == 72 or h == 80,
+			("toast box %dx%d at %d,%d"):format(toast.AbsoluteSize.X, h, toast.AbsolutePosition.X, toast.AbsolutePosition.Y)
+		)
+	end
+	-- the Pet Book cards that show: the name is not cut and the rate and flame sit inside the card
+	local cards, bad, cardW = 0, 0, nil
+	for _, d in pg:GetDescendants() do
+		if d:IsA("GuiButton") and d.Name:sub(1, 5) == "Card_" and visible(d) then
+			local name, rate = d:FindFirstChild("Name"), d:FindFirstChild("Rate")
+			if name and rate then
+				cards += 1
+				cardW = d.AbsoluteSize.X
+				local card0, card1 = d.AbsolutePosition, d.AbsolutePosition + d.AbsoluteSize
+				local rp, rs = rate.AbsolutePosition, rate.AbsoluteSize
+				local inside = rp.X >= card0.X and rp.Y >= card0.Y and rp.X + rs.X <= card1.X and rp.Y + rs.Y <= card1.Y
+				local nameOk = fits(name) and not name.Text:find("%.%.%.")
+				local lines = math.round(name.TextBounds.Y / name.TextSize)
+				if not (inside and nameOk and lines <= 2 and name.TextSize >= 16 and rate.TextSize >= 16 and fits(rate)) then
+					bad += 1
+					out[#out + 1] = ("  card '%s' name %dx%d in %dx%d lines %d, rate inside=%s fits=%s"):format(
+						name.Text,
+						name.TextBounds.X,
+						name.TextBounds.Y,
+						name.AbsoluteSize.X,
+						name.AbsoluteSize.Y,
+						lines,
+						tostring(inside),
+						tostring(fits(rate))
+					)
+				end
+			end
+		end
+	end
+	if cards > 0 then
+		row2(bad == 0, ("pet book: %d visible owned cards, name and rate fit, name at most 2 lines, no '...'"):format(cards))
+	end
+	-- all pet names: at most 2 lines at 16 px in the name box (the cell less 2 x NamePad)
+	if cardW then
+		local Catalog = require(Shared.Catalog)
+		local boxW = cardW - 2 * Config.PetBook.NamePad
+		local total, over = 0, {}
+		for _, item in Catalog.Items do
+			if item.kind == "Pet" and not item.retired then
+				total += 1
+				local size = TextService:GetTextSize(item.name, 16, Enum.Font.FredokaOne, Vector2.new(boxW, 10000))
+				if size.Y > 2 * 16 + 1 then
+					over[#over + 1] = item.name
+				end
+			end
+		end
+		row2(#over == 0, ("all %d pet names fit 2 lines in %d px at 16 px"):format(total, boxW), table.concat(over, ", "))
+	end
+	-- the claw Skip: at least 44x44, inside the screen, 8 px clear of the jump zone (bottom-right 120x120)
+	for _, d in pg:GetDescendants() do
+		if d:IsA("TextButton") and d.Name == "Skip" and d.Text == "Skip" and visible(d) and d.AbsoluteSize.X > 0 then
+			local p, sz = d.AbsolutePosition, d.AbsoluteSize
+			local Z = Config.UIKit.TouchJumpZone
+			local zx, zy = vp.X - Z.w, vp.Y - Z.h
+			local gap = math.max(zx - (p.X + sz.X), zy - (p.Y + sz.Y))
+			out[#out + 1] = ("CLAW-SKIP rect %d,%d %dx%d; jump zone %d,%d %dx%d; gap %d px; viewport %dx%d"):format(
+				p.X,
+				p.Y,
+				sz.X,
+				sz.Y,
+				zx,
+				zy,
+				Z.w,
+				Z.h,
+				gap,
+				vp.X,
+				vp.Y
+			)
+			row2(sz.X >= 44 and sz.Y >= 44, "claw Skip is at least 44x44")
+			row2(p.X >= 0 and p.Y >= 0 and p.X + sz.X <= vp.X and p.Y + sz.Y <= vp.Y, "claw Skip is inside the screen")
+			row2(gap >= Config.UIKit.TouchJumpGap, ("claw Skip is at least %d px clear of the jump zone (gap %d)"):format(Config.UIKit.TouchJumpGap, gap))
+		end
+	end
+end
+
 return table.concat(out, "\n")

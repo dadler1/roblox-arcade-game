@@ -4,11 +4,14 @@
 
 local Players = game:GetService("Players")
 local TextChatService = game:GetService("TextChatService")
+local TextService = game:GetService("TextService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local ArcadeKit = require(Shared.ArcadeKit)
+local ToastQueue = require(Shared.ToastQueue)
 local CornerMarks = require(Shared.CornerMarks)
 local ArcadeLook = require(script.Parent.ArcadeLook)
 local AuraChip = require(script.Parent.AuraChip)
@@ -315,46 +318,100 @@ end)
 -- shell for the whole time they were up.
 local toastGui: ScreenGui =
 	UI.make("ScreenGui", { Name = "Toasts", ResetOnSpawn = false, DisplayOrder = 20, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = playerGui })
+local toastQueue = ToastQueue.new()
 local toastToken = 0
-local function toast(text: string, seconds: number?, iconName: string?)
+local toastFrame: CanvasGroup? = nil
+local TOAST = Config.Toast
+
+-- Draws one toast in the spot (R-0079, docs/ui/readable-text.md): the text is 20 px, or 16 px when it needs more than 2 lines (never
+-- under Config.UIKit.MinText), the box is 40, 56, 72 or 80 tall, a 2 px stroke and radius 12 like the quest card. `fadeSeconds` fades it in.
+local function toast(text: string, seconds: number?, iconName: string?, fade: number?)
+	local item = { text = text, seconds = seconds, icon = iconName }
+	if fade == nil then -- a panel's own feedback ("Not enough tickets") is urgent: it takes the spot at once, the waiting toasts stay
+		toastQueue:push(item, true)
+	end
+	local fadeSeconds = fade or TOAST.UrgentFadeSeconds
 	toastToken += 1
 	local token = toastToken
-	local existing = toastGui:FindFirstChild("Toast")
-	if existing then
-		existing:Destroy()
+	if toastFrame then
+		toastFrame:Destroy()
 	end
 	local auraToast = toastGui:FindFirstChild("AuraToast") -- they share the spot: the newest one wins
 	if auraToast then
 		auraToast:Destroy()
 	end
 	Quests.dropToast() -- ...and so does a quest or gift card
-	local t = UI.label({
+	local padLeft = if iconName then 8 + 28 + 8 else 8
+	local boxW = Doors.toastRect(TOAST.MaxWidth, TOAST.Heights[1]).w
+	local textW = boxW - padLeft - 8
+	local function linesAt(size: number): number
+		local lineH = TextService:GetTextSize("A", size, UI.BodyFont, Vector2.new(10000, 10000)).Y -- the font's line is taller than its size
+		local bounds = TextService:GetTextSize(text, size, UI.BodyFont, Vector2.new(textW, 10000))
+		return math.max(1, math.round(bounds.Y / lineH))
+	end
+	local size, _, height = ToastQueue.layout(text, textW, linesAt)
+	local frame = UI.make("CanvasGroup", {
 		Name = "Toast",
 		AnchorPoint = Vector2.new(0.5, 0),
 		BackgroundTransparency = 0.1,
 		BackgroundColor3 = UI.Colors.Panel,
+		GroupTransparency = if fadeSeconds > 0 and not UI.reducedMotion() then 1 else 0,
+		Parent = toastGui,
+	}, { UI.corner(TOAST.Radius), UI.stroke(UI.Colors.PanelLight, TOAST.Stroke) })
+	toastFrame = frame
+	Doors.placeToast(frame, TOAST.MaxWidth, height) -- under the doors and the banner, clear of the bottom-left column
+	UI.label({
+		Name = "Text",
+		Position = UDim2.fromOffset(padLeft, 0),
+		Size = UDim2.new(1, -(padLeft + 8), 1, 0),
 		Text = text,
 		TextWrapped = true,
+		TextScaled = false,
+		TextSize = size,
 		Font = UI.BodyFont,
-		MaxTextSize = 20,
-		Parent = toastGui,
+		Parent = frame,
 	})
-	Doors.placeToast(t, 520, if #text > 60 then 56 else 40) -- under the doors and the banner, clear of the bottom-left column
-	local padLeft = if iconName then 8 + 28 + 8 else 8
-	UI.make("UIPadding", { PaddingLeft = UDim.new(0, padLeft), PaddingRight = UDim.new(0, 8), Parent = t })
 	if iconName then
-		-- a drawn icon at the left of the toast (card f55135): the padding moves the children, so the icon undoes it
+		-- a drawn icon at the left of the toast (card f55135), centred in the box
 		local icon = UI.icon(iconName, 28)
 		icon.AnchorPoint = Vector2.new(0, 0.5)
-		icon.Position = UDim2.new(0, -(padLeft - 8), 0.5, 0)
-		icon.Parent = t
+		icon.Position = UDim2.new(0, 8, 0.5, 0)
+		icon.Parent = frame
 	end
-	UI.corner(10).Parent = t
-	task.delay(seconds or 3, function()
-		if token == toastToken then
-			t:Destroy()
+	if frame.GroupTransparency > 0 then
+		TweenService:Create(frame, TweenInfo.new(fadeSeconds), { GroupTransparency = 0 }):Play()
+	end
+	task.delay(ToastQueue.seconds(text, seconds), function()
+		if token ~= toastToken then
+			return
 		end
+		local nextItem = toastQueue:finish()
+		if not nextItem then
+			frame:Destroy()
+			toastFrame = nil
+			return
+		end
+		-- the next toast takes the spot: this one fades out, then the next fades in (instant under Reduced Motion)
+		if UI.reducedMotion() then
+			toast(nextItem.text, nextItem.seconds, nextItem.icon, 0)
+			return
+		end
+		toastToken += 1
+		local handoff = toastToken
+		TweenService:Create(frame, TweenInfo.new(TOAST.FadeSeconds), { GroupTransparency = 1 }):Play()
+		task.delay(TOAST.FadeSeconds, function()
+			if handoff == toastToken then
+				toast(nextItem.text, nextItem.seconds, nextItem.icon, TOAST.FadeSeconds)
+			end
+		end)
 	end)
+end
+-- A toast nobody asked for waits for the one showing (two wait at most; the oldest drops).
+local function toastQueued(text: string, seconds: number?, iconName: string?)
+	local item = { text = text, seconds = seconds, icon = iconName }
+	if toastQueue:push(item) == "show" then
+		toast(text, seconds, iconName, TOAST.FadeSeconds)
+	end
 end
 -- A notice nobody asked for waits while a panel is open (it would lie over the panel); the latest one shows when the
 -- panel closes. A panel's own feedback ("Not enough tickets") goes through `toast` straight away.
@@ -364,7 +421,7 @@ local function toastWhenFree(text: string, seconds: number?, iconName: string?)
 		heldToast = { text = text, seconds = seconds, icon = iconName }
 		return
 	end
-	toast(text, seconds, iconName)
+	toastQueued(text, seconds, iconName)
 end
 Modal.changed:Connect(function(open)
 	if not open and heldToast then
@@ -373,7 +430,7 @@ Modal.changed:Connect(function(open)
 			if heldToast and not Modal.isOpen() then
 				local held = heldToast
 				heldToast = nil
-				toast(held.text, held.seconds, held.icon)
+				toastQueued(held.text, held.seconds, held.icon)
 			end
 		end)
 	end
@@ -390,6 +447,8 @@ AuraChip.start(hud, {
 		if generic then
 			generic:Destroy()
 		end
+		toastToken += 1 -- the ribbon is newer: the toasts waiting for the spot are dropped, not shown over it
+		toastQueue:clear()
 		Quests.dropToast() -- one toast at a time: the ribbon takes the spot from a quest or gift card too
 	end,
 })

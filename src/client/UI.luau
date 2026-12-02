@@ -119,7 +119,7 @@ function UI.label(props: { [string]: any }): TextLabel
 		end
 	end
 	local label = UI.make("TextLabel", base)
-	UI.make("UITextSizeConstraint", { MaxTextSize = props.MaxTextSize or 40, MinTextSize = props.MinTextSize or 1, Parent = label })
+	UI.make("UITextSizeConstraint", { MaxTextSize = props.MaxTextSize or 40, MinTextSize = props.MinTextSize or Config.UIKit.MinText, Parent = label })
 	return label
 end
 

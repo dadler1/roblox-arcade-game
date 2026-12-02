@@ -350,6 +350,8 @@ Config.UIKit = {
 	PopUpSeconds = 0.12, -- and springs back in this long
 	MinTap = 44, -- px: the smallest button side on a phone
 	MinText = 16, -- px: the smallest text
+	TouchJumpZone = { w = 120, h = 120 }, -- px: the bottom-right corner the Roblox jump button covers on a phone; a button keeps TouchJumpGap clear of it (R-0079)
+	TouchJumpGap = 8, -- px
 	StubReadable = 20, -- px: a ticket chip's number never shrinks below this; a longer number is shortened instead (12,450 -> 12.4K)
 	CompactHeight = 500, -- px: a screen shorter than this gives a one-player game the room
 	CountdownSeconds = 1, -- per number
@@ -1888,6 +1890,25 @@ Config.Season = {
 -- Every number and word of the book that is not a palette token or the window family's own. The total of pets is never here: it is read
 -- from the Catalog. The source words are the only place the book says where a pet comes from; a pet with no current source shows "?",
 -- never "limited" or a date. T8 (claw machine) changes `wheels` to the claw word by this one key.
+-- Toasts (R-0079, docs/ui/readable-text.md): the pure rules are in shared/ToastQueue. Text is never under UIKit.MinText.
+Config.Toast = {
+	MaxWidth = 520, -- px
+	WidthFraction = 0.8, -- of the screen width
+	BaseSeconds = 3, -- a toast stays this long...
+	FreeChars = 40, -- ...plus PerCharSeconds for each character above this many
+	PerCharSeconds = 0.05,
+	MaxWaiting = 2, -- toasts that wait for the one showing; a third drops the oldest
+	MaxLines = 4, -- at the smallest text size; a 120 character toast on a narrow phone needs 4
+	PadY = 8,
+	Heights = { 40, 56, 72, 80 }, -- px: the box takes the smallest of these that holds its lines; 80 is the banner cap
+	MaxTextSize = 20,
+	Em = 0.55, -- a character's width in text sizes (a wide estimate, as WheelLayout.Goal)
+	FadeSeconds = 0.12, -- out, then in, when a queued toast takes the spot
+	UrgentFadeSeconds = 0.08,
+	Radius = 12,
+	Stroke = 2,
+}
+
 Config.PetBook = {
 	CardHeight = 136, -- px: 4 + art 76 + name 32 + aura row 20 + 4; the same for an owned card and a dark one
 	CompactCardHeight = 112, -- px: 4 + art 52 + name 32 + aura row 20 + 4; on a short screen (phone held sideways) so 2 whole rows show at 750x323
@@ -1900,6 +1921,7 @@ Config.PetBook = {
 	InstancesPerCard = 12, -- a card has at most this many instances (placeholder, status mark and all)
 	ArtSize = 76, -- px
 	NameHeight = 32, -- px: two lines of 16
+	NamePad = 2, -- px: the name's side padding on a card, so a long name keeps two lines at 16 px (R-0079)
 	RateHeight = 20, -- px
 	GemSize = 22, -- px: the rarity shape on the art's top-left corner
 	SourceMarkSize = 28, -- px

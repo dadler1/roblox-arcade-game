@@ -296,6 +296,33 @@ return function(t)
 		t.check("it reads the total from the Catalog (counts)", window:find("PetBook.counts(Catalog.Items", 1, true) ~= nil)
 	end)
 
+	t.test("AC1c: every pet name fits 2 lines of 88 px at 16 px (em 0.55)", function()
+		local em, size = 0.55, Config.UIKit.MinText
+		local box = 88
+		t.equal("the card name box is the cell less 2 x NamePad", 104 - 2 * P.NamePad, 100)
+		local worst, longest = 0, ""
+		for _, item in listed() do
+			local lines, lineW = 1, nil
+			for word in item.name:gmatch("%S+") do
+				local w = #word * em * size
+				t.check(item.name .. ": the word '" .. word .. "' fits one line", w <= box)
+				if lineW == nil then
+					lineW = w
+				elseif lineW + em * size + w <= box then
+					lineW += em * size + w
+				else
+					lines += 1
+					lineW = w
+				end
+			end
+			t.check(item.name .. " needs at most 2 lines (has " .. lines .. ")", lines <= 2)
+			if #item.name > worst then
+				worst, longest = #item.name, item.name
+			end
+		end
+		t.check("the longest name was seen: " .. longest, worst > 0)
+	end)
+
 	t.test("AC1: the door word is Pets", function()
 		t.equal("door word", Config.Doors.Words.style, "Pets")
 	end)

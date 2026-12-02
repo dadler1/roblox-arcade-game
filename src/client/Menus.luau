@@ -790,8 +790,8 @@ function Menus.openCustomize()
 		if owned then
 			UI.make("TextLabel", {
 				Name = "Name",
-				Position = UDim2.fromOffset(4, 4 + P.ArtSize),
-				Size = UDim2.new(1, -8, 0, P.NameHeight),
+				Position = UDim2.fromOffset(P.NamePad, 4 + P.ArtSize),
+				Size = UDim2.new(1, -2 * P.NamePad, 0, P.NameHeight),
 				BackgroundTransparency = 1,
 				Font = UI.Font,
 				Text = item.name,
