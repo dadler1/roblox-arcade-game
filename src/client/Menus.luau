@@ -35,6 +35,7 @@ local DrawnIcons = require(script.Parent.DrawnIcons)
 local UI = require(script.Parent.UI)
 local WheelMenu = require(script.Parent.WheelMenu)
 local WheelRules = require(Shared.WheelRules)
+local PityRules = require(Shared.PityRules)
 
 local player = Players.LocalPlayer
 
@@ -249,6 +250,79 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 		end
 	end
 	local available = not WheelRules.shut(wheel) -- the season wheel is also shut until its season opens
+
+	-- The pick meter and the price of luck (card fair-claws, a policy disclosure: the meter is an odds modifier). A ticket claw shows the
+	-- meter (points, pick, Pick / Change), the luck line, and "This play: <pet> 100%." when this play fills the meter; after the odds,
+	-- the rule card with the numbers from Config.Pity. The season claw adds no points: it shows the luck line only.
+	local pityCopy = Config.Pity.Copy
+	local meterOn = not wheel.season
+	if meterOn then
+		WheelMenu.meter(s, wheelHost, "card").LayoutOrder = -3
+	end
+	local luck = WheelRules.luckLine(wheel)
+	if luck then
+		UI.label({
+			Name = "Luck",
+			Size = UDim2.new(1, -8, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Text = luck,
+			TextColor3 = UI.Colors.Text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Font = UI.BodyFont,
+			TextScaled = false,
+			TextSize = 16,
+			TextWrapped = true,
+			LayoutOrder = -2,
+			Parent = s,
+		})
+	end
+	local thisPlay = UI.label({
+		Name = "ThisPlay",
+		Size = UDim2.new(1, -8, 0, 24),
+		Text = "",
+		TextColor3 = UI.Colors.Accent,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		MaxTextSize = 20,
+		LayoutOrder = -1,
+		Visible = false,
+		Parent = s,
+	})
+	if meterOn then
+		local P = Config.Pity
+		local card = UI.make("Frame", {
+			Name = "MeterRules",
+			Size = UDim2.new(1, -8, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundColor3 = UI.Colors.PanelLight,
+			LayoutOrder = 50, -- after the rarity sections: the last sentence says "the odds above"
+			Parent = s,
+		}, { UI.corner(12), UI.stroke(UI.Colors.Violet, 2), UI.padding(8) })
+		UI.make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = card })
+		local rows = pityCopy.RuleRows
+		local texts = {
+			rows[1],
+			rows[2]:format(WheelRules.commas(P.PointsPerTicket)),
+			rows[3]:format(WheelRules.commas(P.PlayPoints), WheelRules.commas(P.PlayDailyCap)),
+			rows[4]:format(WheelRules.commas(P.MeterSize)),
+		}
+		for i, text in texts do
+			UI.label({
+				Name = "Rule" .. i,
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				Text = text,
+				TextScaled = false,
+				TextSize = 16,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Font = UI.BodyFont,
+				LayoutOrder = i,
+				Parent = card,
+			})
+		end
+	end
+	local picked = if meterOn then WheelMenu.pickedItem() else nil
 	for i, r in WheelRules.prizeOdds(pool, wheel.odds) do
 		if r.odds > 0 then
 			UI.label({
@@ -282,7 +356,13 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 			})
 			for _, item in pool[r.rarity] do
 				local owned = State.profile.inventory[item.id] == true
-				local tile = UI.itemTile(item, Config.RarityColors[r.rarity], if owned then "Owned" else nil, false)
+				local mine = picked ~= nil and picked.id == item.id
+				local tile = UI.itemTile(
+					item,
+					if mine then UI.Colors.Accent else Config.RarityColors[r.rarity],
+					if owned then "Owned" elseif mine then pityCopy.YourPick else nil,
+					false
+				)
 				tile.Name = item.name
 				tile.Parent = grid
 				Perks.markTile(tile, item)
@@ -338,6 +418,11 @@ function Menus.openPrizes(wheel: any, _rarity: string?)
 	})
 	spinButton.Name = "Spin"
 	local function refresh()
+		local view = State.profile.pity
+		local item = if meterOn then WheelMenu.pickedItem() else nil
+		local fills = item ~= nil and PityRules.nextPlay(view, wheel)
+		thisPlay.Visible = fills
+		thisPlay.Text = if fills then pityCopy.ThisPlay:format(item.name) else ""
 		local need = wheel.cost - State.spinnable()
 		if not available then
 			spinButton.Text = "Coming soon"

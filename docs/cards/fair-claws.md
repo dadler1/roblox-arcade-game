@@ -43,12 +43,12 @@ Lessons (`docs/quality-lessons.md`):
 |---|---|
 | Designed (this pack) | [x] |
 | Approved by Daniel | [x] 2026-12-02: audit proposal approved; decisions in "Decisions 2026-12-02" |
-| Built (commit hash), P1 / P2 / P3 | [ ] |
+| Built (commit hash), P1 / P2 / P3 | [x] P1+P2 94551c3; P3 in the next commit (see docs/reviews/fair-claws-build.md) |
 | Code review (docs/reviews/fair-claws-code.md; Opus plus `roblox-dev:roblox-reviewer`) | [ ] |
 | Fixes re-reviewed | [ ] |
 | UI checked (docs/reviews/fair-claws-ui.md) | [ ] |
 | Economy checked after build (docs/reviews/fair-claws-economy.md, post-build section) | [ ] |
-| Policy re-review row in docs/review-policy-odds.md (before P2 ships) | [ ] |
+| Policy re-review row in docs/review-policy-odds.md (before P2 ships) | [x] 94551c3 |
 | Playtested | [ ] |
 | Verified by the verifier lane | [ ] |
 | Close-out: every outstanding item is its own Backlog card | [ ] |
@@ -107,37 +107,37 @@ UI ([ui] criteria AC1 to AC27 and the 9 numbers that must hold are in `docs/ui/f
 ## Test plan
 | Acceptance criterion | Layer | Test id or command | Evidence path | Status |
 |---|---|---|---|---|
-| 1 cost line function | L1 | `lune run tests/run wheel` | check.sh output | todo |
+| 1 cost line function | L1 | `lune run tests/run wheel` | check.sh output | done (builder) |
 | 2 cost line on cards and list, 3 devices | L4 | `scripts/studio/measure-ui.luau` on claw list and odds list | reports/2026-12-xx-fair-claws/ | todo |
-| 3 shouldAnnounce table | L1 | `lune run tests/run wheel` | check.sh output | todo |
-| 4 announce fires or not | L2 | `lune run tests/run --layer L2 pity` (`pity.scenario`) | check.sh output | todo |
-| 5 spin points by claw | L1 | `lune run tests/run pity` | check.sh output | todo |
-| 6 play points, counted rule, daily cap, UTC day | L1 + L2 | `pity` spec; `pity.scenario` through StationService | check.sh output | todo |
-| 7 no change to match outcomes | L2 | `pity.scenario` (meter on and off) | check.sh output | todo |
-| 8 guarantee by play 80 / 40 / 16 | L1 | `lune run tests/run pity --seed 7` | check.sh output | todo |
-| 9 lucky pick, other Legendary | L1 | `pity` spec | check.sh output | todo |
-| 10 change or clear keeps points | L1 + L2 | `pity` spec; `pity.scenario` remote | check.sh output | todo |
-| 11 no pick: cap and published odds | L1 | `pity` spec (50,000 rolls) | check.sh output | todo |
-| 12 meter prize exact, no refund | L2 | `pity.scenario` | check.sh output | todo |
-| 13 remote refuses bad picks | L2 | `pity.scenario` | check.sh output | todo |
-| 14 saved-state round trip, cleaning | L1 | `lune run tests/run profileschema` | check.sh output | todo |
-| 15 restricted player | L2 | `pity.scenario` (ShopRestricted true and nil) | check.sh output | todo |
-| 16 no Robux path to points | L1 | `pity` spec data scan | check.sh output | todo |
-| 17 profile push carries pity | L2 | `pity.scenario` | check.sh output | todo |
+| 3 shouldAnnounce table | L1 | `lune run tests/run wheel` | check.sh output | done (builder) |
+| 4 announce fires or not | L2 | `lune run tests/run --layer L2 pity` (`pity.scenario`) | check.sh output | done (builder) |
+| 5 spin points by claw | L1 | `lune run tests/run pity` | check.sh output | done (builder) |
+| 6 play points, counted rule, daily cap, UTC day | L1 + L2 | `pity` spec; `pity.scenario` through StationService | check.sh output | done (builder) |
+| 7 no change to match outcomes | L2 | `pity.scenario` (meter on and off) | check.sh output | done (builder) |
+| 8 guarantee by play 80 / 40 / 16 | L1 | `lune run tests/run pity --seed 7` | check.sh output | done (builder) |
+| 9 lucky pick, other Legendary | L1 | `pity` spec | check.sh output | done (builder) |
+| 10 change or clear keeps points | L1 + L2 | `pity` spec; `pity.scenario` remote | check.sh output | done (builder) |
+| 11 no pick: cap and published odds | L1 | `pity` spec (50,000 rolls) | check.sh output | done (builder) |
+| 12 meter prize exact, no refund | L2 | `pity.scenario` | check.sh output | done (builder) |
+| 13 remote refuses bad picks | L2 | `pity.scenario` | check.sh output | done (builder) |
+| 14 saved-state round trip, cleaning | L1 | `lune run tests/run profileschema` | check.sh output | done (builder) |
+| 15 restricted player | L2 | `pity.scenario` (ShopRestricted true and nil) | check.sh output | done (builder) |
+| 16 no Robux path to points | L1 | `pity` spec data scan | check.sh output | done (builder) |
+| 17 profile push carries pity | L2 | `pity.scenario` | check.sh output | done (builder) |
 | 18 rule and 100% line | L1 + L4 | `pity` spec (`nextPlay`); device capture of odds list | reports/2026-12-xx-fair-claws/ | todo |
 | 19 pick in 2 taps on phone | L4 | `measure-ui.luau` at 750x381 | reports/2026-12-xx-fair-claws/ | todo |
 | 20 UI equals server state | L4 | Studio play: spin, then a match, read the view | reports/2026-12-xx-fair-claws/ | todo |
-| 21 policy row present | L0 | spec greps `docs/review-policy-odds.md` | check.sh output | todo |
-| 22 to 25 economy targets | Economy sim | `lune run tests/run economy` (15 new rows) before and after build | docs/reviews/fair-claws-economy.md | todo |
+| 21 policy row present | L0 | spec greps `docs/review-policy-odds.md` | check.sh output | done (builder) |
+| 22 to 25 economy targets | Economy sim | `lune run tests/run economy` (15 new rows) before and after build | docs/reviews/fair-claws-economy.md | done (builder) |
 | UI AC1 to AC27 | L4 device matrix + visual gate | `ui-reviewer` contact sheet on 3 devices vs `docs/ui/fair-claws.html` | docs/reviews/fair-claws-ui.md | todo |
 | Risk high: code review and re-run after fixes | L2 | `code-reviewer` Opus + `roblox-dev:roblox-reviewer`, then re-review and rerun `lune run tests/run` | docs/reviews/fair-claws-code.md | todo |
 
 ## Hand-off
-- Done: (builder fills)
-- Unverified: (builder fills)
-- Files held: (builder fills)
+- Done: criteria 1, 3 to 17, 21 to 25 by spec and scenario; P3 UI built in code (meter capsule or block, picker, luck line, odds list rule card and 100% line).
+- Unverified: criteria 2 (on screen), 18 (device part), 19, 20 and UI AC1 to AC27 need Studio; mockup not rendered. Landscape cards carry no luck line (PO cut to the text budget).
+- Files held: none after the P3 commit (claims released).
 - Next session needs: this pack, `docs/reviews/fair-claws-economy.md`, `docs/ui/fair-claws.md`
-- Outstanding items: none yet
+- Outstanding items: see docs/reviews/fair-claws-build.md, "Outstanding items" (Studio pass, mockup render, analytics events, feedback polish, PityLayout spec, reviews).
 
 ## Verdict
 Needs decisions: the design is ready, but Daniel must choose between the player-picked meter and the simple per-claw rule, and accept a large Legendary uplift.

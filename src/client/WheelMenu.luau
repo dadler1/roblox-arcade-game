@@ -9,6 +9,7 @@
 --   host.setBusy(bool) / host.isBusy()   the wheel is turning: the window cannot be closed
 --   host.openWheels()      back to the list
 --   host.openPrizes(wheel) the policy screen (Prizes & odds)
+-- It also draws the pick meter (card fair-claws): WheelMenu.meter, the picker (WheelMenu.openPicker) and each claw's luck line.
 -- Sizes come from the pure WheelLayout (checked by tests/specs/wheellayout.spec.luau); this file only places
 -- them with list layouts, so siblings cannot overlap. Free offsets are used inside one art object only: the
 -- wheel (pie, pegs, chips, pointer, hub), a chip's pips, the goal bar's fill and the reveal burst.
@@ -26,6 +27,8 @@ local Net = require(Shared.Net)
 local ClawReveal = require(Shared.ClawReveal)
 local WheelLayout = require(Shared.WheelLayout)
 local WheelRules = require(Shared.WheelRules)
+local PityRules = require(Shared.PityRules)
+local WindowLayout = require(Shared.WindowLayout)
 local ClawArt = require(script.Parent.ClawArt)
 local GameFx = require(script.Parent.GameFx)
 local Haptics = require(script.Parent.Haptics)
@@ -427,6 +430,11 @@ local function openPanel(host: any, title: string, opts: any)
 	local showStub = opts.tickets ~= false
 	local showPlus = showStub and opts.plus == true and host.shopAllowed()
 	local reserve = WheelLayout.rightReserve(showStub, showPlus)
+	local stubReserve = reserve
+	if opts.meterW then
+		-- The pick meter's capsule sits left of the stub and the Plus, HeaderGap from each side (the title tab shrinks first).
+		reserve += opts.meterW + Config.Pity.UI.HeaderGap + (Config.Pity.UI.HeaderGap - WindowLayout.ClusterGap)
+	end
 	-- the one window (UI.window, card dc8431): the tilted title tab in the wheel's pink, the red Close, the ticket stub and the plus
 	-- beside it, the body WindowLayout.BodyTop under the top
 	local safe = host.gui.AbsoluteSize
@@ -475,6 +483,13 @@ local function openPanel(host: any, title: string, opts: any)
 				end,
 			})
 		end
+	end
+	if opts.meterW then
+		local capsule = WheelMenu.meter(content, host, "capsule", opts.meterW)
+		capsule.AnchorPoint = Vector2.new(1, 0)
+		capsule.Position =
+			UDim2.new(1, -(WheelLayout.CloseSize + stubReserve + Config.Pity.UI.HeaderGap), 0, (WheelLayout.CloseSize - Config.Pity.UI.CapsuleH) / 2)
+		parts.meter = capsule
 	end
 	host.register(panel)
 	PrizeShimmer.pause(false) -- a spin pauses it after this; every panel starts live
@@ -552,6 +567,427 @@ local function goalBar(parent: Instance, need: number, ratio: number, slotW: num
 	return bar
 end
 
+-- The pick meter (card fair-claws, docs/ui/fair-claws.md) ----------------------------------------------------------------------------
+-- A player picks a Legendary pet; claw plays and finished games fill one meter (shared/PityRules, Config.Pity); the play that fills
+-- it gives the pick. The meter shows the pick as a picture, a bar with "points / size" and a Pick / Change button. It is a capsule
+-- in the window header (phone held sideways, tablet), a block above the claws (phone held upright) or a card on top of the Prizes &
+-- odds list. Nothing here sells anything: no Plus, no Robux, no countdown, no loss word; the word "pity" never shows.
+
+-- The meter as the last Profile push sent it, or nil before the first push.
+local function pityView(): any?
+	if not State.loaded then
+		return nil
+	end
+	local view = State.profile.pity
+	return if type(view) == "table" then view else nil
+end
+
+-- The picked pet (an item) or nil.
+local function pickedItem(view: any?): any?
+	if view and type(view.target) == "string" and view.target ~= "" then
+		return Catalog.get(view.target)
+	end
+	return nil
+end
+WheelMenu.pickedItem = function(): any?
+	return pickedItem(pityView())
+end
+
+-- The meter's words for the state line (block and card only; the capsule shows the picture alone).
+local function meterLine(view: any?, item: any?, choices: number): string
+	local copy = Config.Pity.Copy
+	if not view then
+		return copy.Paused
+	end
+	if item then
+		return item.name
+	end
+	if choices == 0 then
+		return copy.AllFound
+	end
+	if view.points >= Config.Pity.MeterSize then
+		return copy.FullLine
+	end
+	return copy.PickLine
+end
+
+-- Builds the meter into `parent`. kind: "capsule" (w wide, Config.Pity.UI.CapsuleH high), "block" (full width) or "card" (the
+-- odds list). Keeps itself up to date from State until it is destroyed. Returns the frame.
+function WheelMenu.meter(parent: Instance, host: any, kind: string, w: number?): Frame
+	local U = Config.Pity.UI
+	local copy = Config.Pity.Copy
+	local capsule = kind == "capsule"
+	local height = if capsule then U.CapsuleH elseif kind == "block" then U.BlockH else U.CardMeterH
+	local disc = if capsule then U.Disc else 52
+	local root = UI.make("Frame", {
+		Name = "PickMeter",
+		Size = if capsule then UDim2.fromOffset(w or U.CapsuleW, height) else UDim2.new(1, if kind == "card" then -8 else 0, 0, height),
+		BackgroundColor3 = UI.Colors.PanelLight,
+		Parent = parent,
+	}, {
+		UI.corner(if capsule then 999 else 12),
+		UI.stroke(UI.Colors.Violet, 3),
+		UI.make("UIPadding", {
+			PaddingLeft = UDim.new(0, if capsule then 4 else 8),
+			PaddingRight = UDim.new(0, 0),
+			PaddingTop = UDim.new(0, if capsule then 0 else 8),
+			PaddingBottom = UDim.new(0, if capsule then 0 else 8),
+		}),
+	})
+	root:SetAttribute("LayoutRegion", "PickMeter")
+	list(root, { fill = Enum.FillDirection.Horizontal, gap = 8, v = Enum.VerticalAlignment.Center })
+
+	local discSlot = frame(root, "Pick", UDim2.fromOffset(disc, disc), { LayoutOrder = 1 })
+	local buttonH = if capsule then U.CapsuleH else Config.UIKit.MinTap
+	local middle = frame(root, "Middle", UDim2.new(1, -(disc + U.ButtonW + 16 + (if capsule then 4 else 8)), 1, 0), { LayoutOrder = 2 })
+	list(middle, { gap = 4, v = Enum.VerticalAlignment.Center })
+	local line: TextLabel? = nil
+	if not capsule then
+		line = UI.label({
+			Name = "Line",
+			Size = UDim2.new(1, 0, 0, 20),
+			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			MaxTextSize = 16,
+			LayoutOrder = 1,
+			Parent = middle,
+		})
+	end
+	local track = UI.make("Frame", {
+		Name = "Bar",
+		Size = UDim2.new(1, 0, 0, U.BarH),
+		BackgroundColor3 = UI.Colors.Ink,
+		LayoutOrder = 2,
+		ClipsDescendants = true,
+		Parent = middle,
+	}, { UI.corner(999), UI.stroke(UI.Colors.Outline, 2) })
+	local fill = UI.make("Frame", {
+		Name = "Fill",
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = UI.Colors.Violet,
+		BorderSizePixel = 0,
+		Parent = track,
+	}, { UI.corner(999) })
+	local number = UI.label({
+		Name = "Number",
+		Size = UDim2.fromScale(1, 1),
+		Text = "",
+		MaxTextSize = 16,
+		ZIndex = 3,
+		Parent = track,
+	})
+	number:SetAttribute("IntendedOverlap", "meter number over fill")
+	UI.make("UIStroke", { Color = UI.Colors.Outline, Thickness = 2, Parent = number })
+	local button = UI.chunkyButton(root, {
+		role = "secondary",
+		text = copy.Pick,
+		size = UDim2.fromOffset(U.ButtonW, buttonH),
+		maxTextSize = 20,
+		onClick = function()
+			Sfx.play("BrickPop", 0.5)
+			WheelMenu.openPicker(host)
+		end,
+	})
+	button.Name = "PickButton"
+	button.LayoutOrder = 3
+
+	local shownTarget, shownPoints = nil, nil
+	local function refresh()
+		if not root.Parent then
+			return
+		end
+		local view = pityView()
+		local item = pickedItem(view)
+		local choices = if State.loaded then #PityRules.choices(State.profile.inventory) else 1
+		local target = if item then item.id else ""
+		if target ~= shownTarget then
+			shownTarget = target
+			for _, child in discSlot:GetChildren() do
+				child:Destroy()
+			end
+			if item then
+				local d = itemDisc(discSlot, item, "Legendary", disc, 3)
+				local rim = d:FindFirstChildOfClass("UIStroke")
+				if rim then
+					rim.Color = UI.Colors.Accent
+				end
+			else
+				-- No pick: an empty disc with a paw (a star when every Legendary is found).
+				local empty = UI.make("Frame", {
+					Name = "Disc",
+					Size = UDim2.fromOffset(disc, disc),
+					BackgroundColor3 = UI.Colors.Ink,
+					Parent = discSlot,
+				}, { UI.corner(999), UI.stroke(UI.Colors.Muted, 2) })
+				local glyph = UI.icon(if choices == 0 then "star" else "paw", round(disc * 0.6))
+				glyph.AnchorPoint = Vector2.new(0.5, 0.5)
+				glyph.Position = UDim2.fromScale(0.5, 0.5)
+				glyph.Parent = empty
+			end
+		end
+		local size = Config.Pity.MeterSize
+		local points = if view then math.clamp(view.points or 0, 0, size) else 0
+		local ratio = points / size
+		number.Text = if view then copy.Bar:format(WheelRules.commas(points), WheelRules.commas(size)) else ""
+		fill.BackgroundColor3 = if not view then UI.Colors.Muted elseif points >= size then UI.Colors.Accent else UI.Colors.Violet
+		if shownPoints ~= nil and view and points ~= shownPoints and not UI.reducedMotion() then
+			TweenService:Create(fill, TweenInfo.new(U.FillSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(ratio, 1) })
+				:Play()
+			if points > shownPoints then
+				Sfx.play("Point", 0.4)
+			end
+		else
+			fill.Size = UDim2.fromScale(ratio, 1)
+		end
+		shownPoints = if view then points else nil
+		if line then
+			line.Text = meterLine(view, item, choices)
+			line.TextColor3 = if item then UI.Colors.Accent else UI.Colors.Text
+		end
+		local allFound = view ~= nil and item == nil and choices == 0
+		button.Visible = not allFound
+		track.Visible = not allFound or capsule
+		button:SetAttribute("Label", nil)
+		button.Text = if item then copy.Change else copy.Pick
+		UI.setButtonState(button, if view then "default" else "disabled")
+	end
+	refresh()
+	local conn = State.changed:Connect(refresh)
+	root.Destroying:Connect(function()
+		conn:Disconnect()
+	end)
+	return root
+end
+
+-- The picker: every Legendary pet of the ticket claws the player does not own, as picture tiles. One tap saves the pick and goes back
+-- to the claw list; Clear removes it. The server checks every pick (SetPityTarget); a refusal leaves the old pick shown.
+function WheelMenu.openPicker(host: any)
+	local U = Config.Pity.UI
+	local copy = Config.Pity.Copy
+	local panel, body, heading, parts = openPanel(host, copy.PickerTitle, { tickets = false })
+	-- Back at the left of the title row, as on the Prizes & odds list.
+	local backWidth, tap = Config.MenuLayout.BackWidth, Config.UIKit.MinTap
+	heading.Parent.Position = UDim2.fromOffset(backWidth + 8, WindowLayout.TitleY)
+	local back = UI.chunkyButton(parts.content, {
+		role = "secondary",
+		icon = "left",
+		text = "Back",
+		size = UDim2.fromOffset(backWidth, tap),
+		position = UDim2.fromOffset(0, 0),
+		onClick = function()
+			host.openWheels()
+		end,
+	})
+	back.Name = "Back"
+
+	local total = #PityRules.choices({}) -- every pickable pet; the claws' pool comes from PityRules (the ticket claws' own pool)
+	local inventory = State.profile.inventory or {}
+	local choices = PityRules.choices(inventory)
+	local current = pickedItem(pityView())
+
+	-- The top row: the pick's name, the owned count, Clear.
+	local top = frame(body, "TopRow", UDim2.new(1, 0, 0, U.TopRow))
+	list(top, { fill = Enum.FillDirection.Horizontal, gap = 8, v = Enum.VerticalAlignment.Center })
+	local reserved = U.CountW + 8 + (if current then U.ClearW + 8 else 0)
+	UI.label({
+		Name = "PickName",
+		Size = UDim2.new(1, -reserved, 0, 24),
+		Text = if current then ("%s: %s"):format(copy.YourPick, current.name) else copy.NoPick,
+		TextColor3 = if current then UI.Colors.Accent else UI.Colors.Muted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		MaxTextSize = 20,
+		LayoutOrder = 1,
+		Parent = top,
+	})
+	local count = UI.label({
+		Name = "Owned",
+		Size = UDim2.fromOffset(U.CountW, 36),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = UI.Colors.Ink,
+		Text = ("%d/%d"):format(total - #choices, total),
+		MaxTextSize = 20,
+		LayoutOrder = 2,
+		Parent = top,
+	})
+	UI.corner(999).Parent = count
+
+	local waiting = false
+	-- Sends a pick ("" clears) and waits for the push that shows it; then back to the list. On a refusal or no answer the old pick stays.
+	local function send(id: string, tile: GuiObject?)
+		if waiting then
+			return
+		end
+		waiting = true
+		if tile then
+			tile.BackgroundTransparency = 0.5
+		end
+		Net.event("SetPityTarget"):FireServer(id)
+		local done = false
+		local conn
+		conn = State.changed:Connect(function()
+			local view = pityView()
+			if view and view.target == id and not done then
+				done = true
+				conn:Disconnect()
+				Sfx.play("Point", 0.5)
+				if panel.Parent then
+					host.openWheels()
+				end
+			end
+		end)
+		task.delay(U.WaitSeconds, function()
+			if done then
+				return
+			end
+			done = true
+			conn:Disconnect()
+			waiting = false
+			if tile and tile.Parent then
+				tile.BackgroundTransparency = 0
+				denied(tile)
+			end
+		end)
+	end
+
+	if current then
+		local clear = UI.chunkyButton(top, {
+			role = "secondary",
+			text = copy.Clear,
+			size = UDim2.fromOffset(U.ClearW, tap),
+			onClick = function()
+				Sfx.play("BrickPop", 0.5)
+				send("", nil)
+			end,
+		})
+		clear.Name = "Clear"
+		clear.LayoutOrder = 3
+	end
+
+	local scroll = UI.make("ScrollingFrame", {
+		Name = "Pets",
+		Position = UDim2.fromOffset(0, U.TopRow + 8),
+		Size = UDim2.new(1, 0, 1, -(U.TopRow + 8)),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = body,
+	})
+	scroll:SetAttribute("LayoutRegion", "Pets")
+	if #choices == 0 then
+		UI.label({
+			Name = "AllFound",
+			Size = UDim2.new(1, 0, 0, 32),
+			Text = copy.AllFound,
+			MaxTextSize = 20,
+			Parent = scroll,
+		})
+		return
+	end
+	UI.make("UIGridLayout", {
+		CellSize = UDim2.fromOffset(U.TileW, U.TileH),
+		CellPadding = UDim2.fromOffset(8, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Parent = scroll,
+	})
+	for order, item in choices do
+		local mine = current ~= nil and current.id == item.id
+		local tile = UI.make("TextButton", {
+			Name = "Pet_" .. item.id,
+			Text = "",
+			AutoButtonColor = false,
+			BackgroundColor3 = UI.Colors.PanelLight,
+			LayoutOrder = order,
+			Parent = scroll,
+		}, { UI.corner(12), UI.stroke(if mine then UI.Colors.Accent else Config.RarityColors.Legendary, if mine then 3 else 2) })
+		local d = itemDisc(tile, item, "Legendary", U.TileArt, 2)
+		d.AnchorPoint = Vector2.new(0.5, 0)
+		d.Position = UDim2.new(0.5, 0, 0, 6)
+		UI.label({
+			Name = "Name",
+			Position = UDim2.fromOffset(4, U.TileArt + 10),
+			Size = UDim2.new(1, -8, 0, U.TileH - U.TileArt - 14),
+			Text = item.name,
+			TextWrapped = true,
+			Font = UI.BodyFont,
+			MaxTextSize = 16,
+			Parent = tile,
+		})
+		if mine then
+			local ribbon = UI.label({
+				Name = "YourPick",
+				Position = UDim2.fromOffset(-2, -4),
+				Size = UDim2.fromOffset(U.TileW - 20, 20),
+				BackgroundTransparency = 0,
+				BackgroundColor3 = UI.Colors.Accent,
+				TextColor3 = UI.Colors.OnAccent,
+				Text = copy.YourPick,
+				MaxTextSize = 16,
+				ZIndex = 3,
+				Parent = tile,
+			})
+			UI.corner(8).Parent = ribbon
+			ribbon:SetAttribute("IntendedOverlap", "pick sticker on tile corner")
+		end
+		tile.Activated:Connect(function()
+			if mine then
+				host.openWheels() -- already the pick: nothing to send
+				return
+			end
+			Sfx.play("BrickPop", 0.5)
+			send(item.id, tile)
+		end)
+	end
+end
+
+-- The luck line under a claw card's chips (phone held upright, tablet): "About 10,000 tickets for a Legendary by luck alone", or,
+-- when this claw's next play fills the meter, "This play: <pet> 100%." in gold. Returns the label and a refresh function.
+local function luckTag(parent: Instance, wheel: any, height: number): (TextLabel, () -> ())
+	local tag = UI.label({
+		Name = "Luck",
+		Size = UDim2.new(1, 0, 0, height),
+		Text = "",
+		TextWrapped = true,
+		Font = UI.BodyFont,
+		MaxTextSize = 16,
+		LayoutOrder = 5,
+		Parent = parent,
+	})
+	local function refresh()
+		local view = pityView()
+		local item = pickedItem(view)
+		if item and PityRules.nextPlay(view, wheel) then
+			tag.Text = Config.Pity.Copy.ThisPlay:format(item.name)
+			tag.TextColor3 = UI.Colors.Accent
+			tag.Font = UI.Font
+		else
+			tag.Text = WheelRules.luckLine(wheel) or ""
+			tag.TextColor3 = UI.Colors.Muted
+			tag.Font = UI.BodyFont
+		end
+	end
+	refresh()
+	return tag, refresh
+end
+
+-- Where the meter sits on the claw list: the width of the header capsule when the header has room beside the title tab (phone held
+-- sideways, tablet), else nil (the block above the claws). `reserve` is the stub and the Plus with their gaps.
+local function capsuleWidth(host: any, title: string, reserve: number): number?
+	local U = Config.Pity.UI
+	local safe = host.gui.AbsoluteSize
+	local maxW = WheelLayout.panelMax({ w = safe.X, h = safe.Y })
+	local contentW = math.min(maxW, safe.X - 2 * WindowLayout.MarginX) - 2 * WindowLayout.ContentInset
+	local tabW = WindowLayout.TitleX + WheelLayout.shelfTextWidth(title, WindowLayout.TitleSizeSmall) + 2 * WindowLayout.TitlePadX
+	local free = contentW - WheelLayout.CloseSize - reserve - tabW - 2 * U.HeaderGap
+	local width = math.min(U.CapsuleW, math.floor(free))
+	return if width >= U.CapsuleMinW then width else nil
+end
+
 function WheelMenu.openList(host: any)
 	local plus = host.shopAllowed()
 	local listed = WheelRules.listed()
@@ -562,8 +998,17 @@ function WheelMenu.openList(host: any)
 	local layout = layoutOf(host, "list", { plus = plus, shut = shutAt })
 	local S, mode = layout.sizes, layout.mode
 	-- the plus beside the balance leaves a phone held upright little room: the tab says "Claws" there
-	local panel, body, _, parts = openPanel(host, if plus and layout.frameMode == "narrow" then "Claws" else "Prize Claws", { plus = plus })
+	local title = if plus and layout.frameMode == "narrow" then "Claws" else "Prize Claws"
+	-- The pick meter: a capsule in the header where it fits, else a block above the claws (fair-claws).
+	local meterW = capsuleWidth(host, title, WheelLayout.rightReserve(true, plus))
+	local panel, body, _, parts = openPanel(host, title, { plus = plus, meterW = meterW })
 	local view = rectNamed(layout, "Cabinets")
+	local U = Config.Pity.UI
+	-- The luck line under each card's chips (not on a phone held sideways: no room, and the PO cut that copy to the text budget;
+	-- there the full line is on the Prizes & odds list, one tap away). Only when every card still fits, or the cards scroll.
+	local luckExtra = U.LuckH + S.cabGap
+	local withLuck = mode ~= "short" and (view.scroll or rectNamed(layout, "Cab1").h + luckExtra <= view.h)
+	local withBlock = meterW == nil and view.scroll == true
 	local cabinets
 	if view.scroll then
 		-- Stacked cabinets scroll up and down only. The frame starts a rim above and beside the body, so the cabinets'
@@ -577,7 +1022,10 @@ function WheelMenu.openList(host: any)
 			BorderSizePixel = 0,
 			ScrollBarThickness = 0,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
-			CanvasSize = UDim2.fromOffset(0, view.contentH + 2 * rim),
+			CanvasSize = UDim2.fromOffset(
+				0,
+				view.contentH + 2 * rim + (if withLuck then #listed * luckExtra else 0) + (if withBlock then U.BlockH + WheelLayout.Gap else 0)
+			),
 			Parent = body,
 		}, { UI.padding(rim) })
 		cabinets:SetAttribute("LayoutRegion", "Cabinets")
@@ -590,6 +1038,10 @@ function WheelMenu.openList(host: any)
 		h = Enum.HorizontalAlignment.Center,
 		v = if view.scroll then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Center,
 	})
+	if withBlock then
+		local block = WheelMenu.meter(cabinets, host, "block")
+		block.LayoutOrder = 0
+	end
 	local entries = {}
 	local busy = false
 
@@ -611,7 +1063,7 @@ function WheelMenu.openList(host: any)
 		local trim = UI.stroke(TIER_TRIM[tier], WheelLayout.Finish.RimEdge)
 		local cab = UI.make("Frame", {
 			Name = "Cabinet" .. wheel.id,
-			Size = UDim2.fromOffset(cabRect.w, cabRect.h),
+			Size = UDim2.fromOffset(cabRect.w, cabRect.h + (if withLuck then luckExtra else 0)),
 			BackgroundColor3 = UI.Colors.PanelLight,
 			LayoutOrder = order,
 			Parent = cabinets,
@@ -625,6 +1077,11 @@ function WheelMenu.openList(host: any)
 			host.openPrizes(wheel, rarity)
 		end
 		local function featuredOf(rarity: string): any?
+			-- The Legendary chip of a ticket claw shows the player's pick (fair-claws).
+			local picked = if rarity == Config.Pity.TargetRarity and not wheel.season then WheelMenu.pickedItem() else nil
+			if picked then
+				return picked
+			end
 			local count = pool[rarity] and #pool[rarity] or 0
 			return if count > 0 then featured[rarity] else nil
 		end
@@ -745,6 +1202,10 @@ function WheelMenu.openList(host: any)
 			buildChips(cab).LayoutOrder = 3
 		end
 		pieTap(pie, wheel.name, openOdds)
+		if withLuck then
+			local _, refreshLuck = luckTag(cab, wheel, U.LuckH)
+			entry.luck = refreshLuck
+		end
 
 		-- The button row: Spin (or the goal bar, or "Coming soon") and Odds.
 		local buttons = frame(cab, "Buttons", UDim2.new(1, 0, 0, S.spinH))
@@ -779,6 +1240,9 @@ function WheelMenu.openList(host: any)
 	local function renderSlots()
 		local spinnable = State.spinnable()
 		for _, e in entries do
+			if e.luck then
+				e.luck()
+			end
 			for _, c in e.slot:GetChildren() do
 				c:Destroy()
 			end
