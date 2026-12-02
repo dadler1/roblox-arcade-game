@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claw reveal flash - mockup (card claw-reveal-flash, R-0053)</title>
+<!--
+Token plan (written before the build, checked after):
+  Colour : the R-0074 palette, no new colour. Ink 0B0914, Wall 1A1430, Trim 2C2446, Magenta FF3CC8 (Claws window trim), Coral FF705C (the one primary action),
+           Gold FFC440 (tickets), and the four rarity colours (Common AAB2BD, Rare 409CFF, Epic B05CFF, Legendary FFB830). Every glow, ring, ray, spark and
+           flash is the RARITY colour of the grabbed capsule; nothing is white except the existing small capsule core.
+  Type   : none new. The reveal has no new words. UI.Font (Fredoka) for the card, UI.BodyFont for the shelf line.
+  Layout : the claw box (200 / 280 / 440 px square) is the one hero. All new effects live inside it (ClipsDescendants). The column beside it is unchanged.
+  Rules  : one orchestrated moment: charge (it shakes, glows, bulbs fill), crack, burst (rings, shell flies, sparks, rays). It grows with rarity.
+           Everything else is quiet. Nothing moves when idle. At most 3 flash peaks a second, none white, none outside the box.
+Critique (after the first pass, what changed and why):
+  1. First pass flashed the whole box white at the crack: cut. The brief forbids white and a full-screen flash; the rarity-coloured box frame stays as it is.
+  2. First pass tilted and shook the whole claw box (camera shake): cut. Only the capsule slides sideways (no rotation: clipped halves fail on rotated frames).
+  3. First pass put a big "EPIC!" word burst over the box: cut. No new text; colour, count of rings, pips and sound already say the rarity.
+  4. Bulbs: with the resting bulbs lit, a Common (grey) fill on a Basic claw (steel bulbs) is invisible. Resting bulbs are now dim, so the fill reads for all four.
+  5. Glow is three flat discs (as the build draws it), not a smooth gradient; a switch shows both so the reviewer sees the difference.
+-->
+<style>
+:root{
+  --ink:#0B0914;--carpet:#120E22;--wall:#1A1430;--trim:#2C2446;--violet:#503E82;--magenta:#FF3CC8;--coral:#FF705C;--peach:#FFAC70;
+  --gold:#FFC440;--text:#F4F0FA;--mist:#AAA4C8;--cyan:#3CE6FF;--steel:#BEC4DE;--chain:#504A68;--good:#5AC878;--bad:#E65050;
+  --secondary:#7851C0;--common:#AAB2BD;--rare:#409CFF;--epic:#B05CFF;--legendary:#FFB830;
+  --ui:"Fredoka One","Fredoka","Baloo 2","Nunito","Arial Rounded MT Bold","Trebuchet MS",ui-rounded,system-ui,sans-serif;
+  --body:"Gotham Medium","Nunito","Trebuchet MS",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#06040d;color:var(--text);font-family:var(--body);padding:16px 20px 80px}
+h1{font-family:var(--ui);font-weight:900;font-size:26px;margin-bottom:4px}
+h2{font-family:var(--ui);font-weight:900;font-size:20px;margin:28px 0 8px;color:var(--peach)}
+p.note{color:var(--mist);font-size:14px;max-width:1000px;line-height:1.45;margin-bottom:10px}
+code{background:#120E22;padding:1px 4px;border-radius:4px}
+.bar{position:sticky;top:0;z-index:50;background:#120E22ee;border:2px solid var(--violet);border-radius:12px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0}
+.bar label,.bar span{font-size:13px;color:var(--mist)}
+.bar button,.chip{font-family:var(--ui);font-size:14px;background:var(--trim);color:var(--text);border:2px solid var(--violet);border-radius:10px;padding:5px 10px;cursor:pointer}
+.bar button.on{background:var(--coral);color:var(--ink);border-color:var(--ink)}
+.bar input[type=range]{width:320px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.cap{font-size:12px;color:var(--mist);margin-top:4px;max-width:440px;line-height:1.35}
+.cap b{color:var(--text)}
+.zw{display:inline-block;vertical-align:top}
+.ro{font:12px/1.5 ui-monospace,Consolas,monospace;color:#cfc9ec;background:#0f0b1d;border:2px solid var(--trim);border-radius:10px;padding:8px 12px;margin:8px 0;max-width:1040px;white-space:pre-wrap}
+.ro b{color:var(--gold)}.ro i{color:#ff8a8a;font-style:normal}
+table.t{border-collapse:collapse;font-size:12px;color:#cfc9ec;max-width:1040px}
+table.t th,table.t td{border:1px solid var(--trim);padding:4px 8px;text-align:left}
+table.t th{background:#1a1430;color:var(--peach)}
+.tl .tx{font:10px var(--body);fill:#AAA4C8}
+.tl text.s{font:9px var(--body);fill:#F4F0FA}
+.sheet{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:4px 0}
+.sheet .zw{flex:none}
+.rl{font:700 12px var(--body);color:var(--peach);margin:6px 0 2px}
+
+/* ---------- device frame (same as the R-0074 mockup) ---------- */
+.frame{position:relative;overflow:hidden;flex:none;background:
+  radial-gradient(ellipse at 18% 100%,rgba(255,112,92,.30),transparent 48%),
+  radial-gradient(ellipse at 88% 25%,rgba(255,60,200,.22),transparent 45%),
+  repeating-linear-gradient(90deg,rgba(80,62,130,.20) 0 38px,transparent 38px 76px),
+  linear-gradient(#1a1233,#0b0914)}
+.frame .topbar{position:absolute;left:0;right:0;top:0;height:58px;background:#05030b}
+.frame .topbar i{position:absolute;top:14px;width:30px;height:30px;border-radius:50%;background:#1a1530;border:2px solid #2c2446}
+.frame .scrim{position:absolute;inset:58px 0 0 0;background:rgba(7,5,15,.55)}
+.frame .safe{position:absolute;left:0;right:0;top:58px;bottom:0}
+.panel{position:absolute;background:var(--wall);border-radius:16px;
+  box-shadow:inset 0 0 0 3px var(--magenta),inset 0 0 0 5px var(--ink),0 0 0 3px var(--ink),0 0 28px 4px rgba(255,60,200,.35)}
+.abs{position:absolute}
+.tab{position:absolute;display:flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:12px;transform:rotate(-2deg);
+  background:linear-gradient(#FF6FD8,#E02AB0);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.4),0 0 0 3px var(--ink);
+  font-family:var(--ui);font-weight:900;color:#fff;white-space:nowrap;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+.stub{position:absolute;display:flex;align-items:center;gap:6px;background:var(--carpet);border-radius:999px;box-shadow:0 0 0 2px var(--gold),0 0 0 4px var(--ink);
+  font-family:var(--ui);font-weight:900;color:var(--gold);padding:0 10px 0 4px;white-space:nowrap}
+.stub .coin{flex:none;border-radius:50%;background:linear-gradient(#FFD878,#D99A1E);box-shadow:0 0 0 2px var(--ink);display:flex;align-items:center;justify-content:center}
+.xbtn{position:absolute;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#FF7A7A,#E65050 60%,#B83030);box-shadow:0 0 0 3px var(--ink),inset 0 -4px 0 rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center}
+.xbtn.off{filter:grayscale(.9) brightness(.55)}
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--ui);font-weight:900;border-radius:16px;color:var(--text);
+  box-shadow:0 0 0 3px var(--ink),inset 0 -5px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.35);transition:transform .08s;cursor:pointer;line-height:1;text-align:center;white-space:nowrap;overflow:hidden}
+.btn:before{content:"";position:absolute;left:3px;right:3px;top:3px;height:4px;border-radius:3px;background:rgba(255,255,255,.35)}
+.btn:active{transform:scale(.94)}
+.btn.pri{background:linear-gradient(#FF9A88,#FF705C);color:var(--ink)}
+.btn.sec{background:linear-gradient(#9672DC,#7851C0);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;color:#fff}
+.btn.dis{filter:saturate(.35) brightness(.7);cursor:default}
+.btn.dis:active{transform:none}
+.cardbox{position:absolute;background:var(--trim);border-radius:12px}
+.lbl{font-family:var(--ui);font-weight:900;color:var(--text);white-space:nowrap;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;line-height:1}
+.bodyt{font-family:var(--body);font-weight:700;color:var(--mist);white-space:nowrap;line-height:1}
+.disc{position:absolute;border-radius:50%;background:var(--ink)}
+.pips{position:absolute;display:flex;gap:1px;justify-content:center;align-items:center}
+.pips b{display:block;width:5px;height:5px;border-radius:50%;box-shadow:0 0 0 1px var(--ink)}
+.clawbox{position:absolute}.clawbox svg{display:block}
+.skipbtn{opacity:0;pointer-events:none}.skipbtn.show{opacity:1;pointer-events:auto;transition:opacity .15s}
+.wc{position:absolute;right:6px;bottom:6px;font:700 11px var(--body);color:#0b0914;background:#FFC440;border-radius:6px;padding:2px 6px}
+@media (prefers-reduced-motion:reduce){.skipbtn.show{transition:none}.btn{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="pet" viewBox="0 0 64 64">
+    <path d="M13 30L10 7L30 19Z" fill="#FFAC70" stroke="#0B0914" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M51 30L54 7L34 19Z" fill="#FFAC70" stroke="#0B0914" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M15 24L14 13L24 19Z" fill="#FF705C"/><path d="M49 24L50 13L40 19Z" fill="#FF705C"/>
+    <ellipse cx="32" cy="47" rx="19" ry="14" fill="#FFAC70" stroke="#0B0914" stroke-width="3"/>
+    <ellipse cx="32" cy="51" rx="10" ry="8" fill="#F4F0FA"/>
+    <circle cx="32" cy="30" r="20" fill="#FFAC70" stroke="#0B0914" stroke-width="3"/>
+    <ellipse cx="32" cy="37" rx="9" ry="6.5" fill="#F4F0FA"/>
+    <circle cx="23.5" cy="29" r="3.4" fill="#0B0914"/><circle cx="40.5" cy="29" r="3.4" fill="#0B0914"/>
+    <circle cx="24.6" cy="27.8" r="1.2" fill="#fff"/><circle cx="41.6" cy="27.8" r="1.2" fill="#fff"/>
+    <ellipse cx="17.5" cy="36" rx="3.4" ry="2.4" fill="#FF705C" opacity=".8"/><ellipse cx="46.5" cy="36" rx="3.4" ry="2.4" fill="#FF705C" opacity=".8"/>
+    <path d="M29.5 34.5Q32 37 34.5 34.5Z" fill="#0B0914"/>
+  </symbol>
+</defs></svg>
+
+<div id="head">
+<h1>Claw reveal flash, mockup (R-0053)</h1>
+<p class="note">Card claw-reveal-flash. Baseline = the R-0074 reveal as <b>built</b> (read from <code>ClawReveal.luau</code> and <code>ClawArt.luau</code>: no ring, no shell burst, glow as three stacked discs, confetti cut at the card), not the richer R-0074 mockup. New = a charge phase after the carry (the capsule shakes sideways, the glow grows, nine bulbs fill), then the crack and a burst that grows with rarity (rings, shell halves fly apart, sparks, rays from Epic) and a sting for every rarity. Everything stays inside the claw box. Use the bar to scrub, switch rarity, baseline or new, device, perk speed, reduced motion. Native pixels: add <code>#solo=reveal&amp;dev=short&amp;r=Epic&amp;t=3.7&amp;v=new</code> to the address (dev = short, narrow, tablet; v = new or base; also rm=1, f=0.6, tier=basic, smooth=1). This file was not rendered by the designer (no browser in the session): a reviewer must open it and the screenshots at the three sizes.</p>
+</div>
+<div id="app"></div>
+
+<script>
+"use strict";
+/* ============ helpers ============ */
+const hex2=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const A=hex2(a),B=hex2(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const E={qIn:t=>t*t,qOut:t=>1-(1-t)*(1-t),qIO:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,sIO:t=>-(Math.cos(Math.PI*t)-1)/2,
+  bOut:t=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);}};
+const seg=(t,a,b,e)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return e?e(u):u;};
+const bump=(t,c,w)=>Math.max(0,1-Math.abs(t-c)/w);
+const px=n=>Math.round(n*100)/100+'px';
+const f2=n=>(Math.round(n*100)/100).toFixed(2);
+
+/* ============ data: Config.ClawReveal (spec numbers; the build reads the same) ============ */
+const RC={Common:'#AAB2BD',Rare:'#409CFF',Epic:'#B05CFF',Legendary:'#FFB830'};
+const PIPS={Common:1,Rare:2,Epic:3,Legendary:4};
+const RARS=['Common','Rare','Epic','Legendary'];
+const TIERS={
+  basic:{name:'Basic Claw',trim:'#BEC4DE',shell:mix('#504A68','#0B0914',.25),seam:'#BEC4DE',bulb:'#BEC4DE'},
+  epic:{name:'Epic Claw',trim:'#FF3CC8',shell:mix('#504A68','#FF3CC8',.2),seam:'#FF78BE',bulb:'#FF78BE'},
+  super:{name:'Super Epic Claw',trim:'#FFC440',trim2:'#FF3CC8',shell:mix('#D99A1E','#0B0914',.25),seam:'#FFC440',bulb:'#FFC440'}
+};
+const CFG={
+  step:{move:.6,drop:.55,grab:.3,lift:.65,carry:.35,crack:.35,pop:.45},ant:.12,leg:1.6,guard:.5,skipAt:1.0,hold:.8,
+  charge:{Common:.35,Rare:.55,Epic:.8,Legendary:.9},chMin:.25,
+  shake:{Common:1,Rare:1.5,Epic:2,Legendary:2.5},hz:12,
+  glow:{Common:1.15,Rare:1.25,Epic:1.35,Legendary:1.45},core:1.15,
+  rings:{Common:1,Rare:2,Epic:2,Legendary:3},reach:{Common:60,Rare:75,Epic:90,Legendary:100},ringA:.6,ringW:3,
+  fly:{Common:20,Rare:26,Epic:32,Legendary:38},
+  sparks:{Common:10,Rare:15,Epic:15,Legendary:15},sreach:{Common:1,Rare:1.15,Epic:1.3,Legendary:1.45},
+  rays:{Common:0,Rare:0,Epic:6,Legendary:10},epicRayLen:50,
+  burstOld:{Common:8,Rare:15,Epic:15,Legendary:15},               /* min(Config.WheelSpin.Burst, MaxConfetti 15) */
+  peak:{Common:.28,Rare:.34,Epic:.40,Legendary:.45},flashSec:.3,minGap:.34,
+  partLift:18,partSink:12,max:{Common:5.0,Rare:5.0,Epic:5.0,Legendary:6.5},maxInst:220
+};
+const HS=[2.2,1.8,1.45],HA=[.25,.15,.08];                         /* ClawArt HALO_SCALE and HALO_ALPHA */
+const PILE=[];[[113,3],[134,4],[155,5]].forEach(r=>{for(let i=1;i<=r[1];i++)PILE.push({x:100+(i-(r[1]+1)/2)*29,y:r[0]});});
+const PICK_X=[71,100,129];
+
+/* ============ the plan (ClawReveal.plan with the charge block; ver = 'new' | 'base') ============ */
+function plan(r,f,ver){
+  const N=ver==='new',S=CFG.step,P={r:r,f:f,N:N};
+  P.grabFrom=(S.move+S.drop)*f;P.liftFrom=(S.move+S.drop+S.grab)*f;P.carryFrom=(S.move+S.drop+S.grab+S.lift)*f;
+  P.carryEnd=(S.move+S.drop+S.grab+S.lift+S.carry)*f;
+  P.C=N?Math.max(CFG.chMin,CFG.charge[r]*f):0;                     /* ChargeSeconds * factor, floor ChargeMinSeconds */
+  P.crackFrom=P.carryEnd+P.C;P.crackEnd=P.crackFrom+S.crack*f;
+  const L=r==='Legendary';P.extraFrom=L?P.crackEnd:null;P.popFrom=P.crackEnd+(L?CFG.leg:0);P.popLen=S.pop*f;
+  P.cardAt=P.popFrom+P.popLen;P.armed=P.cardAt+CFG.guard;P.total=P.armed;return P;
+}
+function flashTimes(P){const r=P.r,a=[P.crackFrom+CFG.ant*P.f];
+  if(r==='Epic')a.push(P.popFrom+.22*P.f);
+  if(r==='Legendary'){a.push(P.extraFrom+.55,P.popFrom);}
+  for(let i=1;i<a.length;i++)a[i]=Math.max(a[i],a[i-1]+CFG.minGap);return a;}
+function flashAt(P,t){let a=0;const hf=CFG.flashSec/2;flashTimes(P).forEach(tp=>{const d=Math.abs(t-tp);if(d<hf)a=Math.max(a,CFG.peak[P.r]*(1-d/hf));});return a;}
+function maxPeaks(P){const ts=flashTimes(P);let b=0;for(let i=0;i<ts.length;i++){let n=0;for(let j=i;j<ts.length;j++)if(ts[j]-ts[i]<1)n++;b=Math.max(b,n);}return b;}
+function peaksIn(P,t){return flashTimes(P).filter(x=>x<=t&&x>t-1).length;}
+/* instance count of ClawBox at its busiest, counted by hand from ClawArt.luau (see the brief); the Studio count is acceptance A11 */
+function inst(r,ver){const N=ver==='new',n=PIPS[r];let c=166+2*n+5;const k=N?CFG.sparks[r]:CFG.burstOld[r];c+=k+Math.floor(k/3);
+  if(r==='Legendary')c+=N?CFG.rays.Legendary:20;if(N){if(r==='Epic')c+=CFG.rays.Epic;c+=3;}return c;}
+function cuesOf(P,ver){const N=ver==='new',r=P.r,a=[];
+  a.push({t:0,e:P.grabFrom,n:'Motor',k:'bed'},{t:P.grabFrom+.13*P.f,n:'Grab'},{t:P.liftFrom,e:P.carryEnd,n:'Motor',k:'bed'});
+  if(N)a.push({t:P.carryEnd,e:P.crackFrom,n:'Charge',k:'new'});
+  a.push({t:P.crackFrom+CFG.ant*P.f,n:'Crack'});
+  if(r==='Legendary')a.push({t:P.extraFrom,n:'Legendary'});
+  a.push({t:P.popFrom,n:'Collect'});
+  const st=r==='Epic'?'RewardBig':(N?(r==='Common'?'RevealCommon':(r==='Rare'?'RevealRare':null)):null);
+  if(st)a.push({t:P.popFrom,n:st,k:(N&&r!=='Epic')?'new':''});return a;}
+
+/* ============ the claw state at old time `to` (R-0074 mockup motion, unchanged) ============ */
+function clawState(to,pick){
+  const pxx=PICK_X[pick],py=113;
+  const s={cx:100,hy:52,ang:12,hsx:1,hsy:1,clawA:1,veil:0,cap:{x:pxx,y:py,scale:1,sx:1,sy:1,lit:0}};
+  s.cx=lerp(100,pxx,seg(to,0,.6,E.qIO));s.ang=lerp(12,34,seg(to,.15,.6,E.qOut));
+  if(to>=.6)s.hy=lerp(52,py-22,seg(to,.6,1.15,E.qOut));
+  if(to>=1.15){s.ang=lerp(34,4,seg(to,1.15,1.40,E.qIn));s.hy=py-22;}
+  const sq=bump(to,1.30,.12);s.hsx=1+.07*sq;s.hsy=1-.10*sq;s.cap.sx=1+.06*sq;s.cap.sy=1-.08*sq;
+  if(to>=1.45){s.hy=lerp(py-22,52,seg(to,1.45,2.10,E.sIO));const st=bump(to,1.50,.08);s.hsy*=1+.06*st;s.hsx*=1-.03*st;s.cap.x=s.cx;s.cap.y=s.hy+22;}
+  s.cap.lit=seg(to,1.55,1.95,E.qOut);
+  if(to>=2.10){const u=seg(to,2.10,2.45,E.qIO);s.cx=lerp(pxx,100,u);s.hy=52;s.cap.x=lerp(pxx,100,u);s.cap.y=lerp(74,92,u);s.cap.scale=lerp(1,1.9,u);s.veil=.5*u;
+    if(to>2.33)s.ang=lerp(4,34,seg(to,2.33,2.45,E.qOut));s.clawA=1-.4*seg(to,2.33,2.45);}
+  if(to>=2.45){s.cx=100;s.veil=.5;s.cap.x=100;s.cap.y=92;s.cap.scale=1.9;s.ang=34;s.clawA=.6;s.hy=lerp(52,44,seg(to,2.45,2.8,E.qOut));}
+  return s;
+}
+/* real time t -> old time: the charge holds the carry-end pose; later phases shift by the charge length; the Legendary extra is not scaled by the perk */
+function remap(t,P){const f=P.f,L=P.r==='Legendary';
+  if(t<P.carryEnd)return t/f;
+  if(t<P.crackFrom)return 2.45;
+  const u=t-P.C;
+  if(u<2.8*f)return u/f;
+  if(L&&u<2.8*f+CFG.leg)return 2.8+(u-2.8*f);
+  const pu=2.8*f+(L?CFG.leg:0);return 2.8+(L?CFG.leg:0)+(u-pu)/f;}
+
+function stateOf(t,r,f,ver,pick){
+  const P=plan(r,f,ver),N=P.N,to=remap(t,P),L=r==='Legendary',s=clawState(to,pick);
+  const popOld=2.8+(L?CFG.leg:0);
+  s.P=P;s.N=N;s.r=r;s.t=t;
+  const light=s.cap.lit,ant=seg(to,2.45,2.57),open=seg(to,2.57,2.8);
+  const ch=N&&P.C>0?seg(t,P.carryEnd,P.crackFrom):0;                /* charge progress 0..1 (stays 1 after) */
+  /* squash before the crack, released as the halves part */
+  if(to>=2.45){s.cap.sx=1+.09*ant;s.cap.sy=1-.10*ant;if(open>0){s.cap.sx=lerp(1.09,1,E.qOut(open));s.cap.sy=lerp(.90,1,E.qOut(open));}}
+  s.split=to>=2.57?E.qOut(open):0;if(L&&to>=2.8)s.split=1;
+  s.partA=1-open;if(L&&to>=2.8)s.partA=0;                           /* light and core fade with the halves (build: partAlpha) */
+  s.shellA=N?s.partA:1;                                             /* NEW: the shells fade too; the build leaves them opaque until the pop */
+  s.fly=N?CFG.fly[r]*E.qOut(open):0;if(N&&L&&to>=2.8)s.fly=CFG.fly[r];
+  /* core, glow, shake */
+  let core=light*(N?lerp(1,CFG.core,E.qIn(ch)):1);
+  if(to>=2.45)core=lerp(core,1.3,ant);
+  if(L&&to>=2.8)core=lerp(1.3,1.5,seg(to,2.8,popOld));
+  s.core=core;s.coreA=(L&&to>=2.8)?(N?1:0):(to>=2.45?1-open:1);     /* NEW: the Legendary core stays visible through the extra (the build has partAlpha 0 there) */
+  s.gm=N?lerp(1,CFG.glow[r],E.qIn(ch)):1;
+  s.shake=(N&&t>=P.carryEnd&&t<P.crackFrom)?CFG.shake[r]*E.qIn(ch)*Math.sin(2*Math.PI*CFG.hz*(t-P.carryEnd)):0;
+  s.flash=flashAt(P,t);
+  s.capShown=to<popOld;s.pips=light>0&&s.split===0&&to<2.57;
+  /* rays (Legendary in both versions, Epic is new and drawn at the pop) */
+  s.rays=0;s.raysTurn=0;
+  if(L&&t>=P.extraFrom){s.rays=E.qOut(seg(t,P.extraFrom,P.extraFrom+.35));s.raysTurn=(t-P.extraFrom)*24;if(t>=P.popFrom)s.rays*=1-seg(t,P.popFrom,P.cardAt);if(t>=P.cardAt)s.rays=0;}
+  /* pop */
+  s.age=t-P.popFrom;s.pet=null;
+  if(t>=P.popFrom){const k=seg(t,P.popFrom,P.cardAt);s.pet={sc:lerp(.25,1,E.bOut(k)),y:lerp(104,96,E.qOut(k))};if(t>=P.cardAt)s.pet={sc:1,y:96};}
+  /* bulbs: new = fill left to right through the charge, each once; base = all turn at the pop */
+  if(N){let n=0;for(let i=0;i<9;i++)if(t>=P.carryEnd+(i+1)/9*P.C)n++;if(t>=P.cardAt)n=9;s.bulbN=n;}
+  else s.bulbN=t>=P.popFrom?9:0;
+  return s;
+}
+
+/* ============ the claw box (SVG, grid 200; the build draws the same with frames) ============ */
+function prongMarkup(x,y,sign,a){
+  const d='M0 0C-7 6 -9 16 -4 23Q0 27 6 27',m=sign<0?'':' scale(-1 1)';
+  return `<g transform="translate(${x+sign*7},${y+6}) rotate(${-sign*a})"><g transform="${m}"><path d="${d}" fill="none" stroke="#0B0914" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#9DA3C8" stroke-width="4.2" stroke-linecap="round"/></g></g>`;
+}
+function capClosed(T,x,y){return `<g transform="translate(${x},${y})"><path d="M-14 0A14 14 0 0 0 14 0Z" fill="${T.shell}"/><path d="M-14 0A14 14 0 0 1 14 0Z" fill="${mix(T.shell,'#BEC4DE',.45)}"/><circle r="14" fill="none" stroke="#0B0914" stroke-width="1.6"/><rect x="-14" y="-1.2" width="28" height="2.4" fill="${T.seam}"/></g>`;}
+function sparksSVG(st,r,rc){
+  const P=st.P,N=st.N,age=st.age;if(age<0||age>=P.popLen)return '';
+  const cnt=N?CFG.sparks[r]:CFG.burstOld[r],reach=N?CFG.sreach[r]:1,tints=[rc,'#F4F0FA',mix(rc,'#ffffff',.5),mix(rc,'#0B0914',.4)];let s='';
+  for(let i=1;i<=cnt;i++){
+    const a=(i/cnt)*Math.PI*2+((i*37)%11)/11*.4;
+    const dd=(38+((i*53)%17)/17*40)*reach*E.qOut(Math.min(1,age/(N?.667*P.popLen:.7)));
+    const x=100+Math.sin(a)*dd,y=96-Math.cos(a)*dd+14*age*age,rot=((i*29)%90)+120*age;
+    const al=N?Math.max(0,1-Math.pow(age/P.popLen,2)):Math.max(0,1-age/1.3);   /* NEW: fades to 0 exactly at the card; base is cut at the card */
+    const w=(i%2===0?10:7),hh=8,col=tints[(i-1)%4];
+    s+=(i%3===0)?`<ellipse cx="0" cy="0" rx="${w/2}" ry="${hh/2}" transform="translate(${x},${y}) rotate(${rot})" fill="${col}" opacity="${al}"/>`
+      :`<rect x="${-w/2}" y="${-hh/2}" width="${w}" height="${hh}" transform="translate(${x},${y}) rotate(${rot})" fill="${col}" opacity="${al}"/>`;
+  }
+  return s;
+}
+function boxSVG(st,o){
+  const T=TIERS[o.tier],r=o.r,rc=RC[r],u=o.uid,ink='#0B0914',N=st.N;
+  let s=`<defs><clipPath id="bx${u}"><rect width="200" height="200" rx="14"/></clipPath>
+   <radialGradient id="hz${u}"><stop offset="0" stop-color="${rc}" stop-opacity=".85"/><stop offset=".55" stop-color="${rc}" stop-opacity=".3"/><stop offset="1" stop-color="${rc}" stop-opacity="0"/></radialGradient>
+   <linearGradient id="steel${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF0FF"/><stop offset="1" stop-color="#8E94B8"/></linearGradient></defs>`;
+  s+=`<g clip-path="url(#bx${u})"><rect width="200" height="200" fill="#1A1430"/><rect y="176" width="200" height="24" fill="#120E22"/><rect y="27" width="200" height="6" fill="#504A68"/>`;
+  /* bulbs: NEW rests dim; fills left to right in the rarity colour. BASE rests lit in the tier colour and turns at the pop */
+  for(let i=0;i<9;i++){const lit=i<st.bulbN;const col=lit?rc:(N?mix(T.bulb,ink,.6):T.bulb);
+    s+=`<circle cx="${(i+.5)*200/9}" cy="10" r="4" fill="${col}" stroke="${ink}" stroke-width="1"/><circle cx="${(i+.5)*200/9-1}" cy="9" r="1.1" fill="#fff" opacity="${lit||!N?.7:.25}"/>`;}
+  PILE.forEach((p,i)=>{if(i===o.pickIdx)return;s+=capClosed(T,p.x,p.y);});
+  s+=`<rect y="36" width="200" height="140" fill="${ink}" opacity="${st.veil}"/>`;
+  const c=st.cap,sc=c.scale,cx=c.x+st.shake,cy=c.y;
+  /* glow: three stacked discs (the build) or one smooth gradient (switch) */
+  if(st.capShown&&!st.pet&&c.lit>0){
+    if(o.smooth)s+=`<circle cx="${cx}" cy="${cy}" r="${28*HS[0]*sc*(.6+.4*c.lit)*st.gm/2*1.1}" fill="url(#hz${u})" opacity="${Math.min(1,.9*c.lit)}"/>`;
+    else for(let i=0;i<3;i++)s+=`<circle cx="${cx}" cy="${cy}" r="${28*HS[i]*sc*(.6+.4*c.lit)*st.gm/2}" fill="${rc}" opacity="${Math.min(1,HA[i]*c.lit*st.gm)}"/>`;
+  }
+  /* rings (NEW): at the pop, from the capsule's edge out to the reach, outline only, alpha at most 0.6 */
+  if(N&&st.age>=0&&st.age<st.P.popLen){const uu=st.age/st.P.popLen,n=CFG.rings[r];
+    for(let k=0;k<n;k++)s+=`<circle cx="100" cy="96" r="${lerp(27,CFG.reach[r]*(1-.2*k),E.qOut(uu))}" fill="none" stroke="${rc}" stroke-width="${lerp(CFG.ringW,1,uu)}" opacity="${CFG.ringA*(1-uu)}"/>`;}
+  /* claw back */
+  const x=st.cx,y=st.hy;
+  s+=`<g opacity="${st.clawA}"><line x1="${x}" y1="33" x2="${x}" y2="${y-8}" stroke="${ink}" stroke-width="4.8" stroke-linecap="round"/><line x1="${x}" y1="33" x2="${x}" y2="${y-8}" stroke="#C8CDE8" stroke-width="2.2" stroke-linecap="round"/><rect x="${x-9}" y="27" width="18" height="10" rx="3" fill="url(#steel${u})" stroke="${ink}" stroke-width="2"/></g>`;
+  /* capsule: two halves, never rotated. the top half carries the light; the halves fly apart sideways in the new crack */
+  if(st.capShown){
+    const sx=c.sx*sc,sy=c.sy*sc,dl=ink;
+    s+=`<g opacity="${st.shellA}"><g transform="translate(${cx+st.fly},${cy+CFG.partSink*st.split}) scale(${sx},${sy})"><path d="M-14 0A14 14 0 0 0 14 0Z" fill="${T.shell}"/><path d="M-11.5 4A12.5 12.5 0 0 0 -4 11.2" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.6" stroke-linecap="round"/><path d="M-14 0A14 14 0 0 0 14 0" fill="none" stroke="${dl}" stroke-width="1.6"/></g>
+      <g transform="translate(${cx-st.fly},${cy-CFG.partLift*st.split}) scale(${sx},${sy})"><path d="M-14 0A14 14 0 0 1 14 0Z" fill="${mix(T.shell,'#BEC4DE',.45)}"/><path d="M-14 0A14 14 0 0 1 14 0Z" fill="${rc}" opacity="${.9*c.lit*st.partA}"/><ellipse cx="-5.5" cy="-7.5" rx="4" ry="2" transform="rotate(-30 -5.5 -7.5)" fill="#fff" fill-opacity=".6"/><path d="M-14 0A14 14 0 0 1 14 0" fill="none" stroke="${dl}" stroke-width="1.6"/></g>`;
+    if(st.split===0)s+=`<g transform="translate(${cx},${cy}) scale(${sx},${sy})"><rect x="-14.6" y="-1.5" width="29.2" height="3" rx="1.2" fill="${T.seam}" stroke="${dl}" stroke-width="1.1"/></g>`;
+    s+='</g>';
+    const cr=4.2*Math.max(st.core,.01)*sc;
+    if(st.core>0.02)s+=`<circle cx="${cx}" cy="${cy}" r="${cr}" fill="#fff" opacity="${Math.min(1,st.core)*.9*st.coreA}"/>`;
+    if(st.pips){const n=PIPS[r];for(let i=0;i<n;i++)s+=`<circle cx="${cx+(i-(n-1)/2)*7}" cy="${cy-.34*28*sc*c.sy}" r="2.5" fill="${rc}" stroke="${ink}" stroke-width="1.1"/>`;}
+  }
+  /* rays: Legendary beams (5 wide, 70 long, as built) and the NEW Epic short rays at the pop */
+  if(st.rays>0)for(let i=0;i<CFG.rays.Legendary;i++)s+=`<rect x="-2.5" y="-70" width="5" height="70" transform="translate(100,92) rotate(${i*36+st.raysTurn})" fill="#FFC440" opacity="${.6*st.rays}"/>`;
+  if(N&&r==='Epic'&&st.age>=0&&st.age<st.P.popLen){const uu=st.age/st.P.popLen,out=26+CFG.epicRayLen*E.qOut(Math.min(1,st.age/(.45*st.P.popLen)));
+    for(let i=0;i<CFG.rays.Epic;i++)s+=`<rect x="-2.5" y="${-out}" width="5" height="${out-26}" transform="translate(100,92) rotate(${30+i*60})" fill="${rc}" opacity="${.6*(1-E.qIn(uu))}"/>`;}
+  /* claw front */
+  s+=`<g opacity="${st.clawA}">${prongMarkup(x,y,-1,st.ang)}${prongMarkup(x,y,1,st.ang)}<g transform="translate(${x},${y}) scale(${st.hsx},${st.hsy})"><rect x="-10.5" y="-8" width="21" height="16" rx="5" fill="url(#steel${u})" stroke="${ink}" stroke-width="2"/><rect x="-10.5" y="-1.5" width="21" height="3" fill="${T.trim}"/></g></g>`;
+  if(st.pet){const p=st.pet;s+=`<g transform="translate(100,${p.y}) scale(${p.sc})"><circle r="35" fill="#231a40" stroke="${rc}" stroke-width="3"/><use href="#pet" x="-28.7" y="-28.7" width="57.4" height="57.4"/></g>`;}
+  s+=sparksSVG(st,r,rc);
+  if(st.flash>0)s+=`<rect width="200" height="200" rx="8" fill="${rc}" opacity="${st.flash}"/>`;
+  s+=`</g><rect x="2" y="2" width="196" height="196" rx="13" fill="none" stroke="${T.trim}" stroke-width="4"/>`;
+  if(T.trim2)s+=`<rect x="6.5" y="6.5" width="187" height="187" rx="10" fill="none" stroke="${T.trim2}" stroke-width="2"/>`;
+  return s;
+}
+let UID=0;
+function boxHTML(size,tier,r,t,pick,f,ver,smooth){const st=stateOf(t,r,f,ver,pick);
+  return `<svg viewBox="0 0 200 200" width="${size}" height="${size}">${boxSVG(st,{tier:tier,r:r,uid:'u'+(UID++),smooth:smooth,pickIdx:pick})}</svg>`;}
+
+/* ============ small icon art (drawn shapes, not emoji) ============ */
+const ico={
+  cross:s=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20"><path d="M5 5L15 15M15 5L5 15" stroke="#0B0914" stroke-width="6.2" stroke-linecap="round"/><path d="M5 5L15 15M15 5L5 15" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>`,
+  skip:s=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4L10 10L4 16M10 4L16 10L10 16" stroke="#0B0914" stroke-width="5.6"/><path d="M4 4L10 10L4 16M10 4L16 10L10 16" stroke="#fff" stroke-width="3"/></g></svg>`,
+  back:s=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20"><path d="M12.5 4L6 10L12.5 16" fill="none" stroke="#0B0914" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 4L6 10L12.5 16" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  claw:(s,c)=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 0.8V3.4"/><rect x="6.2" y="3.4" width="7.6" height="4" rx="1.6" fill="${c}"/><path d="M7.2 7.2C3.6 8.6 2.8 12 4.4 14.6Q5.6 16.6 8.2 16.8"/><path d="M12.8 7.2C16.4 8.6 17.2 12 15.6 14.6Q14.4 16.6 11.8 16.8"/><path d="M10 7.6V13"/></svg>`,
+  coin:s=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20"><rect x="3" y="5.5" width="14" height="9" rx="2" fill="#FFC440" stroke="#0B0914" stroke-width="1.6"/><circle cx="3" cy="10" r="1.8" fill="#D99A1E"/><circle cx="17" cy="10" r="1.8" fill="#D99A1E"/><path d="M8 8.5H12M8 11.5H12" stroke="#0B0914" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+  paw:(s,c)=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20" fill="${c}" stroke="#0B0914" stroke-width="1.2"><ellipse cx="10" cy="13.4" rx="4.6" ry="3.8"/><circle cx="4.2" cy="9" r="2"/><circle cx="8" cy="5.2" r="2"/><circle cx="12" cy="5.2" r="2"/><circle cx="15.8" cy="9" r="2"/></svg>`
+};
+function pipsHTML(r,x,y){const n=PIPS[r];return `<div class="pips" style="left:${px(x)};top:${px(y)};width:${n*5+(n-1)}px;height:6px">${Array.from({length:n},()=>`<b style="background:${RC[r]}"></b>`).join('')}</div>`;}
+function petDisc(r,d,ring,i,x,y){return `<div class="disc" style="left:${px(x)};top:${px(y)};width:${d}px;height:${d}px;box-shadow:0 0 0 ${ring}px ${RC[r]},0 0 0 ${ring+2}px #0B0914;overflow:hidden"><svg viewBox="0 0 64 64" width="${d*.82}" height="${d*.82}" style="position:absolute;left:${d*.09}px;top:${d*.1}px;filter:hue-rotate(${i*70}deg)"><use href="#pet"/></svg></div>`;}
+function stubHTML(w,hh,fs,val,x,y){const cs=hh-6;return `<div class="stub" style="left:${px(x)};top:${px(y)};width:${w}px;height:${hh}px;font-size:${fs}px"><span class="coin" style="width:${cs}px;height:${cs}px">${ico.coin(cs*.8)}</span><span style="margin:0 auto">${val}</span></div>`;}
+
+/* ============ devices and layout (hand-computed from WheelLayout.luau; verify with measure-ui) ============ */
+const DEV={short:{w:750,h:381,mode:'short',label:'Phone landscape 750x381'},narrow:{w:401,h:778,mode:'narrow',label:'Phone portrait 401x778'},tablet:{w:1375,h:1032,mode:'wide',label:'Tablet 1375x1032'}};
+const SZ={short:{box:200,side:330,sDisc:48,sW:56,pct:16,tap:44,nameSz:26,nameH:32,lineH:24,rarH:22,pad:12,card:116},
+  narrow:{box:280,side:361,sDisc:52,sW:60,pct:16,tap:44,nameSz:26,nameH:32,lineH:24,rarH:22,pad:12,card:120},
+  wide:{box:440,side:360,sDisc:72,sW:80,pct:20,tap:52,nameSz:34,nameH:40,lineH:34,rarH:22,pad:12,card:340}};
+function frameShell(D){return `<div class="frame" style="width:${D.w}px;height:${D.h}px"><div class="topbar"><i style="left:14px"></i><i style="left:54px"></i></div><div class="scrim"></div><div class="safe"></div></div>`;}
+function mount(el,D,zoom,caption){const wrap=document.createElement('div');wrap.className='zw';wrap.innerHTML=`<div style="zoom:${zoom}">${frameShell(D)}</div><div class="cap">${caption||''}</div>`;el.appendChild(wrap);return wrap.querySelector('.safe');}
+function panelAt(safe,D,pw,ph){const sh=D.h-58;const p=document.createElement('div');p.className='panel';p.style.cssText=`width:${pw}px;height:${ph}px;left:${Math.floor((D.w-pw)/2)}px;top:${Math.floor((sh-ph)/2)}px`;safe.appendChild(p);return p;}
+function header(p,D,pw,title,stub){const S=SZ[D.mode];let right=pw-12,html=`<div class="xbtn off" data-x style="left:${px(right-44)};top:12px">${ico.cross(24)}</div>`;right-=52;
+  if(stub){html+=stubHTML(112,36,22,stub,right-112,16);right-=120;}
+  html+=`<div class="tab" style="left:14px;top:16px;max-width:${right-22}px;font-size:26px">${ico.claw(26,'#fff')}<span>${title}</span></div>`;p.insertAdjacentHTML('beforeend',html);}
+
+/* the reveal screen: claw box, prize strip, Skip, card, buttons. o = {ver, f, smooth, t, rm, pick} */
+function buildPlay(safe,D,tier,r,o){
+  const m=D.mode,S=SZ[m],T=TIERS[tier],stacked=m==='narrow',wide=m==='wide',rc=RC[r];
+  const cardH=S.card,btnH=stacked?2*S.tap+8:S.tap;
+  const pw=wide?864:(stacked?385:594),ph=wide?528:(stacked?600:288);
+  const p=panelAt(safe,D,pw,ph);header(p,D,pw,T.name,stacked?null:'1,250');
+  const bx=wide?24:(stacked?52:24),by=64,sx=wide?480:(stacked?12:240),sw=S.side,sy=stacked?360:64,sh=stacked?228:(wide?440:200);
+  const box=document.createElement('div');box.className='clawbox';box.style.cssText=`left:${bx}px;top:${by}px;width:${S.box}px;height:${S.box}px`;p.appendChild(box);
+  /* strip + Skip: one block centred in the column */
+  const chipH=S.sDisc+4+S.pct,gw=4*S.sW+3*8,blockS=chipH+12+S.tap,gy=sy+Math.floor((sh-blockS)/2);
+  let strip='';RARS.forEach((q,i)=>{const cx=sx+Math.floor((sw-gw)/2)+i*(S.sW+8);const pc={Common:40,Rare:40,Epic:17,Legendary:3}[q];
+    strip+=petDisc(q,S.sDisc,3,i,cx+(S.sW-S.sDisc)/2,gy)+pipsHTML(q,cx+(S.sW-23)/2,gy+S.sDisc-3)+`<div class="lbl" style="position:absolute;left:${px(cx)};top:${px(gy+S.sDisc+4)};width:${S.sW}px;text-align:center;font-size:${S.pct}px;-webkit-text-stroke:2px #0B0914">${pc}%</div>`;});
+  const stripEl=document.createElement('div');stripEl.innerHTML=strip;p.appendChild(stripEl);
+  const half=Math.floor((sw-8)/2),skip=document.createElement('div');skip.className='btn sec skipbtn';
+  skip.style.cssText=`left:${sx+sw-half}px;top:${gy+chipH+12}px;width:${half}px;height:${S.tap}px;font-size:24px`;skip.innerHTML=`${ico.skip(22)}<span>Skip</span>`;p.appendChild(skip);
+  /* card block: card, 12, buttons, centred in the column */
+  const blockH=cardH+12+btnH,top=Math.floor((sh-blockH)/2);
+  const card=document.createElement('div');card.style.cssText=`position:absolute;left:${sx}px;top:${sy+top}px;width:${sw}px;height:${blockH}px;opacity:0`;
+  const wordc=mix(rc,'#ffffff',.25),textH=22+4+S.nameH+4+S.lineH,t0=Math.floor((cardH-textH)/2),just=wide?'center':'flex-start';
+  const row=(y,h,inner)=>`<div style="position:absolute;left:${S.pad}px;top:${y}px;width:${sw-2*S.pad}px;height:${h}px;display:flex;align-items:center;justify-content:${just};gap:6px">${inner}</div>`;
+  let inner=`<div class="cardbox" style="left:0;top:0;width:${sw}px;height:${cardH}px;box-shadow:0 0 0 3px ${rc},0 0 0 6px #0B0914"></div>`;
+  inner+=row(t0,22,`<span style="display:flex;gap:2px">${Array.from({length:PIPS[r]},()=>`<b style="display:block;width:6px;height:6px;border-radius:50%;background:${rc}"></b>`).join('')}</span><span class="lbl" style="font-size:20px;color:${wordc};-webkit-text-stroke:0">${r.toUpperCase()}</span>`);
+  inner+=row(t0+26,S.nameH,`<span class="lbl" style="font-size:${S.nameSz}px;-webkit-text-stroke:3px #0B0914">Mochi Fox</span>`);
+  inner+=row(t0+26+S.nameH+4,S.lineH,`${ico.paw(20,'#AAA4C8')}<span class="bodyt" style="font-size:20px">Pets 14/58</span>`);
+  const by2=cardH+12,fs=wide?28:24,btn=(cls,x,y,w,lab,ic)=>`<div class="btn ${cls}" data-b style="left:${x}px;top:${y}px;width:${w}px;height:${S.tap}px;font-size:${fs}px">${ic||''}<span>${lab}</span></div>`;
+  if(stacked)inner+=btn('sec',0,by2,sw,'Claws',ico.back(22))+btn('pri',0,by2+S.tap+8,sw,'Done','');
+  else{const hw=Math.floor((sw-8)/2);inner+=btn('pri',0,by2,hw,'Done','')+btn('sec',sw-hw,by2,hw,'Claws',ico.back(22));}
+  card.innerHTML=inner;p.appendChild(card);
+  const wc=document.createElement('div');wc.className='wc';p.appendChild(wc);
+  const uid='L'+(UID++),pick=o.pick===undefined?1:o.pick,xb=p.querySelector('[data-x]');
+  const api={update(t,rm){
+    const f=o.f||1,P=plan(r,f,o.ver);let st;
+    if(rm)st=t<CFG.hold?stateOf(2.10,r,1,o.ver,pick):stateOf(99,r,1,o.ver,pick);else st=stateOf(t,r,f,o.ver,pick);
+    box.innerHTML=`<svg viewBox="0 0 200 200" width="${S.box}" height="${S.box}">${boxSVG(st,{tier:tier,r:r,uid:uid,smooth:o.smooth,pickIdx:pick})}</svg>`;
+    const cardAt=rm?CFG.hold:P.cardAt,armAt=rm?CFG.hold+CFG.guard:P.armed,show=t>=cardAt;
+    stripEl.style.display=show?'none':'';skip.classList.toggle('show',!rm&&t>=CFG.skipAt&&t<P.cardAt);
+    card.style.opacity=show?1:0;const uu=rm?1:seg(t,cardAt,cardAt+.25,E.bOut);card.style.transform=`scale(${show?(.85+.15*uu):.85})`;card.style.transformOrigin='50% 40%';
+    xb.classList.toggle('off',!show);card.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('dis',t<armAt));
+    wc.textContent=show?'words 4 (rarity, Pets, Done, Claws)':(t>=CFG.skipAt&&!rm?'words 1 (Skip)':'words 0');
+  }};
+  api.update(o.t===undefined?99:o.t,o.rm);return api;
+}
+
+/* ============ timeline per rarity (SVG) ============ */
+function tlSVG(r,f){
+  const P=plan(r,f,'new'),B=plan(r,f,'base'),W=1060,X0=96,MAX=6.7,sx=t=>X0+t/MAX*(W-X0-8),rc=RC[r],H=262;
+  const rows=['claw steps','phases','bulbs (9)','shake + glow','rings','shell fly','sparks','rays','flash peaks','sound cues'];
+  const ry=i=>16+i*20+(i>9?0:0);let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="tl" data-r="${r}">`;
+  for(let t=0;t<=MAX;t+=.5)s+=`<line x1="${sx(t)}" x2="${sx(t)}" y1="12" y2="${H-14}" stroke="#2C2446"/><text x="${sx(t)}" y="9" class="tx" text-anchor="middle">${t.toFixed(1)}</text>`;
+  rows.forEach((n,i)=>{s+=`<text x="4" y="${ry(i)+11}" class="tx">${n}</text>`;});
+  const bar=(row,a,b,col,lab)=>`<rect x="${sx(a)}" y="${ry(row)}" width="${Math.max(2,sx(b)-sx(a))}" height="14" rx="3" fill="${col}" stroke="#0B0914"/>`+(lab?`<text x="${sx(a)+3}" y="${ry(row)+11}" class="s">${lab}</text>`:'');
+  const S=CFG.step,names=['move','drop','grab','lift','carry'],cols=['#503E82','#6a54a6'];let a=0;
+  names.forEach((n,i)=>{const b=a+S[n]*f;s+=bar(0,a,b,cols[i%2],n);a=b;});
+  s+=bar(1,P.carryEnd,P.crackFrom,rc,'charge '+f2(P.C))+bar(1,P.crackFrom,P.crackEnd,'#FF3CC8','crack');
+  if(P.extraFrom!==null)s+=bar(1,P.extraFrom,P.popFrom,'#FFC440','extra 1.6');
+  s+=bar(1,P.popFrom,P.cardAt,'#5AC878','pop')+bar(1,P.cardAt,P.armed,'#2C2446','guard');
+  for(let i=0;i<9;i++){const t=P.carryEnd+(i+1)/9*P.C;s+=`<circle cx="${sx(t)}" cy="${ry(2)+7}" r="4" fill="${rc}" stroke="#0B0914"/>`;}
+  s+=`<polygon points="${sx(P.carryEnd)},${ry(3)+14} ${sx(P.crackFrom)},${ry(3)} ${sx(P.crackFrom)},${ry(3)+14}" fill="${rc}" opacity=".85" stroke="#0B0914"/><text x="${sx(P.carryEnd)+3}" y="${ry(3)+11}" class="s">shake ${CFG.shake[r]} grid, glow x${CFG.glow[r]}</text>`;
+  s+=bar(3,P.crackFrom,P.popFrom,rc+'55','').replace('rx="3"','rx="3" stroke-dasharray="3 2"');
+  s+=bar(4,P.popFrom,P.cardAt,rc,CFG.rings[r]+' ring'+(CFG.rings[r]>1?'s':'')+' to '+CFG.reach[r]);
+  s+=bar(5,P.crackFrom+CFG.ant*f,P.crackEnd,rc,'fly '+CFG.fly[r]);
+  s+=bar(6,P.popFrom,P.cardAt,rc,CFG.sparks[r]+' sparks x'+CFG.sreach[r]);
+  if(r==='Epic')s+=bar(7,P.popFrom,P.cardAt,rc,'6 short rays');
+  if(r==='Legendary')s+=bar(7,P.extraFrom,P.cardAt,'#FFC440','10 rays (unchanged)');
+  flashTimes(P).forEach(t=>{const h=CFG.peak[r]/.5*14;s+=`<polygon points="${sx(t-.15)},${ry(8)+14} ${sx(t)},${ry(8)+14-h} ${sx(t+.15)},${ry(8)+14}" fill="${rc}" stroke="#0B0914"/><text x="${sx(t)}" y="${ry(8)+11}" class="s" text-anchor="middle">${f2(CFG.peak[r])}</text>`;});
+  let k=0;cuesOf(P,'new').forEach(c=>{const y=ry(9)+(k%3)*12;k++;
+    if(c.e!==undefined)s+=`<rect x="${sx(c.t)}" y="${y}" width="${sx(c.e)-sx(c.t)}" height="8" rx="2" fill="${c.k==='new'?'#FF705C':'#6a54a6'}" stroke="#0B0914"/><text x="${sx(c.t)+2}" y="${y+7}" class="s">${c.n}</text>`;
+    else s+=`<polygon points="${sx(c.t)-4},${y+8} ${sx(c.t)+4},${y+8} ${sx(c.t)},${y}" fill="${c.k==='new'?'#FF705C':'#FFC440'}" stroke="#0B0914"/><text x="${sx(c.t)+6}" y="${y+8}" class="s">${c.n}</text>`;});
+  s+=`<line x1="${sx(B.cardAt)}" x2="${sx(B.cardAt)}" y1="12" y2="${H-14}" stroke="#AAA4C8" stroke-dasharray="4 3"/><text x="${sx(B.cardAt)-3}" y="${H-3}" class="tx" text-anchor="end">baseline card ${f2(B.cardAt)}</text>`;
+  s+=`<text x="${sx(P.cardAt)+3}" y="${H-3}" class="tx">new card ${f2(P.cardAt)}, done armed ${f2(P.armed)} (limit ${CFG.max[r]})</text>`;
+  s+=`<line class="cur" x1="${X0}" x2="${X0}" y1="12" y2="${H-14}" stroke="#FFC440" stroke-width="2"/></svg>`;
+  s+='';return s+'';
+}
+function sheetFrames(r,f){const P=plan(r,f,'new'),B=plan(r,f,'base'),L=r==='Legendary',o=[],add=(lab,a,b)=>o.push({lab:lab,tn:a,tb:b});
+  add('lit',1.95*f,1.95*f);add('carry end',P.carryEnd,B.carryEnd);add('charge 50%',P.carryEnd+P.C*.5,B.carryEnd);add('charge peak',P.crackFrom-.04,B.carryEnd);
+  add('crack squash',P.crackFrom+.12*f,B.crackFrom+.12*f);add('crack open',P.crackFrom+.24*f,B.crackFrom+.24*f);
+  if(L){add('extra +0.4',P.extraFrom+.4,B.extraFrom+.4);add('extra +1.0',P.extraFrom+1,B.extraFrom+1);add('extra end',P.popFrom-.05,B.popFrom-.05);}
+  add('pop +0.00',P.popFrom,B.popFrom);add('pop +0.08',P.popFrom+.08*f,B.popFrom+.08*f);add('pop +0.18',P.popFrom+.18*f,B.popFrom+.18*f);add('pop +0.30',P.popFrom+.30*f,B.popFrom+.30*f);add('card',P.cardAt,B.cardAt);return o;}
+
+/* ============ page ============ */
+const app=document.getElementById('app');
+const Q=Object.fromEntries(location.hash.replace('#','').split('&').filter(Boolean).map(s=>{const a=s.split('=');return [a[0],a[1]===undefined?'1':decodeURIComponent(a[1])];}));
+const reduceOS=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function sect(title,note){const d=document.createElement('div');d.innerHTML=`<h2>${title}</h2>${note?`<p class="note">${note}</p>`:''}<div class="row"></div>`;app.appendChild(d);return d.querySelector('.row');}
+
+if(Q.solo){
+  document.getElementById('head').style.display='none';document.body.style.padding='0';
+  const D=DEV[Q.dev||'short'],tier=Q.tier||'epic',r=Q.r||'Epic',t=Q.t===undefined?99:parseFloat(Q.t);
+  const safe=mount(app,D,1,'');document.querySelectorAll('.cap').forEach(c=>c.remove());
+  buildPlay(safe,D,tier,r,{t:t,ver:Q.v==='base'?'base':'new',f:Q.f?parseFloat(Q.f):1,rm:Q.rm==='1',smooth:Q.smooth==='1'});
+}else{
+  const st={tier:'epic',r:'Epic',dev:'short',ver:'new',f:1,rm:reduceOS,smooth:false,playing:true,slow:false,t:0,last:0,apis:[]};
+  const live=document.createElement('div');
+  live.innerHTML=`<div class="bar" id="ctl"><span>Prize</span><span id="rarB"></span><span>Show</span><span id="verB"></span><span>Device</span><span id="devB"></span><span>Claw</span><span id="tierB"></span>
+   <span>Perk</span><span id="fB"></span><label><input type="checkbox" id="rmC"> reduced motion</label><label><input type="checkbox" id="smC"> smooth glow (mockup only)</label>
+   <button id="playB" class="on">Pause</button><button id="rewB">Replay</button><button id="slowB">0.25x</button><input type="range" id="scrub" min="0" max="1000" step="1" value="0"><span id="tl"></span></div>
+   <div class="row" id="liveRow"></div><div class="ro" id="ro"></div>`;
+  app.appendChild(live);
+  document.getElementById('rmC').checked=st.rm;
+  function mk(id,items,key,fmt){const el=document.getElementById(id);el.innerHTML='';items.forEach(v=>{const b=document.createElement('button');b.textContent=fmt?fmt(v):v;b.className=st[key]===v?'on':'';b.onclick=()=>{st[key]=v;[...el.children].forEach(c=>c.className='');b.className='on';rebuild();renderSheets();};el.appendChild(b);});}
+  mk('rarB',RARS,'r');mk('verB',['new','base','both'],'ver',v=>v==='new'?'New':(v==='base'?'Baseline (R-0074 build)':'Side by side'));
+  mk('devB',['short','narrow','tablet'],'dev',v=>DEV[v].label);mk('tierB',['basic','epic','super'],'tier',v=>TIERS[v].name);mk('fB',[1,.6],'f',v=>v===1?'normal':'quick x0.6');
+  document.getElementById('rmC').onchange=e=>{st.rm=e.target.checked;rebuild();};
+  document.getElementById('smC').onchange=e=>{st.smooth=e.target.checked;rebuild();renderSheets();};
+  const pb=document.getElementById('playB');
+  pb.onclick=()=>{st.playing=!st.playing;pb.classList.toggle('on',st.playing);pb.textContent=st.playing?'Pause':'Play';};
+  document.getElementById('rewB').onclick=()=>{st.t=0;st.playing=true;pb.classList.add('on');pb.textContent='Pause';};
+  document.getElementById('slowB').onclick=e=>{st.slow=!st.slow;e.target.classList.toggle('on',st.slow);};
+  document.getElementById('scrub').oninput=e=>{st.playing=false;pb.textContent='Play';pb.classList.remove('on');st.t=e.target.value/1000*total();};
+  const vers=()=>st.ver==='both'?['base','new']:[st.ver];
+  function total(){if(st.rm)return CFG.hold+CFG.guard+.6;return Math.max(...vers().map(v=>plan(st.r,st.f,v).total))+.8;}
+  function stepName(t){if(st.rm)return t<CFG.hold?'still frame: claw holds the lit capsule':'card';const P=plan(st.r,st.f,vers()[vers().length-1]);
+    if(t<P.carryEnd)return t<P.liftFrom?'claw':(t<P.carryFrom?'lift (capsule lights)':'carry to the front');
+    if(t<P.crackFrom)return 'CHARGE (shake, glow, bulbs)';if(t<P.crackEnd)return 'crack';if(P.extraFrom!==null&&t<P.popFrom)return 'Legendary extra (rays)';if(t<P.cardAt)return 'pop (burst)';if(t<P.armed)return 'card (buttons arming)';return 'done';}
+  function rebuild(){const row=document.getElementById('liveRow');row.innerHTML='';const D=DEV[st.dev],both=st.ver==='both',z=Math.min(1,(both?500:1040)/D.w);st.apis=[];
+    vers().forEach(v=>{const safe=mount(row,D,z,`<b>${v==='new'?'New':'Baseline (R-0074 as built)'}</b> - ${D.label}, frame scale ${z.toFixed(2)} (open <code>#solo=reveal&amp;dev=${st.dev}&amp;v=${v}</code> for native pixels)`);
+      st.apis.push(buildPlay(safe,D,st.tier,st.r,{t:0,ver:v,f:st.f,smooth:st.smooth,rm:st.rm}));});st.t=Math.min(st.t,total());}
+  function readout(t){
+    const L=[];vers().forEach(v=>{const P=plan(st.r,st.f,v),s=stateOf(t,st.r,st.f,v,1);
+      const rings=(v==='new'&&s.age>=0&&s.age<P.popLen)?CFG.rings[st.r]:0,sp=(s.age>=0&&s.age<P.popLen)?(v==='new'?CFG.sparks[st.r]:CFG.burstOld[st.r]):0;
+      const rays=(s.rays>0?CFG.rays.Legendary:0)+((v==='new'&&st.r==='Epic'&&s.age>=0&&s.age<P.popLen)?6:0);
+      const pk=peaksIn(P,t),bad=pk>3||s.flash>.5;
+      L.push(`<b>${v==='new'?'NEW':'BASE'}</b> t ${f2(t)} s  total ${f2(P.total)} s (limit ${CFG.max[st.r]})  card ${f2(P.cardAt)} s  charge ${f2(P.C)} s`);
+      L.push(`   flash: peaks in the last 1 s = ${bad?'<i>':''}${pk}${bad?'</i>':''} (limit 3), peak alpha now ${f2(s.flash)} (limit 0.5), most in any 1 s = ${maxPeaks(P)}   | colour: rarity only, never white`);
+      L.push(`   instances built (busiest, hand count) = ${inst(st.r,v)} of ${CFG.maxInst}   | active now: bulbs ${s.bulbN}/9, rings ${rings}, sparks ${sp}, rays ${rays}, shake ${f2(s.shake)} grid, glow x${f2(s.gm)}`);});
+    document.getElementById('ro').innerHTML=L.join('\n');}
+  function loop(ts){const dt=Math.min(.05,(ts-st.last)/1000||0);st.last=ts;
+    if(st.playing){st.t+=dt*(st.slow?.25:1);if(st.t>=total()){st.t=total();st.playing=false;pb.textContent='Play';pb.classList.remove('on');}}
+    st.apis.forEach(a=>a.update(st.t,st.rm));
+    document.getElementById('scrub').value=Math.round(st.t/total()*1000);document.getElementById('tl').textContent=`t ${f2(st.t)} s - ${stepName(st.t)}`;
+    readout(st.t);document.querySelectorAll('svg.tl').forEach(sv=>{const c=sv.querySelector('.cur'),W=1060,X0=96,MAX=6.7;const x=X0+st.t/MAX*(W-X0-8);c.setAttribute('x1',x);c.setAttribute('x2',x);});
+    requestAnimationFrame(loop);}
+  rebuild();
+
+  /* ----- timeline per rarity ----- */
+  const tlh=document.createElement('div');tlh.innerHTML=`<h2>Storyboard timeline per rarity (new, perk normal)</h2><p class="note">Every row is read from the same plan the build uses. Tracks: claw steps (equal length for all four), phases, nine bulbs (each lights once, left to right), shake and glow ramp (one direction), rings, shell fly, sparks, rays, flash peaks (height = alpha, none above 0.5), and the sound cues (orange = new: the ClawCharge riser, the Common and Rare stings). The grey dashed line is where the baseline card appears. The gold line follows the scrubber.</p>`;app.appendChild(tlh);
+  RARS.forEach(r=>{const d=document.createElement('div');d.innerHTML=`<div class="rl">${r}</div>${tlSVG(r,1)}`;app.appendChild(d);});
+  const tbl=document.createElement('div');
+  let tr=`<h2>Numbers at a glance (perk normal, and at x0.6 in the last column)</h2><table class="t"><tr><th>Prize</th><th>Charge s</th><th>Done armed (limit)</th><th>Armed at x0.6</th><th>Flash peaks, most in 1 s</th><th>Instances base to new (limit 220)</th><th>Sting at the pop</th></tr>`;
+  RARS.forEach(r=>{const P=plan(r,1,'new'),Q6=plan(r,.6,'new');tr+=`<tr><td>${r}</td><td>${f2(P.C)}${r==='Legendary'?' + 1.6 extra':''}</td><td>${f2(P.armed)} (${CFG.max[r]})</td><td>${f2(Q6.armed)}</td><td>${maxPeaks(P)} (x0.6: ${maxPeaks(Q6)})</td><td>${inst(r,'base')} to ${inst(r,'new')}</td><td>${{Common:'RevealCommon',Rare:'RevealRare',Epic:'RewardBig',Legendary:'LegendaryStinger (at the extra)'}[r]}</td></tr>`;});
+  tbl.innerHTML=tr+'</table>';app.appendChild(tbl);
+
+  /* ----- motion sheets ----- */
+  const sheetHost=document.createElement('div');app.appendChild(sheetHost);
+  function renderSheets(){sheetHost.innerHTML=`<h2>Motion sheet: baseline row above, new row below, same phase (box at 150 px)</h2><p class="note">These are the frames the motion review captures per rarity (times in seconds are under each frame, for the selected perk). Tier ${TIERS[st.tier].name}. Common on a Basic claw is the weakest case for the bulbs and the glow, so check it first.</p>`;
+    RARS.forEach(r=>{const fr=sheetFrames(r,st.f);let a='',b='';
+      fr.forEach(x=>{a+=`<div class="zw"><div style="background:#120E22;border-radius:8px;padding:3px">${boxHTML(150,st.tier,r,x.tb,1,st.f,'base',st.smooth)}</div><div class="cap" style="max-width:156px"><b>${x.lab}</b> ${f2(x.tb)} s</div></div>`;
+        b+=`<div class="zw"><div style="background:#120E22;border-radius:8px;padding:3px">${boxHTML(150,st.tier,r,x.tn,1,st.f,'new',st.smooth)}</div><div class="cap" style="max-width:156px"><b>${x.lab}</b> ${f2(x.tn)} s</div></div>`;});
+      sheetHost.insertAdjacentHTML('beforeend',`<div class="rl">${r}: baseline</div><div class="sheet">${a}</div><div class="rl">${r}: new</div><div class="sheet">${b}</div>`);});}
+  renderSheets();
+
+  /* ----- card state, three devices ----- */
+  const cs=sect('Reveal in play and the card, on the three devices (Epic, new)','The card is unchanged from R-0074 (decision 6). The pop frame shows the burst inside the box; the column beside it keeps the Skip block until the card shows. Numbers for the card are in the brief (Criteria).');
+  [['short',1,.62],['narrow',1,.62],['tablet',1,.34]].forEach(d=>{const D=DEV[d[0]];
+    [['pop +0.12 s (3.72 s)',3.72],['card (4.05 s)',99]].forEach(c=>{const safe=mount(cs,D,d[2],`<b>${D.label}</b>, ${c[0]}`);buildPlay(safe,D,'epic','Epic',{t:c[1],ver:'new'});});});
+  const rm=sect('Reduced motion (phone landscape): one still frame for 0.8 s, then the card; the sounds still play','No shake, riser, rings, sparks, rays or bulb fill; the same stings play (R-0080). The still frame is the lit capsule in the claw (the R-0074 frame).');
+  [['still, 0.4 s',.4],['card, 1.2 s',1.2]].forEach(c=>{const safe=mount(rm,DEV.short,1,`<b>Reduced motion</b> ${c[0]}`);buildPlay(safe,DEV.short,'epic','Epic',{t:c[1],ver:'new',rm:true});});
+  const df=document.createElement('div');df.innerHTML=`<h2>Where this mockup differs from the Luau build</h2><p class="note">1. Glow: the build draws three flat discs (UICorner, alpha 0.25, 0.15, 0.08 times the glow factor); the smooth switch is a gradient the build cannot draw (UIGradient is linear only). 2. Rings are SVG strokes; the build uses a UIStroke on a transparent disc sized 2 x radius minus the stroke. 3. Rays are SVG rects; the build uses one plain frame per ray, placed by formula, never a CanvasGroup. 4. The shell fade and the sideways fly need new writes in <code>ClawArt.apply</code> (the build today fades only the light and the core). 5. Fonts are fallbacks for Fredoka. 6. Pips have an ink outline here; the build draws them without one (check contrast on the lit dome). 7. The R-0074 mockup drew a ring, a floor pad and 28 to 40 confetti pieces that the build never had; the baseline here is the build.</p>`;app.appendChild(df);
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
