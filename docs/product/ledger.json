@@ -2244,7 +2244,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "game-design",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Every non-pet Catalog item is retired: not in any wheel pool, not worn, ids kept",
@@ -2275,7 +2275,7 @@
         "docs/reviews/pets-only-economy.md"
       ],
       "evidence": [],
-      "notes": "Tickets T3 pets-only and T4 pet-book. Daniel answer 2026-11-30: the name is \"Pet Book\". Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d). T3 pets-only built 2026-11-30 in d6e27f7 (Opus review 0 Blocker 0 Major; economy pass). Pet Book (T4) still open."
+      "notes": "Tickets T3 pets-only and T4 pet-book. Daniel answer 2026-11-30: the name is \"Pet Book\". Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d). T3 pets-only built 2026-11-30 in d6e27f7 (Opus review 0 Blocker 0 Major; economy pass). Pet Book (T4) still open. Built 2026-12-01 (PO 9 close): pets-only d6e27f7, Pet Book 0d03070, two full Pet Book rows at 750x381 8fb6f6c. Not verified (launch mode: no verifier before launch)."
     },
     {
       "id": "R-0071",
@@ -2284,7 +2284,7 @@
       "verbatim": false,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "game-design",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "90 new original pets are in the Catalog (Common 30, Rare 27, Epic 21, Legendary 12), each with a model and a 512 px icon with rarity glow",
@@ -2306,7 +2306,7 @@
         "docs/cards/pets-90.md"
       ],
       "evidence": [],
-      "notes": "Ticket T5 pets-90. First sentence from point 3 of Daniel's message; the count is his answer to a PO question (AskUserQuestion), not his own words. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+      "notes": "Ticket T5 pets-90. First sentence from point 3 of Daniel's message; the count is his answer to a PO question (AskUserQuestion), not his own words. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d). Built 2026-12-01 (PO 9 close): 90 pets in 6 batches e172812, e7355a3, 5c00e2f, 4cc6b7f, 5f92523, 54724ef (place v768). Art polish items go to a Backlog card. Not verified."
     },
     {
       "id": "R-0072",
@@ -2315,7 +2315,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "venue",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "NPCs wear hair, faces, shirts and pants that Roblox itself made, free and on sale; each asset id checked",
@@ -2337,7 +2337,7 @@
         "docs/cards/npc-real-looks.md"
       ],
       "evidence": [],
-      "notes": "Ticket T6 npc-real-looks. Daniel answer 2026-11-30: use free items that Roblox itself made. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+      "notes": "Ticket T6 npc-real-looks. Daniel answer 2026-11-30: use free items that Roblox itself made. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d). Built 2026-12-01 (PO 9 close): 8721161, faces fix a45a674. Live face load not checked (needs publish). Not verified."
     },
     {
       "id": "R-0073",
@@ -2346,7 +2346,7 @@
       "verbatim": true,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "game-design",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "Claude designs 3 new co-op games and lists 2 backlog games; Daniel picks the build list",
@@ -2369,7 +2369,7 @@
         "docs/reviews/coop-games-economy.md"
       ],
       "evidence": [],
-      "notes": "Ticket T7 coop-games, then one build ticket per approved game. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d). Daniel's pick 2026-11-30 (AskUserQuestion): Snack Tray Tilt, Bottle Splash Team, Mole Mallet, Tower Stack Together. Ramp Roll not picked (Backlog)."
+      "notes": "Ticket T7 coop-games, then one build ticket per approved game. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d). Daniel's pick 2026-11-30 (AskUserQuestion): Snack Tray Tilt, Bottle Splash Team, Mole Mallet, Tower Stack Together. Ramp Roll not picked (Backlog). Built 2026-12-01 (PO 9 close): co-op rules 29d6785, Mole Mallet ac36070, Bottle Splash 2db3181, Snack Tray Tilt and Tower Stack a791e0a, review 980f7c8. Studio checks by PO 9 builder sc4. Not verified."
     },
     {
       "id": "R-0074",
@@ -2378,7 +2378,7 @@
       "verbatim": false,
       "source": "Daniel in chat, 2026-11-30 (PO 4 session local_4bbddc83), message 'we're on the right track, a couple of things.' and follow-ups; plan C:\\Users\\danie\\.claude\\plans\\we-re-on-the-right-goofy-pizza-of-e0af458f-3982-4a69-8bc7-b004b38ea331.md approved by Daniel",
       "lane": "ui",
-      "status": "ticketed",
+      "status": "built",
       "criteria": [
         {
           "text": "The prize wheels are claw machines in the Prize Hall; server rules, prices and odds do not change",
@@ -2401,7 +2401,7 @@
         "docs/ui/claw-machine.md"
       ],
       "evidence": [],
-      "notes": "Ticket T8 claw-machine. Daniel's point 7. The start of his sentence is cut off in the transcript search (snippets only), so verbatim is false. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d)."
+      "notes": "Ticket T8 claw-machine. Daniel's point 7. The start of his sentence is cut off in the transcript search (snippets only), so verbatim is false. Plan approved by Daniel 2026-11-30 (goal handed to PO 5, local_a5864a8d). Built 2026-12-01 (PO 9 close): slice A 6ca96bc, slice B 885cb97, slice C venue ebcd399 (place v774, backup venue-2026-12-01-020948.json). Not verified."
     },
     {
       "id": "R-0075",

@@ -1,6 +1,6 @@
 # PO progress note
 
-The hand-over between PO sessions. The PO updates it at every dispatch, close-out and rotation. Keep it under 60 lines. Last updated: 2026-11-30 by PO 5 (`local_a5864a8d-0259-4214-9224-59f37f39494b`). The long note before this date is in git history (`c7ccda7`).
+The hand-over between PO sessions. The PO updates it at every dispatch, close-out and rotation. Keep it under 60 lines. Last updated: 2026-12-01 by PO 9 (`local_77be546f-1286-4d68-8945-aac397b370a6`). The long note before this date is in git history (`c7ccda7`).
 
 ## State
 
@@ -19,14 +19,13 @@ Plan: `C:\Users\danie\.claude\plans\we-re-on-the-right-goofy-pizza-of-e0af458f-3
 | --- | --- | --- |
 | T1 `remove-stadium-and-ball-pit` | R-0068, R-0075 | `built` (f25c276) |
 | T2 `remove-aura-pill` | R-0069 | `built` (dea1357) |
-| T3 `pets-only` | R-0070 | built (d6e27f7), Opus review and economy pass |
-| T4 `pet-book` | R-0070 | built (0d03070); fix open: 2 full card rows at 750x381, rail buttons 56 |
-| T5 `pets-90` | R-0071 | batch 1 of 6 built (e172812, place v736); batch 2 stopped (Studio 3D view blank), 9 meshes made |
-| T6 `npc-real-looks` | R-0072 | built (8721161); fix open: drop 3 faces not right for kids; 9 pants accepted; live face load in Daniel's private test |
-| T7 `coop-games` | R-0073 | Daniel picked Snack Tray Tilt, Bottle Splash Team, Mole Mallet, Tower Stack Together |
-| T8 `claw-machine` | R-0074 | slices A and B built (6ca96bc, 885cb97); slice C (venue) open; Studio motion check open |
+| T3 `pets-only`, T4 `pet-book` | R-0070 | `built` (d6e27f7, 0d03070, 8fb6f6c) |
+| T5 `pets-90` | R-0071 | `built`, 6 batches (e172812 to 54724ef), place v768 |
+| T6 `npc-real-looks` | R-0072 | `built` (8721161, a45a674) |
+| T7 `coop-games` | R-0073 | `built`: Mole Mallet, Bottle Splash, Snack Tray Tilt, Tower Stack (29d6785, ac36070, 2db3181, a791e0a) |
+| T8 `claw-machine` | R-0074 | `built` (6ca96bc, 885cb97, ebcd399) |
 
-Next: Wave B after T3 (T4, T6, T5 art), then T8, then the games, then the close (rehearsal, backup, save, digest). No push, no publish.
+Closed by PO 9 on 2026-12-01: digest `docs/releases/2026-12-01-launch-plan-digest.md`. Studio checks of the 4 games pass solo at 750x381. Rehearsal 79 of 82 pass, 3 stale budget rows (card 479). Place saved as version 777, not published. Backlog cards 469 to 479. Next: Daniel pushes, publishes version 777 as private (card 452), runs the two-player test (card 453).
 
 ## Launch mode (Daniel, 2026-11-30: live within 48 hours)
 
