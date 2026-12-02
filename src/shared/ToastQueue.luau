@@ -20,8 +20,8 @@ function ToastQueue.estimateLines(text: string, size: number, width: number): nu
 	return math.max(1, math.ceil(#text * Config.Toast.Em * size / math.max(1, width)))
 end
 
--- The text size, line count and box height for `text` in a text area `textW` wide. The size is the top size when the text fits in 2
--- lines, else the smallest text size (never lower). `linesAt(size)` can replace the estimate with a measured count.
+-- The text size, line count and box height for `text` in a text area `textW` wide. The size is the top size when the text fits in
+-- Config.Toast.MaxLines20 lines, else the smallest text size (never lower). `linesAt(size)` can replace the estimate with a measured count.
 function ToastQueue.layout(text: string, textW: number, linesAt: ((number) -> number)?): (number, number, number)
 	local K = Config.Toast
 	local function count(size: number): number
@@ -32,7 +32,7 @@ function ToastQueue.layout(text: string, textW: number, linesAt: ((number) -> nu
 	end
 	local size = K.MaxTextSize
 	local lines = count(size)
-	if lines > 2 then
+	if lines > K.MaxLines20 then
 		size = Config.UIKit.MinText
 		lines = math.min(K.MaxLines, count(size))
 	end

@@ -1886,14 +1886,10 @@ Config.Season = {
 	Open = false,
 }
 
--- The Pet Book (the old Style menu; card pet-book, R-0070, docs/ui/pet-book.md; rules in shared/PetBook, layout in StyleMenuLayout).
--- Every number and word of the book that is not a palette token or the window family's own. The total of pets is never here: it is read
--- from the Catalog. The source words are the only place the book says where a pet comes from; a pet with no current source shows "?",
--- never "limited" or a date. T8 (claw machine) changes `wheels` to the claw word by this one key.
 -- Toasts (R-0079, docs/ui/readable-text.md): the pure rules are in shared/ToastQueue. Text is never under UIKit.MinText.
 Config.Toast = {
 	MaxWidth = 520, -- px
-	WidthFraction = 0.8, -- of the screen width
+	WidthFraction = 0.8, -- of the screen width (ToastQueue.width, used by Doors.toastRect)
 	BaseSeconds = 3, -- a toast stays this long...
 	FreeChars = 40, -- ...plus PerCharSeconds for each character above this many
 	PerCharSeconds = 0.05,
@@ -1906,9 +1902,18 @@ Config.Toast = {
 	FadeSeconds = 0.12, -- out, then in, when a queued toast takes the spot
 	UrgentFadeSeconds = 0.08,
 	Radius = 12,
+	PadX = 8, -- px: the side padding of the box and the gap round the icon
+	IconSize = 28, -- px
+	BoxTransparency = 0.02, -- nearly solid: a world sign must not show through
+	MaxLines20 = 3, -- lines at the 20 px size before the text drops to the smallest size
+	Unbounded = 10000, -- px: a height with no limit, for measuring text
 	Stroke = 2,
 }
 
+-- The Pet Book (the old Style menu; card pet-book, R-0070, docs/ui/pet-book.md; rules in shared/PetBook, layout in StyleMenuLayout).
+-- Every number and word of the book that is not a palette token or the window family's own. The total of pets is never here: it is read
+-- from the Catalog. The source words are the only place the book says where a pet comes from; a pet with no current source shows "?",
+-- never "limited" or a date. T8 (claw machine) changes `wheels` to the claw word by this one key.
 Config.PetBook = {
 	CardHeight = 136, -- px: 4 + art 76 + name 32 + aura row 20 + 4; the same for an owned card and a dark one
 	CompactCardHeight = 112, -- px: 4 + art 52 + name 32 + aura row 20 + 4; on a short screen (phone held sideways) so 2 whole rows show at 750x323
@@ -1921,6 +1926,7 @@ Config.PetBook = {
 	InstancesPerCard = 12, -- a card has at most this many instances (placeholder, status mark and all)
 	ArtSize = 76, -- px
 	NameHeight = 32, -- px: two lines of 16
+	FadeHeight = 24, -- px: the soft fade over the bottom edge of the grid while there is more to scroll
 	NamePad = 2, -- px: the name's side padding on a card, so a long name keeps two lines at 16 px (R-0079)
 	RateHeight = 20, -- px
 	GemSize = 22, -- px: the rarity shape on the art's top-left corner

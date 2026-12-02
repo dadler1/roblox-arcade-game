@@ -341,19 +341,19 @@ local function toast(text: string, seconds: number?, iconName: string?, fade: nu
 		auraToast:Destroy()
 	end
 	Quests.dropToast() -- ...and so does a quest or gift card
-	local padLeft = if iconName then 8 + 28 + 8 else 8
+	local padLeft = if iconName then TOAST.PadX + TOAST.IconSize + TOAST.PadX else TOAST.PadX
 	local boxW = Doors.toastRect(TOAST.MaxWidth, TOAST.Heights[1]).w
-	local textW = boxW - padLeft - 8
+	local textW = boxW - padLeft - TOAST.PadX
 	local function linesAt(size: number): number
-		local lineH = TextService:GetTextSize("A", size, UI.BodyFont, Vector2.new(10000, 10000)).Y -- the font's line is taller than its size
-		local bounds = TextService:GetTextSize(text, size, UI.BodyFont, Vector2.new(textW, 10000))
+		local lineH = TextService:GetTextSize("A", size, UI.BodyFont, Vector2.new(TOAST.Unbounded, TOAST.Unbounded)).Y -- the font's line is taller than its size
+		local bounds = TextService:GetTextSize(text, size, UI.BodyFont, Vector2.new(textW, TOAST.Unbounded))
 		return math.max(1, math.round(bounds.Y / lineH))
 	end
 	local size, _, height = ToastQueue.layout(text, textW, linesAt)
 	local frame = UI.make("CanvasGroup", {
 		Name = "Toast",
 		AnchorPoint = Vector2.new(0.5, 0),
-		BackgroundTransparency = 0.1,
+		BackgroundTransparency = TOAST.BoxTransparency,
 		BackgroundColor3 = UI.Colors.Panel,
 		GroupTransparency = if fadeSeconds > 0 and not UI.reducedMotion() then 1 else 0,
 		Parent = toastGui,
@@ -363,7 +363,7 @@ local function toast(text: string, seconds: number?, iconName: string?, fade: nu
 	UI.label({
 		Name = "Text",
 		Position = UDim2.fromOffset(padLeft, 0),
-		Size = UDim2.new(1, -(padLeft + 8), 1, 0),
+		Size = UDim2.new(1, -(padLeft + TOAST.PadX), 1, 0),
 		Text = text,
 		TextWrapped = true,
 		TextScaled = false,
@@ -373,9 +373,9 @@ local function toast(text: string, seconds: number?, iconName: string?, fade: nu
 	})
 	if iconName then
 		-- a drawn icon at the left of the toast (card f55135), centred in the box
-		local icon = UI.icon(iconName, 28)
+		local icon = UI.icon(iconName, TOAST.IconSize)
 		icon.AnchorPoint = Vector2.new(0, 0.5)
-		icon.Position = UDim2.new(0, 8, 0.5, 0)
+		icon.Position = UDim2.new(0, TOAST.PadX, 0.5, 0)
 		icon.Parent = frame
 	end
 	if frame.GroupTransparency > 0 then
@@ -728,6 +728,15 @@ if game:GetService("RunService"):IsStudio() then
 		local open = name and DEV_MENUS[name]
 		if open then
 			task.spawn(open)
+		end
+	end)
+	-- DevToast "u|text|stamp" shows an urgent toast (a panel's own feedback), "q|text|stamp" a queued one (R-0079 checks)
+	player:GetAttributeChangedSignal("DevToast"):Connect(function()
+		local kind, text = tostring(player:GetAttribute("DevToast")):match("^(%a)|(.-)|")
+		if kind == "u" then
+			toast(text)
+		elseif kind == "q" then
+			toastWhenFree(text, Config.Toast.BaseSeconds)
 		end
 	end)
 	player:GetAttributeChangedSignal("DevWheelResult"):Connect(function()

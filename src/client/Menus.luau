@@ -649,6 +649,8 @@ function Menus.openCustomize()
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = StyleMenuLayout.ScrollBar,
+		ScrollBarImageColor3 = UI.Colors.Muted, -- a visible bar says the grid scrolls (a card can sit under the bottom edge)
+		ScrollBarImageTransparency = 0.2,
 		VerticalScrollBarInset = Enum.ScrollBarInset.Always,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		AutomaticCanvasSize = Enum.AutomaticSize.None,
@@ -662,6 +664,24 @@ function Menus.openCustomize()
 		}),
 	})
 	items:SetAttribute("IconsSet", 0)
+	-- A soft fade over the bottom edge while the grid has more below (a phone hides its scroll bar): the cut card reads as "scroll".
+	local fade = UI.make("Frame", {
+		Name = "ScrollFade",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, colX, 1, 0),
+		Size = UDim2.new(1, -colX - StyleMenuLayout.ScrollBar, 0, P.FadeHeight),
+		BackgroundColor3 = UI.Colors.Panel,
+		BorderSizePixel = 0,
+		Active = false,
+		ZIndex = 4,
+		Parent = body,
+	}, { UI.make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0.1) }) })
+	local function paintFade()
+		fade.Visible = items.CanvasPosition.Y < items.AbsoluteCanvasSize.Y - items.AbsoluteWindowSize.Y - 2
+	end
+	items:GetPropertyChangedSignal("CanvasPosition"):Connect(paintFade)
+	items:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(paintFade)
+	items:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(paintFade)
 	local columns = layout.columns
 
 	local cards = {} -- [id] = card record of the section on show

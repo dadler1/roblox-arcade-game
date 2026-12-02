@@ -24,9 +24,11 @@ return function(t)
 					local n = 0
 					for line in fs.readFile(path):gmatch("[^\n]+") do
 						n += 1
-						for v in line:gmatch("MinTextSize = (%d+)") do
-							if tonumber(v) < Config.UIKit.MinText then
-								table.insert(bad, path .. ":" .. n)
+						for _, key in { "MinTextSize", "MaxTextSize" } do
+							for v in line:gmatch(key .. " = (%d+)") do
+								if tonumber(v) < Config.UIKit.MinText then
+									table.insert(bad, path .. ":" .. n)
+								end
 							end
 						end
 					end

@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local DoorLayout = require(game.ReplicatedStorage.Shared.DoorLayout)
 local TournamentLayout = require(game.ReplicatedStorage.Shared.TournamentLayout)
+local ToastQueue = require(game.ReplicatedStorage.Shared.ToastQueue)
 local Door = require(script.Parent.Door)
 local UI = require(script.Parent.UI)
 
@@ -133,7 +134,7 @@ end
 function Doors.toastRect(maxW: number, h: number): { top: number, cx: number, w: number }
 	local top = Doors.below()
 	local s = hudSize()
-	local span = DoorLayout.noticeSpan(s, present, touch(), top, h, math.min(maxW, s.X * 0.8))
+	local span = DoorLayout.noticeSpan(s, present, touch(), top, h, math.min(maxW, ToastQueue.width(s.X)))
 	return { top = top, cx = span.cx, w = span.w }
 end
 
