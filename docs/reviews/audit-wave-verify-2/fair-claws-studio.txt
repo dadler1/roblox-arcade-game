@@ -1,0 +1,48 @@
+Verifier pass 2 Studio, R-0048 fair-claws rows (card 502), 2026-12-02, owner verifier3.
+Studio "[RELEASE] Aura Arcade" (placeId 138310403112781), Edit. rig/sync-check.luau: 0 differ (323 scripts) at HEAD ab984b5. No push needed. Not saved, not published.
+Windows opened with ("menu", "wheels") through the real Menus and with real taps (user_mouse_input, landscape offset +62, +20). No script require of a client module.
+
+Phone landscape, iPhone 17 Pro LandscapeLeft, viewport 750x381. resetProfile, restricted false, tickets 4000.
+ Header: TitleTab 156x38 at 22,32 | PickMeter 280x44 at 218,28 (centre y 50) | Plus 44x44 at 514,28 | TicketStub 112x36 at 566,32 | Close 44x44 at 686,28 (centre y 50).
+  Gap tab to capsule 40, capsule to Plus 16. AC12 PASS.
+ Cards: CabinetBasic/Epic/SuperEpic/Season1 171x198, row Cabinets 710x215. AC13: row <= 215 PASS; card height 198 vs 202 (tolerance 2) FAIL by 4.
+ Luck stickers 72x36: 'About/10,000', 'About/3,300', 'About/2,100' (two-line short form). Season card: no sticker.
+ Text under 16 px or not fitting: none. Off-screen buttons: none. Words pity/robux/shop/buy: none (only 'Close' matched 'lose').
+ Screenshot claws-750x381-nopick.jpg (no pick, 0 / 4,000, Pick).
+ Criterion 19 / AC5 (real taps, counted from the claw list):
+  Pick: tap PickButton -> picker ('No pick yet', 0/19, 19 tiles) -> tap Pet_ArcadeDragon -> back on list, PickButton 'Change', disc art shown. 2 taps. Server pity.target ArcadeDragon.
+  Change: tap PickButton -> tap Pet_BruleeTortoise. 2 taps. Server pity.target BruleeTortoise. Picker shows 'Your pick: Brulee Tortoise', ribbon 'Your pick', Clear 104x44.
+  Clear: tap PickButton -> tap Clear. 2 taps. Back on list, PickButton 'Pick'. Server pity.target "".
+  Screenshots picker-750x381.jpg, picker-750x381-picked.jpg. Criterion 19 PASS.
+  Finding (minor): tile Name 'Golden Comet Hare' reports TextFits false (TextScaled, it shrinks).
+ Pick ArcadeDragon again (2 taps), 15 Super Epic plays through Remotes.SpinWheel (all true).
+  Server: pity points 3750, target ArcadeDragon. Client: Number '3,750 / 4,000', Fill 123 of 132 px (93.2 %, expected 93.75 %, inside 1 %). AC3 PASS.
+  Super Epic sticker: 'This play/100%%'. Basic and Epic stay 'About ...'. Screenshot claws-750x381-nextplay.jpg shows "100%%" on screen.
+  AC7 FAIL: src/client/WheelMenu.luau:1005 sets Config.Pity.Copy.ThisPlayShort ("This play\n100%%", Config.luau:2119) with no :format, so the "%%" escape shows as two percent signs.
+ Odds list, real tap on OddsSuperEpic: meter card ('Arcade Dragon', '3,750 / 4,000', Change), Luck 'About 2,100 tickets for a Legendary by luck alone',
+  ThisPlay 'This play: Arcade Dragon 100%.', OddsLater, rarity sections (10 % / 40 % / 38 % / 12 %), then Rule1 to Rule4 last:
+  'Pick a Legendary pet.' | 'Each ticket you spend on a claw adds 1 point.' | 'Each finished game adds 10 points, up to 60 a day.' |
+  'The play that reaches 4,000 points gives your pick. Before that, the odds above apply.'  Criterion 18 and AC8 PASS. Screenshot odds-750x381-nextplay.jpg.
+ Real tap on 'Play 250': server gives ArcadeDragon (owned true), pity target "", points 0, tickets 40. Reveal shows LEGENDARY Arcade Dragon. Screenshot reveal-750x381-pick.jpg.
+  Back to claws (real tap): Number '0 / 4,000', Fill 0, PickButton 'Pick'. Equals the server. Criterion 20 (after a play) PASS.
+ Criterion 20 (after a finished game): ("snakepose", "Snake_1") ended after about 4 s (InGame false at t=4), under MinMatchSeconds 15,
+  so it did not count (pity unchanged, correct). A counted match of 15 s or more was not driven in Studio. NOT RUN in the engine.
+
+Phone portrait, iPhone 17 Pro Portrait, viewport 401x778. Pick BruleeTortoise, one Super Epic play, server points 250.
+ PickMeter block 361x68 at 20,80 (AC14 size PASS). First card CabinetBasic at y 156: gap 8, AC14 wants 12 (tolerance 2) FAIL by 4.
+ Number '250 / 4,000', PickButton 'Change' 88x44. Luck 345x40 full string on all 4 cards. Text issues: none.
+ Screenshot claws-401x778-picked.jpg.
+
+Tablet portrait, iPad Pro M5 (13in) Portrait, viewport 1032x1375.
+ Header capsule PickMeter 280x44 at 472,350, not a 936x76 block. AC14 names a tablet block 936x76; Config.Pity.UI says the capsule is for "phone held sideways, tablet". Differs from AC14 (PO ruling needed).
+ Gaps: tab to capsule 266, capsule to Plus 16. Cards 228x462, Luck 212x40 full string. Text issues: none. Screenshot claws-1032x1375-picked.jpg.
+
+Tablet landscape, iPad Pro M5 (13in) LandscapeLeft, viewport 1375x1032.
+ Capsule 280x44 at 643,179, gap to Plus 16, Close centre y 201 = capsule centre y 201. Cards 228x462. Luck full string.
+ Text issue: card Name 'Season 1 Claw' TextFits false (shrinks to 2 lines). Screenshot claws-1375x1032-picked.jpg.
+ Finding (minor): the Season 1 card shows 'About 3,000 tickets for a Legendary by luck alone' on portrait and tablet but no sticker on phone landscape. AC1 names 3 claws.
+
+Not run: AC16 (pressed state and pop timing), AC17 (sound ids), AC18 (reduced motion), AC19 (idle motion), AC20 (overlap-audit),
+ AC21 (4,000 / 4,000 and 123,456 stub), AC22 (word count), AC23 (refusal toast), AC25 (contrast), AC26 (icons),
+ AC27 (no docs/ui/fair-claws-mockup-<device>.png exists to compare), the AC10 states loading/temporary, all owned, error.
+End: play stopped, simulator stopped, lock released.
