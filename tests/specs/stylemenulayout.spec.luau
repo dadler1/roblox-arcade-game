@@ -93,6 +93,9 @@ return function(t)
 		local rows = math.floor((r.grid.h + 8) / (r.cardH + 8))
 		t.check("750x381: at least 2 full rows (" .. rows .. ")", rows >= 2)
 		t.check("750x381: the pill sits in the title row", r.wideHeader and r.countRow == nil)
+		t.equal("750x381: the Hide aura chip is the icon alone, clear of the title tab (card 496)", r.hideLabel, false)
+		local tall = L.resolve(1024, 768)
+		t.equal("1024x768: the Hide aura chip keeps its words", tall.hideLabel, true)
 	end
 
 	-- AC10 and UI1 on the phone's real safe area (the Menus gui is 750x323): 2 whole rows and 56 px rail buttons

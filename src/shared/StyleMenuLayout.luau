@@ -142,6 +142,10 @@ function StyleMenuLayout.resolve(w: number, h: number)
 		rail = rail,
 		countRow = countRow,
 		wideHeader = wideHeader,
+		-- The Hide aura chip shows its words only where the title row has room. On a short screen the title tab shares the row with the
+		-- chip, the count pill (with its goal ticket) and the Close: with the words the chip covered the tab (card 496, R-0084), so it
+		-- is the 44 px icon there.
+		hideLabel = wideHeader and not compact,
 		colX = colX,
 		grid = grid,
 		columns = columns,

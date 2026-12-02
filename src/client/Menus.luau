@@ -553,7 +553,7 @@ function Menus.openCustomize()
 	-- Hide aura (R-0067, docs/ui/pet-aura.md): with battles hidden the Mog menu is closed, so the switch also lives here, beside the
 	-- pets that make the aura: HUD Pets door, then this chip (2 taps). The same MogSetting switch as the Mog row; the server answers
 	-- with a profile push, and the chip shows loading until then. On: a cyan icon and "Hidden". A narrow window shows the icon alone.
-	local hideWide = layout.content.w >= Config.Aura.HideChip.WideFrom
+	local hideWide = layout.hideLabel
 	local hideChip = UI.chunkyButton(headerRight, {
 		role = "secondary",
 		icon = "eyeOff",
