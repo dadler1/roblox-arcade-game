@@ -1,0 +1,66 @@
+Verifier4, R-0048 fair-claws after card 503 (a92f75f), 2026-12-02.
+Studio "[RELEASE] Aura Arcade" (placeId 138310403112781). rig/sync-check.luau (Edit): 0 differ (323 scripts) at HEAD a92f75f. No push. Not saved, not published.
+Lock verifier4 in 7 stretches, each under 5 minutes. End: play stopped, resetProfile, simulator stopped, lock released.
+Offline: lune run tests/run pity (468 checks, 0 failed); lune run tests/run wheellayout (3404 checks, 0 failed).
+
+== Phone landscape, iPhone 17 Pro LandscapeLeft, viewport 750x381
+resetProfile, tickets 4000. Server pity before: points 0, target "".
+fair-claws 20 after a counted game: ("seat", "SnackDrop_1"), the game ended at 59.5 s (over MinMatchSeconds 15).
+  Server pity after: points 10, playToday 10. Client capsule Number '10 / 4,000', Fill 0 px of 132 (0.25 %). Equal. PASS.
+Criterion 19 re-check (real taps, landscape offset +62, +20): tap PickButton -> picker (Owned '0/19') -> tap Pet_ArcadeDragon -> back on the list,
+  disc shows Art ImageLabel. 2 taps. PASS.
+15 Super Epic plays through Remotes.SpinWheel (1 s retry on 'Already spinning.'). Server: points 3760, target ArcadeDragon.
+AC13: CabinetBasic/Epic/SuperEpic/Season1 171x202, row Cabinets 710x215. PASS.
+AC7: Super Epic LuckSticker 72x36 'This play/100%' TextSize 16, ink #0b0914 on gold #ffc440; Basic 'About/10,000', Epic 'About/3,300'. PASS.
+  Screenshot claws-750x381-nextplay.jpg (gold tag 'This play 100%').
+AC12 re-read: PickMeter 280x44 at 218,28, Plus 44x44 at 514,28, Close 44x44 at 686,28 (same as pass 2).
+AC19 idle: every visible Menus object sampled, then again after 2 s. 30 changes, all ShimmerStar under prize chip discs
+  (Top.PieRow.Column.ChipGrid.*.Disc, existing PrizeShimmer). PickMeter, bar, tags and the pick disc: no change. PASS.
+AC25: LuckSticker cream on ink 17.58; gold tag ink on gold 12.43; meter Number 17.58; PickButton 14.50. PASS.
+  Other text under 4.5 (not fair-claws parts): price chips '50' '100' '250' '150' and stub '405' 1.59 (outlined text, ratio taken
+  against the nearest opaque frame, not the chip), 'Season 1 Claw' 1.12, 'Coming/soon' 2.37.
+AC22 words visible on the claw list (next play state): 25. Brief text budget: about 24, limit 20 (over budget by mandated luck copy, in Conflicts).
+Small text: stickers TextSize 16 (TextBounds 31 for 2 lines). Taps under 44: none. Off-screen: none.
+AC16: real mouse down on PickButton and held: PickButton.UIScale 0.940, colour darker; Config.UIKit PopScale 0.94 in PopDownSeconds 0.08. PASS.
+AC10 picking and error states: picker open, Config gap and owned-pet refusal.
+  Attempt 1 (fire the current pick, then tap a tile inside PickGapSeconds): the tap came after the 1 s gap, server accepted BruleeTortoise. Not a refusal.
+  Attempt 2: ("grant", "GildedHeron") while the picker was open, real tap on Pet_GildedHeron. Client log: Activated, tile BackgroundTransparency 0.50
+  (busy dim), after 3.0 s back to 0 and a UIScale bump. Server pick stayed BruleeTortoise. Picker stayed open.
+  Toast: none seen while the picker was open (Main.client toastWhenFree holds a toast while Modal.isOpen()).
+  Real tap on X closed the picker; about 1.5 s later no TextLabel with 'another pet' or 'moment' existed in PlayerGui. AC23 toast FAIL (not seen).
+Full with no pick: SetPityTarget "" then one Super Epic play. Server points 4000, target "". Capsule: Fill 132x24 gold #ffc440, Number '4,000 / 4,000',
+  disc glyph '🐾' (TextLabel), PickButton 'Pick'. Stickers 'About/10,000', 'About/3,300', 'About/2,100'. PASS.
+All owned: 19 Legendary pets granted. Capsule: drawn star Icon (Frames Chord0 to Chord4), no PickButton, but Bar and Number '4,000 / 4,000' stay
+  (WheelMenu.luau track.Visible = not allFound or capsule). States table says "no bar": FINDING.
+AC21: TicketStub with 123,456 tickets shows '123K' (compact form). Number '4,000 / 4,000' fits. FINDING for the PO (compact stub, not a cut).
+AC26: the empty pick disc and every picker tile disc carry TextLabel '🐾' (Icons.luau:74 paw = { glyph = "🐾" }; UI.icon falls back to a glyph). FAIL.
+
+== Phone portrait, iPhone 17 Pro Portrait, viewport 401x778 (same saved profile: points 4000, no pick)
+Full with no pick: PickMeter 361x68 at 20,80. Line 189x20 'Meter full. Pick a Legendary pet.' TextFits false; the screen shows 'Meter full. Pick a...'.
+  FAIL (text cut). Screenshot claws-401x778-full-nopick.jpg.
+AC14: CabinetBasic 361x216 at 20,160, gap block to first card 12. PASS.
+AC1: Luck full string on all 4 cards, fits.
+Next play (pick ArcadeDragon): Art 42x42, Line 'Arcade Dragon', Number '4,000 / 4,000', PickButton 'Change' 88x44; Basic, Epic, Super Epic
+  'This play: Arcade Dragon 100%.' fits; Season1 'About 3,000 ...'. PASS.
+All owned (19 granted, pick cleared): Icon 31x31 (drawn star), Line 'All Legendary pets found.', no bar, no button. PASS.
+
+== Tablet portrait, iPad Pro M5 (13in) Portrait, viewport 1032x1375
+Full with no pick: PickMeter 936x76 at 48,402; Line 740x20 fits; Number '4,000 / 4,000'; PickButton 112x52 'Pick'. PASS.
+AC14: cards 225x462 at y 490, gap block to first card 12, 12 between cards. PASS.
+Next play: 'This play: Arcade Dragon 100%.' on 3 cards, fits. PASS. Screenshot claws-1032x1375-nextplay.jpg.
+All owned: Icon 31x31, Line 'All Legendary pets found.', no bar, no button. PASS.
+Season1 card Name 'Season 1 Claw' TextFits false (known since pass 2).
+
+== Tablet landscape, iPad Pro M5 (13in) LandscapeLeft, viewport 1375x1032
+Full with no pick: PickMeter 936x76 at 219,231, Line fits, PickButton 112x52. PASS.
+AC14: cards 225x462 at y 319, gap 12 under the block, 12 between. PASS.
+Next play: 3 cards 'This play: Arcade Dragon 100%.' fits. PASS.
+Criterion 18 re-check: real tap on OddsSuperEpic (88x52). Line 'Arcade Dragon', Number '4,000 / 4,000', Luck 'About 2,100 tickets for a Legendary by luck alone',
+  ThisPlay 'This play: Arcade Dragon 100%.', OddsLater, Rule1 to Rule4 with 1, 10, 60, 4,000. All fit. PASS.
+
+== Not run in the engine
+Loading or temporary: no dev command makes a temporary profile. Code: DataService.luau:177 sends pity for every profile, and no client file reads
+  'temporary', so a temporary profile shows the normal meter, not 'Meter paused.' (the server refuses the pick with copy.Paused). FINDING.
+AC18 reduced motion: not toggled in the engine. Code: the fill tween, panel pop and denied bump check UI.reducedMotion(); no count-up or float.
+AC20 overlap-audit.luau: not run (its kit install needs HTTP from the playtest Server datamodel).
+AC27: no docs/ui/fair-claws-mockup-<device>.png exists. BLOCKED.
