@@ -2080,6 +2080,7 @@ Config.Pity = {
 	PickGapSeconds = 1, -- seconds between two SetPityTarget calls
 	MaxTargetId = 64, -- characters: a longer item id is refused unread
 	NoticeGapSeconds = 3, -- a refused pick sends at most one toast in this long
+	PausedAttribute = "PityPaused", -- a player attribute, true on a temporary profile: the meter shows Copy.Paused
 	-- The meter on screen (docs/ui/fair-claws.md). px.
 	UI = {
 		CapsuleW = 280, -- the meter in the window header (phone held sideways, tablet)

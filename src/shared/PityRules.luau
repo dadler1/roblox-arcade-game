@@ -176,6 +176,14 @@ function PityRules.nextPlay(state: any, wheel: any): boolean
 	return added > 0 and (tonumber(state.points) or 0) + added >= Config.Pity.MeterSize
 end
 
+-- The meter the client shows: the pushed view, or nil (paused) before the first push and on a temporary profile.
+function PityRules.shownView(loaded: boolean, view: any, paused: boolean): any?
+	if not loaded or paused or type(view) ~= "table" then
+		return nil
+	end
+	return view
+end
+
 -- What the client is sent in the Profile push.
 function PityRules.view(state: any): { target: string, points: number, size: number, playToday: number, playDay: number }
 	local s = if type(state) == "table" then state else PityRules.new()

@@ -310,3 +310,30 @@ Studio was equal to the working tree (sync check: 0 differ, 323 scripts). The bu
 - R2, AC10: on phone landscape the capsule keeps the bar and '4,000 / 4,000' when the player owns all pets. This is accepted. The States table row "all owned: no bar" applies to the block, not the capsule.
 - R3, AC20: the Season 1 chip veil overlap belongs to R-0056 (f73d79b), not to fair claws. The fix pass adds `IntendedOverlap` to the veil, and the audit runs again.
 - Still to fix: AC10 temporary profile. The client must show 'Meter paused.' when the profile is temporary (`DataService.luau:177` sends `pity`).
+
+## Fix 503 pass 3 (card 503, R-0048, owner card503b, 2026-12-02)
+
+The builder fixed the last two items: AC10 temporary profile and AC20. A verifier must set `verified`.
+
+### Changes
+- AC10: `WheelService` sets the player attribute `PityPaused` (`Config.Pity.PausedAttribute`) on a temporary profile. The builder did not change `DataService`.
+- AC10: the client reads the attribute through `PityRules.shownView`. The meter then shows a grey bar with no number and a disabled button.
+- AC10: the block and the odds list's card show 'Meter paused.' in the state line. The phone landscape capsule has no line, thus it shows the words in the bar.
+- AC20: the shut cabinet's veil in `WheelMenu` has an `IntendedOverlap` reason.
+- Specs: `tests/specs/pity.spec.luau` and `tests/scenarios/pity.scenario.luau` (a real temporary profile gets the attribute).
+
+### Measured in Studio
+Studio was equal to the working tree (sync check: 0 differ, 323 scripts). The builder did not save or publish. The builder cannot make the Studio data store fail. Thus the builder set `PityPaused` on the player from the Server datamodel. The L2 scenario covers the server part. The builder installed the audit kit in Edit before Play and removed it after.
+
+| Device | Words | Meter | Overlap audit (Menus) |
+|---|---|---|---|
+| 750x381 | 'Meter paused.' in the bar 132x24, fits | capsule 280x44, button 'Pick' 88x44 | 0 overlaps, 0 clipped, 0 text overflow |
+| 401x778 | state line 189x34, fits | block 361x68, button 88x44 | 0 overlaps, 0 clipped, 0 text overflow |
+| 1032x1375 | state line 740x34, fits | block 936x76, button 112x52 | 0 overlaps, 0 clipped, 0 text overflow |
+| 1375x1032 | state line 740x34, fits | block 936x76, button 112x52 | 0 overlaps, 0 clipped, 0 text overflow |
+
+Screenshot: `docs/reviews/card503/pass3-401x778-paused.jpg`. On 401x778 the Season 1 card is below the fold. The other three devices show 24 intended veil overlaps.
+
+### Open
+- The style check still reports `ClawArt/PieTap` as an unlabelled button (MAJOR). Verifier pass 2 saw the same finding. It is not part of this fix.
+- In the paused state the Play buttons stay enabled. The server refuses a play on a temporary profile.

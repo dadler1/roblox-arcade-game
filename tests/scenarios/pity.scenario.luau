@@ -311,6 +311,7 @@ return function(t)
 		w.datastore:failNext("UpdateAsync", 4)
 		local ann = Game.join(w, "Ann", { userId = 11, settle = 15 })
 		w:expect("Ann has a temporary profile", Game.data(w).isTemporary(ann))
+		w:expectEqual("the client is told the meter is paused", ann:GetAttribute(w:require("src/shared/Config.luau").Pity.PausedAttribute), true)
 		pick(w, "Ann", target)
 		w:expectEqual("a temporary profile keeps no pick", Game.profile(w, ann).pity.target, "")
 		Game.data(w).get(ann).tickets = 500

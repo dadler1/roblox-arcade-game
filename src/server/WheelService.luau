@@ -224,10 +224,22 @@ function WheelService.forceRarity(player: Player, rarity: string)
 	end
 end
 
+-- A temporary profile saves nothing, so its meter is paused: the client reads this attribute and shows "Meter paused."
+local function markPaused(player: Player)
+	if DataService.waitFor(player) and DataService.isTemporary(player) then
+		player:SetAttribute(Config.Pity.PausedAttribute, true)
+	end
+end
+
 function WheelService.start()
 	Net.func("SpinWheel").OnServerInvoke = spin
 	Net.event("SetPityTarget").OnServerEvent:Connect(setTarget)
-	game:GetService("Players").PlayerRemoving:Connect(function(player)
+	local Players = game:GetService("Players")
+	Players.PlayerAdded:Connect(markPaused)
+	for _, player in Players:GetPlayers() do
+		task.spawn(markPaused, player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
 		spinning[player] = nil
 		forced[player] = nil
 		lastPick[player] = nil

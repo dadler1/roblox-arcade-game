@@ -288,6 +288,20 @@ return function(t)
 		t.check("the sticker takes ThisPlayShort as it is", menu:find("sticker.Text = Config.Pity.Copy.ThisPlayShort", 1, true) ~= nil)
 	end)
 
+	-- Card 503 pass 3 (AC10 temporary profile, AC20 veil).
+	t.test("a paused meter and the shut cabinet's veil", function()
+		local view = PityRules.view(PityRules.new())
+		t.check("a loaded meter shows", PityRules.shownView(true, view, false) == view)
+		t.check("paused before the first push", PityRules.shownView(false, view, false) == nil)
+		t.check("paused on a temporary profile", PityRules.shownView(true, view, true) == nil)
+		t.check("paused with no view", PityRules.shownView(true, nil, false) == nil)
+		t.equal("the paused words", P.Copy.Paused, "Meter paused.")
+		local menu = fs.readFile("src/client/WheelMenu.luau")
+		t.check("the client reads the paused attribute", menu:find("GetAttribute(Config.Pity.PausedAttribute)", 1, true) ~= nil)
+		t.check("the capsule says it in its bar", menu:find("elseif capsule then copy.Paused", 1, true) ~= nil)
+		t.check("the veil is a named overlap", menu:find('cover:SetAttribute("IntendedOverlap"', 1, true) ~= nil)
+	end)
+
 	-- Card 503 pass 2 (AC23, AC10): a refused pick's notice shows over the open picker; a sentence in the meter can take two lines.
 	t.test("refused pick notice and the full line", function()
 		for _, key in { "RefusedPet", "RefusedWait", "Paused" } do

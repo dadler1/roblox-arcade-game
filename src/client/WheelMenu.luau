@@ -332,7 +332,7 @@ end
 
 -- A shut cabinet's art: a round veil dims a pie or a prize disc.
 local function veil(parent: Instance, size: number, square: boolean?)
-	UI.make("Frame", {
+	local cover = UI.make("Frame", {
 		Name = "Veil",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -344,6 +344,7 @@ local function veil(parent: Instance, size: number, square: boolean?)
 		ZIndex = 8,
 		Parent = parent,
 	}, { UI.corner(if square then 10 else 999) })
+	cover:SetAttribute("IntendedOverlap", "veil dims a shut cabinet's art (coming soon)")
 end
 
 -- The lock badge on a shut wheel's top-right corner.
@@ -573,13 +574,10 @@ end
 -- in the window header (phone held sideways), a block above the claws (phone held upright, tablet) or a card on top of the Prizes &
 -- odds list. Nothing here sells anything: no Plus, no Robux, no countdown, no loss word; the word "pity" never shows.
 
--- The meter as the last Profile push sent it, or nil before the first push.
+-- The meter as the last Profile push sent it, or nil when it is paused (before the first push, or a temporary profile).
 local function pityView(): any?
-	if not State.loaded then
-		return nil
-	end
-	local view = State.profile.pity
-	return if type(view) == "table" then view else nil
+	local paused = game:GetService("Players").LocalPlayer:GetAttribute(Config.Pity.PausedAttribute) == true
+	return PityRules.shownView(State.loaded, State.profile.pity, paused)
 end
 
 -- The picked pet (an item) or nil.
@@ -730,8 +728,9 @@ function WheelMenu.meter(parent: Instance, host: any, kind: string, w: number?):
 		end
 		local size = Config.Pity.MeterSize
 		local points = if view then math.clamp(view.points or 0, 0, size) else 0
-		local ratio = points / size
-		number.Text = if view then copy.Bar:format(WheelRules.commas(points), WheelRules.commas(size)) else ""
+		local ratio = if view then points / size else 1 -- paused: the whole bar is grey, with no number
+		-- the capsule has no state line, so its bar carries the paused words
+		number.Text = if view then copy.Bar:format(WheelRules.commas(points), WheelRules.commas(size)) elseif capsule then copy.Paused else ""
 		fill.BackgroundColor3 = if not view then UI.Colors.Muted elseif points >= size then UI.Colors.Accent else UI.Colors.Violet
 		if shownPoints ~= nil and view and points ~= shownPoints and not UI.reducedMotion() then
 			TweenService:Create(fill, TweenInfo.new(U.FillSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(ratio, 1) })
@@ -759,8 +758,10 @@ function WheelMenu.meter(parent: Instance, host: any, kind: string, w: number?):
 	end
 	refresh()
 	local conn = State.changed:Connect(refresh)
+	local pausedConn = game:GetService("Players").LocalPlayer:GetAttributeChangedSignal(Config.Pity.PausedAttribute):Connect(refresh)
 	root.Destroying:Connect(function()
 		conn:Disconnect()
+		pausedConn:Disconnect()
 	end)
 	return root
 end
