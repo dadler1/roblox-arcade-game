@@ -1,0 +1,58 @@
+Verifier4 pass 2, R-0048 fair-claws after 3939f10 (card 503 fix pass 2), 2026-12-02.
+Studio "[RELEASE] Aura Arcade" (placeId 138310403112781). rig/sync-check.luau (Edit): 0 differ (323 scripts) at HEAD 3939f10. No push. Not saved, not published.
+Offline: lune run tests/run pity (476 checks, 0 failed); lune run tests/run drawnicons (215 checks, 0 failed).
+Lock verifier4 in 4 stretches, each under 5 minutes. End: resetProfile, play stopped, simulator stopped, UIAudit removed, lock released.
+
+AC20 install route: the receiver (127.0.0.1:34891) serves /kit/overlap.luau, /kit/uicheck.luau and /adapter/ui-tokens.json (200).
+  The Edit datamodel fetched them into a temporary ReplicatedStorage.UIAudit before Play, so each playtest copy had the kit.
+  The overlap-audit.luau body ran inline in the Client datamodel (ONLY = Menus). The folder was destroyed after the last playtest. The place was not saved.
+
+== 750x381 (iPhone 17 Pro LandscapeLeft). resetProfile, tickets 5000, pick ArcadeDragon, 15 Super Epic plays: server points 3750.
+AC13: Cabinets 710x215, 4 cards 171x202. PASS.
+AC7: Super Epic sticker 'This play/100%'; Basic 'About/10,000'; Epic 'About/3,300'. PASS.
+AC26: TextLabels with the paw emoji in PlayerGui: 0. PASS.
+AC20 (claws/nextplay): 245 elements, 12 overlaps, 0 clipped, 0 off-screen, 0 text overflow, 106 intended.
+  All 12: CabinetSeason1 chip Disc Icon parts (Body, Lid, Ribbon) x the chip 'Veil' (BackgroundTransparency 0.60, no IntendedOverlap).
+  The Veil is the Season 1 'coming soon' cover from R-0056 (f73d79b). No overlap in a fair-claws part.
+  Style: MAJOR unlabelled 'Top/PieRow/ClawArt/PieTap' (claw art tap target, not a fair-claws part); palette MINOR x10.
+Full with no pick: SetPityTarget "", one Super Epic play: server points 4000, target "". tickets set to 123,456.
+  Capsule: Icon 22x22 (drawn paw), Fill 132x24, Number '4,000 / 4,000' fits (91x16), PickButton 'Pick'. Stub '123K' fits.
+  First card gap under the capsule row 14. Paw emoji: 0. Audit: the same 12 Season 1 veil overlaps only.
+AC23: real tap on Pick, ("grant", "GildedHeron") while the picker was open, real tap on Pet_GildedHeron.
+  A Toasts label 'Pick another pet.' was added while the picker was open (log 18188.14).
+  Second run with a 0.1 s recorder: tap, then real tap on the X 1.2 s later.
+  t=3.0 s 'Pick another pet.' 318x40 at 216,84, picker open. t=4.9 s same toast, picker closed. t=6.1 s toast gone.
+  The toast shows over the picker and stays after the X. PASS. Toast 6 words or fewer: 3 words. Screenshot pass2-picker-750x381-after-toast.jpg (after the toast).
+  Note: the owned Gilded Heron tile stays in the open picker (count pill went to 1/19). The server refuses it. Minor.
+
+== 401x778 (iPhone 17 Pro Portrait). Saved profile: 4000 points, no pick, 123,456 tickets.
+PickMeter 361x68 at 20,80. Icon 31x31 (drawn paw). Line 189x34 'Meter full. Pick a Legendary pet.' fits (115x32, two lines).
+  Number '4,000 / 4,000' fits. PickButton 88x44. Stub '123K' fits. First card at y 160: gap 12 (AC14 PASS).
+  Paw emoji: 0. Audit: no overlaps (Season 1 card below the fold), style MAJOR unlabelled PieTap x4.
+  Screenshot pass2-401x778-full.jpg: the full sentence on two lines, a white drawn paw.
+
+== 1032x1375 (iPad Pro M5 (13in) Portrait)
+PickMeter 936x76 at 48,402. Icon 31x31. Line 740x34 fits (one line). Number fits. PickButton 112x52. Stub '123K' fits.
+Cards 225x462, 12 under the block, 12 between (AC14 PASS). Paw emoji: 0. Audit: 12 overlaps, all Season 1 veil.
+
+== 1375x1032 (iPad Pro M5 (13in) LandscapeLeft)
+PickMeter 936x76 at 219,231. Icon 31x31. Line 740x34 fits. Number fits. PickButton 112x52. Stub '123K' fits.
+Cards 225x462, 12 under the block, 12 between (AC14 PASS). Paw emoji: 0. Audit: 12 overlaps, all Season 1 veil.
+Screenshot pass2-1375x1032-full.jpg.
+
+== AC27 compare (docs/ui/fair-claws-mockup-<device>.png, 750x381, 401x778, 1375x1032; no 1032x1375 frame)
+Same structure on all three: title tab, Plus, stub, X; the meter (capsule on 750x381, block on portrait and tablet) with disc, bar, number and
+  Pick/Change; 4 claw cards with cabinet art, price pill, 4 rarity chips, luck copy, Play and Odds; Season 1 'Coming soon'.
+Differences:
+  D1 card names: the mockup puts the name on a ribbon on the card border; the build shows the name inside the card. Existing claw card design
+     before this card. Accepted (not a fair-claws part).
+  D2 750x381 luck copy: mockup 'About 10,000 / by luck alone' under the art; the build shows the sticker 'About/10,000' on the art.
+     PO ruling (landscape cost sticker, ledger notes PO 11). Accepted.
+  D3 750x381 capsule: the mockup has Change inside the capsule; the build has the Pick/Change button at the capsule's right end. Same order and role. Accepted.
+  D4 data: the mockup shows the filling state (1,240 / 4,000, Sunny Fox, 520 tickets, mock odds); the build shows the full state. Not a layout difference.
+  D5 mockup page faults: 1375x1032 crops the right edge of the block and the Season card, and clips the Basic luck line. Mockup faults, not build faults.
+Result: compared, each difference accepted or out of scope. PASS.
+
+== Not run, from pass 1
+Loading or temporary state: not reachable, and the client still does not read 'temporary' (finding 4 of pass 1, not in this fix).
+AC18 in the engine: not toggled (code pass).

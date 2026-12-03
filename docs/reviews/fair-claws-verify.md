@@ -43,3 +43,35 @@ Offline: `lune run tests/run pity` 468 checks, 0 failed. `lune run tests/run whe
 - Files held: none, released.
 - Next session needs: this report and `docs/reviews/fair-claws-verify/studio.txt`. A fix card for findings 1 to 4, then a verifier pass on AC10, AC21, AC23, AC26.
 - Outstanding items: "Fair claws: portrait full-meter line cut" (AC10, AC21), "Fair claws: refused-pick toast not shown" (AC23), "Fair claws: drawn paw icon" (AC26), "Fair claws: meter paused for a temporary profile", "Fair claws: render mockup PNGs for AC27", "Fair claws: run overlap audit (AC20)", and PO rulings on findings 5 and 6. Pack `docs/cards/fair-claws.md`.
+
+## Pass 2 (after 3939f10, 2026-12-02)
+
+Result: R-0048 stays `ticketed`. The four pass 1 failures (AC10, AC21, AC23, AC26) now pass, and AC27 passes. Three items need a PO ruling before `verified`. Studio was equal to HEAD 3939f10 (0 differ, 323 scripts). Raw data: `docs/reviews/fair-claws-verify/pass2-studio.txt`.
+
+| Criterion | Check | Result | Evidence |
+|---|---|---|---|
+| AC10 and AC21 full-meter line | 4,000 points, no pick, 4 devices | pass: 401x778 line 189x34 on two lines, fits. Tablets 740x34, fits. The capsule has no line | `pass2-studio.txt`, `pass2-401x778-full.jpg` |
+| AC21 numbers | 4,000 / 4,000 and 123,456 tickets, 4 devices | pass for '4,000 / 4,000'. The stub shows '123K' (PO ruling open) | `pass2-studio.txt` |
+| AC23 toast | owned pet tapped in the picker at 750x381, then the X | pass: 'Pick another pet.' 318x40 over the open picker, still on screen 1.2 s after the X | `pass2-studio.txt`, `pass2-picker-750x381-after-toast.jpg` |
+| AC26 drawn paw | text search and disc read, 4 devices | pass: 0 emoji labels, the disc holds a drawn `Icon` | `pass2-studio.txt`, `pass2-401x778-full.jpg` |
+| AC27 mockup compare | 3 mockup PNGs against the build | pass: same structure, 5 differences, each accepted or out of scope (D1 to D5) | `pass2-studio.txt`, `pass2-1375x1032-full.jpg` |
+| AC20 overlap audit | kit installed in Edit before Play, audit on 4 devices | **PO ruling**: no overlap in a fair-claws part. 12 overlaps on 3 devices, all the Season 1 chip veil of R-0056 (f73d79b), with no `IntendedOverlap` | `pass2-studio.txt` |
+| AC7, AC13, AC14 re-check | 750x381, 401x778, 1032x1375, 1375x1032 | pass: 'This play/100%', cards 171x202, blocks 361x68 and 936x76 with 12 px gaps | `pass2-studio.txt` |
+
+Offline: `lune run tests/run pity` 476 checks, `lune run tests/run drawnicons` 215 checks, 0 failed.
+
+### What stops `verified`
+1. AC20: the Season 1 veil overlap is outside this card. The PO must rule it out of scope, or a ticket must add `IntendedOverlap` to the veil.
+2. AC10 loading or temporary: finding 4 of pass 1 is still open. The client does not read `temporary`, so no 'Meter paused.' shows.
+3. Two PO rulings from pass 1 stay open. One is the stub '123K' (AC21). The other is the capsule bar when the player owns all pets (AC10).
+
+### Minor findings
+- The owned pet's tile stays in the open picker after the grant. The server refuses it and the toast explains it.
+- The toast covers part of the picker's top row for about 3 s (builder note).
+
+### Hand-off (pass 2)
+- Done: verifier pass 2 on R-0048 after 3939f10. AC10 and AC21 line, AC23, AC26, AC27 and the AC7, AC13, AC14 re-check pass. R-0048 stays `ticketed`.
+- Unverified: AC10 loading or temporary state, AC18 in the engine.
+- Files held: none, released.
+- Next session needs: PO rulings on AC20 scope, the '123K' stub and the all-owned capsule bar. A fix for the temporary profile meter, then one short verifier pass.
+- Outstanding items: "Fair claws: meter paused for a temporary profile", "Season 1 veil: add IntendedOverlap (R-0056)", and PO rulings on AC20, AC21 stub and the all-owned capsule. Pack `docs/cards/fair-claws.md`.
