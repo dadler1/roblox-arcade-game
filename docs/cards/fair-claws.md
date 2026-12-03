@@ -303,3 +303,10 @@ Studio was equal to the working tree (sync check: 0 differ, 323 scripts). The bu
 - The stub shows the compact form '123K'. The PO must rule if this meets AC21.
 - The builder did not compare the mockup PNGs with the build (AC27 is a reviewer step). `mockjudge` reports audit failures on the mockup page itself.
 - Verifier findings 4 (temporary profile) and 5 (all owned on landscape) are not in this fix. The builder did not run `overlap-audit.luau`.
+
+## PO rulings (PO 13, 2026-12-02)
+
+- R1, AC21: the stub shows the compact form '123K' for 123,456 tickets. This meets AC21. The full number stays in the tickets pill.
+- R2, AC10: on phone landscape the capsule keeps the bar and '4,000 / 4,000' when the player owns all pets. This is accepted. The States table row "all owned: no bar" applies to the block, not the capsule.
+- R3, AC20: the Season 1 chip veil overlap belongs to R-0056 (f73d79b), not to fair claws. The fix pass adds `IntendedOverlap` to the veil, and the audit runs again.
+- Still to fix: AC10 temporary profile. The client must show 'Meter paused.' when the profile is temporary (`DataService.luau:177` sends `pity`).
