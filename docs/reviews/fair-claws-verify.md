@@ -75,3 +75,28 @@ Offline: `lune run tests/run pity` 476 checks, `lune run tests/run drawnicons` 2
 - Files held: none, released.
 - Next session needs: PO rulings on AC20 scope, the '123K' stub and the all-owned capsule bar. A fix for the temporary profile meter, then one short verifier pass.
 - Outstanding items: "Fair claws: meter paused for a temporary profile", "Season 1 veil: add IntendedOverlap (R-0056)", and PO rulings on AC20, AC21 stub and the all-owned capsule. Pack `docs/cards/fair-claws.md`.
+
+## Pass 3 (after 432c27e, 2026-12-02)
+
+Result: R-0048 is `verified`. AC10 and AC20 pass on 750x381, 401x778, 1032x1375 and 1375x1032. Studio was equal to HEAD 432c27e (0 differ, 323 scripts). The verifier did not push, save or publish. Raw data: `docs/reviews/fair-claws-verify/pass3-studio.txt`.
+
+| Criterion | Check | Result | Evidence |
+|---|---|---|---|
+| AC10 temporary profile | `PityPaused` set on the server, Prize Claws open, 4 devices | pass: 'Meter paused.' fits on all 4 devices. The bar is grey with no number. Pick is disabled | `pass3-studio.txt`, `pass3-750x381-paused.jpg` |
+| AC10 real flag | code read, L2 scenario, engine profile read | pass: `WheelService.markPaused` sets the attribute from `DataService.isTemporary`. The client reads the replicated attribute. A saved profile gets no attribute | `pass3-studio.txt` |
+| AC20 overlap audit | kit installed in Edit before Play, audit on `Menus`, 4 devices | pass: 0 overlaps, 0 clipped, 0 off-screen, 0 text overflow. The Season 1 veil has an `IntendedOverlap` reason (24 marked) | `pass3-studio.txt` |
+
+Offline: `lune run tests/run pity` 486 checks, 0 failed. The pity scenario makes a real temporary profile and checks the attribute.
+
+Method note: Studio cannot make the data store fail. Thus the verifier set `PityPaused` from the Server datamodel, as the pass 3 Hand-off says. The scenario and the code read prove the server path.
+
+### Minor findings
+- The style check reports `ClawArt/PieTap` as an unlabelled button (MAJOR), 1 to 4 times for each device. It is not part of fair claws.
+- In the paused state the Play buttons stay enabled. The server refuses a pity point on a temporary profile (builder note).
+
+### Hand-off (pass 3)
+- Done: verifier pass 3 on R-0048 after 432c27e. AC10 temporary state and AC20 pass. R-0048 is `verified`.
+- Unverified: AC18 was not toggled in the engine. Pass 1 passed it by code read.
+- Files held: none, released.
+- Next session needs: nothing for R-0048.
+- Outstanding items: "Claw art: label the PieTap button". Pack `docs/cards/fair-claws.md`.

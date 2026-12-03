@@ -1,0 +1,63 @@
+Verifier5 pass 3, R-0048 fair-claws after 432c27e (card 503 fix pass 3), 2026-12-02.
+Studio "[RELEASE] Aura Arcade" (placeId 138310403112781). rig/sync-check.luau (Edit): 0 differ (323 scripts) at HEAD 432c27e. No push. Not saved, not published.
+Offline: lune run tests/run pity: pity.spec 376 checks, pity.scenario 110 checks, 0 failed.
+  pity.scenario "SetPityTarget and game points refuse a temporary profile": a real temporary profile (data store unavailable)
+  gets PityPaused = true from WheelService.markPaused (DataService.isTemporary), keeps no pick and gets no play points.
+Lock verifier5 in 3 stretches, each under 5 minutes. End: play stopped, simulator stopped, orientation LandscapeLeft, UIAudit removed, lock released.
+
+AC10 real flag (code and engine):
+  Server: WheelService.markPaused sets the player attribute Config.Pity.PausedAttribute ("PityPaused") when DataService.isTemporary(player).
+    DataService sets temporary only from load() (no data store on a live server, or claim result "unavailable").
+  Client: WheelMenu.pityView reads LocalPlayer:GetAttribute("PityPaused") through PityRules.shownView; WheelMenu.meter refreshes on
+    GetAttributeChangedSignal. The attribute replicates from the server, so the client reads the server's temporary flag.
+  Engine, each of the 4 playtests: DevCommands ("profile") gave temporary=false canSave=true, and the attribute was nil (no false pause
+    on a saved profile). Studio cannot make the data store fail, so the paused state was forced as in the pass 3 Hand-off:
+    Server datamodel player:SetAttribute("PityPaused", true), then ("menu", "wheels").
+
+AC20 install route: Edit datamodel fetched /kit/overlap.luau, /kit/uicheck.luau, /adapter/ui-tokens.json from the receiver
+  (127.0.0.1:34891) into a temporary ReplicatedStorage.UIAudit before Play. The overlap-audit.luau body ran inline in the Client
+  datamodel with ONLY = Menus, LABEL claws/paused. The folder was destroyed after the last playtest. The place was not saved.
+
+== 750x381 (iPhone 17 Pro LandscapeLeft)
+attr PityPaused=true
+PickMeter 280x44 at 218,28 (capsule)
+Fill 132x24 color aaa4c8 (Muted, whole bar grey)
+PAUSED Menus.Prize Claws.Content.PickMeter.Middle.Bar.Number 132x24 at 266,38 fits=true
+PickButton 88x44 active=false text=Pick
+claws/paused: OK (247 painting elements; 0 overlaps, 0 clipped, 0 off-screen, 0 text overflow, 120 intended)
+  intended x24: veil dims a shut cabinet's art (coming soon); x1 meter number over fill; others as pass 2
+  style: MAJOR unlabelled 'Top/PieRow/ClawArt/PieTap' x1, palette MINOR x10
+Screenshot pass3-750x381-paused.jpg: 'Meter paused.' in the capsule bar, Pick dimmed.
+
+== 401x778 (iPhone 17 Pro Portrait)
+attr PityPaused=true
+PickMeter 361x68 at 20,80 (block)
+PAUSED Menus.Claws.Content.Body.Cabinets.MeterSlot.PickMeter.Middle.Line 189x34 at 88,83 fits=true
+Fill 189x24 color aaa4c8, Number '' (no number)
+PickButton 88x44 active=false text=Pick
+claws/paused: OK (199 painting elements; 0 overlaps, 0 clipped, 0 off-screen, 0 text overflow, 40 intended)
+  (Season 1 card below the fold)
+  style: MAJOR unlabelled PieTap x4, palette MINOR x11
+
+== 1032x1375 (iPad Pro M5 (13in) Portrait)
+attr PityPaused=true
+PickMeter 936x76 at 48,402 (block)
+PAUSED Menus.Prize Claws.Content.Body.PickMeter.Middle.Line 740x34 at 116,409 fits=true
+Fill 740x24 color aaa4c8, Number ''
+PickButton 112x52 active=false text=Pick
+claws/paused: OK (288 painting elements; 0 overlaps, 0 clipped, 0 off-screen, 0 text overflow, 144 intended)
+  intended x24: veil dims a shut cabinet's art (coming soon)
+  style: MAJOR unlabelled PieTap x4, palette MINOR x10
+
+== 1375x1032 (iPad Pro M5 (13in) LandscapeLeft)
+attr PityPaused=true
+PickMeter 936x76 at 219,231 (block)
+PAUSED Menus.Prize Claws.Content.Body.PickMeter.Middle.Line 740x34 at 287,238 fits=true
+Fill 740x24 color aaa4c8, Number ''
+PickButton 112x52 active=false text=Pick
+claws/paused: OK (288 painting elements; 0 overlaps, 0 clipped, 0 off-screen, 0 text overflow, 144 intended)
+  intended x24: veil dims a shut cabinet's art (coming soon)
+  style: MAJOR unlabelled PieTap x4, palette MINOR x10
+
+Result: AC10 temporary profile PASS on 4 devices. AC20 PASS on 4 devices (0 unmarked overlaps, 0 clipped, 0 text overflow).
+Style finding (not an AC20 overlap, not a fair-claws part): ClawArt/PieTap unlabelled button (MAJOR), seen in pass 2 too.
