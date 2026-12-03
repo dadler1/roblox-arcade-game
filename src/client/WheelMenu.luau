@@ -632,8 +632,8 @@ function WheelMenu.meter(parent: Instance, host: any, kind: string, w: number?):
 		UI.make("UIPadding", {
 			PaddingLeft = UDim.new(0, if capsule then 4 else 8),
 			PaddingRight = UDim.new(0, 0),
-			PaddingTop = UDim.new(0, if capsule then 0 else 8),
-			PaddingBottom = UDim.new(0, if capsule then 0 else 8),
+			PaddingTop = UDim.new(0, if capsule then 0 else U.MeterPadY),
+			PaddingBottom = UDim.new(0, if capsule then 0 else U.MeterPadY),
 		}),
 	})
 	root:SetAttribute("LayoutRegion", "PickMeter")
@@ -647,7 +647,7 @@ function WheelMenu.meter(parent: Instance, host: any, kind: string, w: number?):
 	if not capsule then
 		line = UI.label({
 			Name = "Line",
-			Size = UDim2.new(1, 0, 0, 20),
+			Size = UDim2.new(1, 0, 0, U.LineH),
 			Text = "",
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
@@ -745,6 +745,9 @@ function WheelMenu.meter(parent: Instance, host: any, kind: string, w: number?):
 		shownPoints = if view then points else nil
 		if line then
 			line.Text = meterLine(view, item, choices)
+			-- a pet's name stays on one line; a sentence gets room for two ("Meter full. Pick a Legendary pet.")
+			line.TextWrapped = item == nil
+			line.Size = UDim2.new(1, 0, 0, if item then U.LineH else U.LineTwoH)
 			line.TextColor3 = if item then UI.Colors.Accent else UI.Colors.Text
 		end
 		local allFound = view ~= nil and item == nil and choices == 0

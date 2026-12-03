@@ -2096,6 +2096,9 @@ Config.Pity = {
 		ButtonHWide = 52,
 		CardGapWide = 12, -- between the claw cards side by side on a tablet (4 x 225 + 3 x 12 = 936)
 		CardShortH = 202, -- a claw card on a phone held sideways (docs/ui/fair-claws.md, number 2)
+		MeterPadY = 3, -- above and below inside the block and the odds list's card: room for a two-line state line
+		LineH = 20, -- the state line with a pet's name (one line, cut with "...")
+		LineTwoH = 34, -- the state line with a sentence: it wraps to two lines of 16 px on a phone held upright
 		LuckH = 40, -- the claw card's luck line: two lines of 16 px
 		StickerH = 36, -- the luck sticker on a phone held sideways: two lines of 16 px on the cabinet art
 		DimOdds = 0.5, -- text transparency of the rarity rows while this play gives the pick

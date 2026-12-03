@@ -71,7 +71,7 @@ return {
 	wheel = { glyph = "🎡", id = nil },
 	-- The prize wheel menu (docs/ui/wheel-engaging.md): a prize's kind when its picture is missing, the Odds
 	-- button and the way back. Art: Lucide / Tabler (MIT) white PNGs, once uploaded to the group.
-	paw = { glyph = "🐾", id = nil }, -- a Pet
+	paw = { drawn = "paw", color = "Text" }, -- a Pet (card 503, AC26: drawn in code)
 	hat = { glyph = "🎩", id = nil }, -- a Hat
 	wings = { glyph = "🦋", id = nil }, -- a Back item
 	list = { glyph = "📋", id = nil }, -- Odds: the list of prizes and chances

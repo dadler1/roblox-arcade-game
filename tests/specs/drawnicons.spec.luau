@@ -59,7 +59,7 @@ return function(t)
 	end
 	-- Card d656dd: the gift, flame, lock and spinner are drawn kinds in Icons.luau (each its own kind, no glyph fallback), and the gift and
 	-- lock shown in Gift and Quests are drawn beside their words, not typed into the string.
-	for name, kind in { gift = "gift", flame = "flame", lock = "lock", spinner = "spinner" } do
+	for name, kind in { gift = "gift", flame = "flame", lock = "lock", spinner = "spinner", paw = "paw" } do
 		local entry = icons:match("\n\t" .. name .. ' = { drawn = "(%w+)"')
 		t.check("Icons." .. name .. " is the drawn " .. kind, entry == kind)
 		t.check("the drawn kind " .. kind .. " of Icons." .. name .. " exists", seen[kind] == true)

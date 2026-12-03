@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local PityRules = require(Shared.PityRules)
 local Net = require(Shared.Net)
 local ArcadeKit = require(Shared.ArcadeKit)
 local ToastQueue = require(Shared.ToastQueue)
@@ -472,7 +473,14 @@ Tournament.start()
 -- First steps for new arrivals: a line, a beam and an arrow (FirstHint)
 FirstHint.start()
 Boards.start()
-Net.event("Notice").OnClientEvent:Connect(toastWhenFree)
+-- A refused pick answers the open picker at once (card 503, AC23); every other notice waits for the window to close.
+Net.event("Notice").OnClientEvent:Connect(function(text: string, seconds: number?, iconName: string?)
+	if PityRules.isPickNotice(text) then
+		toast(text, seconds, iconName)
+	else
+		toastWhenFree(text, seconds, iconName)
+	end
+end)
 
 -- Seats, games and results ----------------------------------------------------------
 

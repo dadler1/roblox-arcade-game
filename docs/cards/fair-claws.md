@@ -272,3 +272,34 @@ Screenshots: `docs/reviews/card503/claws-<device>-nextplay.jpg`. The builder too
 ### Not done
 - Tablet cabinet name "Season 1 Claw" uses two lines. Verifier pass 2 saw a related finding.
 - The builder did not run `overlap-audit.luau`.
+
+## Fix 503 pass 2 (card 503, R-0048, owner card503, 2026-12-02)
+
+The builder fixed the four failures of `docs/reviews/fair-claws-verify.md`. A verifier must set `verified`.
+
+### Changes
+- AC10 and AC21: a sentence in the meter's state line now gets two lines (`Config.Pity.UI.LineTwoH` = 34, `MeterPadY` = 3). A pet name stays on one line. The copy did not change.
+- AC23: `Main.client` shows a refused-pick notice at once, over the open picker (`PityRules.isPickNotice`). Other notices still wait for the window to close.
+- AC26: `paw` is now a drawn icon (`DrawnIcons`, `Icons.paw`). `WheelMenu` is its only user: the empty disc, and a pet disc without a picture.
+- AC27: `node scripts/mockjudge/run.mjs docs/ui/fair-claws.html --frames ".dev"` made `docs/ui/fair-claws-mockup-750x381.png`, `-401x778.png` and `-1375x1032.png`. The mockup has no 1032x1375 frame.
+- Specs: `tests/specs/pity.spec.luau` and `tests/specs/drawnicons.spec.luau`.
+
+### Measured in Studio
+Studio was equal to the working tree (sync check: 0 differ, 323 scripts). The builder did not save or publish, and removed the temporary measure module. State: no pick, 4,000 / 4,000, 123,456 tickets.
+
+| Device | State line | Meter number | Ticket stub |
+|---|---|---|---|
+| 750x381 | none in the capsule | '4,000 / 4,000' fits 132 x 24 | '123K' fits |
+| 401x778 | 189 x 34, full sentence on two lines, fits | '4,000 / 4,000' fits 189 x 24 | '123K' fits |
+| 1032x1375 | 740 x 34, one line, fits | '4,000 / 4,000' fits 740 x 24 | '123K' fits |
+| 1375x1032 | 740 x 34, one line, fits | '4,000 / 4,000' fits 740 x 24 | '123K' fits |
+
+- AC23, real taps: the builder gave the pet to the player while the picker was open, then tapped its tile. The toast "Pick another pet." showed in the picker at 401x778 (320 x 40 at 40, 116) and at 750x381 (334 x 40 at 208, 84). At 401x778 the builder then tapped the X, and the toast stayed on the screen.
+- AC26: all four devices show the drawn paw on the empty disc. The text search found no paw emoji.
+- Screenshots: `docs/reviews/card503/pass2-*.jpg`.
+
+### Open
+- The toast covers the picker's top row in part for its short life: 8 px on 401x778, and the row's centre on 750x381. It takes no taps. With a pick, it can cover a part of Clear.
+- The stub shows the compact form '123K'. The PO must rule if this meets AC21.
+- The builder did not compare the mockup PNGs with the build (AC27 is a reviewer step). `mockjudge` reports audit failures on the mockup page itself.
+- Verifier findings 4 (temporary profile) and 5 (all owned on landscape) are not in this fix. The builder did not run `overlap-audit.luau`.

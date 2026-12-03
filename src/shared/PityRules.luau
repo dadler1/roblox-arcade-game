@@ -14,6 +14,12 @@ export type State = { target: string, points: number, playDay: number, playToday
 
 local DAY = 24 * 60 * 60
 
+-- Whether a Notice is the answer to a refused pick. It is the picker's own feedback, so the client shows it over the open window.
+function PityRules.isPickNotice(text: any): boolean
+	local copy = Config.Pity.Copy
+	return text == copy.RefusedPet or text == copy.RefusedWait or text == copy.Paused
+end
+
 function PityRules.new(): State
 	return { target = "", points = 0, playDay = 0, playToday = 0 }
 end

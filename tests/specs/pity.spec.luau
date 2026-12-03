@@ -287,4 +287,18 @@ return function(t)
 		local menu = fs.readFile("src/client/WheelMenu.luau")
 		t.check("the sticker takes ThisPlayShort as it is", menu:find("sticker.Text = Config.Pity.Copy.ThisPlayShort", 1, true) ~= nil)
 	end)
+
+	-- Card 503 pass 2 (AC23, AC10): a refused pick's notice shows over the open picker; a sentence in the meter can take two lines.
+	t.test("refused pick notice and the full line", function()
+		for _, key in { "RefusedPet", "RefusedWait", "Paused" } do
+			t.check(key .. " is a pick notice", PityRules.isPickNotice(P.Copy[key]))
+		end
+		t.check("another notice waits for the window", not PityRules.isPickNotice("Daniel won a Legendary!") and not PityRules.isPickNotice(nil))
+		local main = fs.readFile("src/client/Main.client.luau")
+		t.check("Main shows a pick notice at once", main:find("PityRules.isPickNotice(text)", 1, true) ~= nil)
+		local U = P.UI
+		t.check("the two-line state line and the bar fit the block", U.LineTwoH + 4 + U.BarH <= U.BlockH - 2 * U.MeterPadY)
+		t.check("...and the odds list's card", U.LineTwoH + 4 + U.BarH <= U.CardMeterH - 2 * U.MeterPadY)
+		t.check("two lines of 16 px fit the line", U.LineTwoH >= 2 * 16)
+	end)
 end

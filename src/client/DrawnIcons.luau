@@ -86,6 +86,7 @@ DrawnIcons.Kinds = {
 	"plus",
 	"phone",
 	"invite",
+	"paw",
 }
 
 -- Draws `kind` into `parent`. `color` is the stroke colour (the button's text colour). Unknown kinds draw nothing. `style` is for
@@ -469,6 +470,13 @@ function DrawnIcons.draw(parent: Instance?, kind: string, size: number, color: C
 			local d = 4 - i * 0.25
 			bar("Dot" .. i, 10 + math.cos(angle) * 7, 10 + math.sin(angle) * 7, d, d, 0, true)
 		end
+	elseif kind == "paw" then
+		-- a paw (a Pet; card 503, AC26): a wide pad and four toes, the outer two lower and turned out
+		bar("Pad", 10, 13.8, 10.8, 8.8, 0, true)
+		bar("ToeL", 3.6, 9, 4.4, 5.4, -20, true)
+		bar("ToeML", 7.4, 4.6, 4.6, 5.8, -8, true)
+		bar("ToeMR", 12.6, 4.6, 4.6, 5.8, 8, true)
+		bar("ToeR", 16.4, 9, 4.4, 5.4, 20, true)
 	elseif kind == "claw" then
 		-- a prize claw (R-0074): a cable, a hub, a centre prong and, each side, an arm, a bow and a hook; the capsule it grips (`style.accent`)
 		-- sits between the prongs
